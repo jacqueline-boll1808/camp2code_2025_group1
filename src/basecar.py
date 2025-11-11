@@ -57,3 +57,20 @@ class BaseCar():
 
     def stop(self):
         pass
+
+    def drive_mode_1(self):
+        """
+        Fahrmodus 1 - Vorwärts und Rückwärts:
+        Das Auto fährt mit langsamer Geschwindigkeit etwa 3 Sekunden geradeaus, stoppt für etwa 1 Sekunde und fährt dann etwa 3 Sekunden rückwärts.
+        ACHTUNG! Das Auto wird ein Stück fahren!
+        """
+        print("-> drive_mode_1() called")
+
+    def drive_mode_2(self):
+        """
+        Fahrmodus 2 - Kreisfahrt mit maximalem Lenkwinkel:
+        Das Auto fährt 1 Sekunde geradeaus, dann für 8 Sekunden mit maximalen Lenkwinkel im Uhrzeigersinn und stoppt. 
+        Dann soll das Auto diesen Fahrplan in umgekehrter Weise abfahren und an den Ausgangspunkt zurückkehren. 
+        Die Vorgehensweise soll für eine Fahrt im entgegengesetzten Uhrzeigersinn wiederholt werden.
+        """
+        print("-> drive_mode_2() called")
