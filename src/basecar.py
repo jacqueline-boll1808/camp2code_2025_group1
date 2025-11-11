@@ -1,3 +1,5 @@
+import time
+
 from helpers.basisklassen import FrontWheels, BackWheels
 '''
 Class to implement basic driving functions (steering, forward, backwards)
@@ -69,6 +71,15 @@ class BaseCar():
         ACHTUNG! Das Auto wird ein Stück fahren!
         """
         print("-> drive_mode_1() called")
+        angels_dict = self.__front_wheels.get_angles()
+
+        self.drive(angels_dict["straight"], 30)
+        time.sleep(3)
+        self.stop()
+        time.sleep(1)
+        self.drive(angels_dict["straight"], -30)
+        time.sleep(3)
+        self.stop()
 
     def drive_mode_2(self):
         """
@@ -78,3 +89,17 @@ class BaseCar():
         Die Vorgehensweise soll für eine Fahrt im entgegengesetzten Uhrzeigersinn wiederholt werden.
         """
         print("-> drive_mode_2() called")
+        angels_dict = self.__front_wheels.get_angles()
+
+        self.drive(angels_dict["straight"], 30)
+        time.sleep(1)
+        self.drive(angels_dict["right"], 30)
+        time.sleep(8)
+        self.stop()
+        time.sleep(1)
+        print("Halbzeit")
+        self.drive(angels_dict["right"], -30)
+        time.sleep(8)
+        self.drive(angels_dict["straight"], -30)
+        time.sleep(1)
+        self.stop()
