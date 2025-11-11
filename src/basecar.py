@@ -52,8 +52,12 @@ class BaseCar():
         pass
 
 
-    def drive(self):
-        pass
+    def drive(self, angle: int = None, speed: int = None):
+        if angle is not None:
+            self.steering_angle = angle
+        if speed is not None:
+            self.speed = speed
+        
 
     def stop(self):
         pass
