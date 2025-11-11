@@ -22,6 +22,11 @@ def main(modus):
     Args:
         modus (int): The mode that can be choosen by the user
     """
+    print('Fahrzeug wird erstellt....')
+    car = BaseCar()
+    print('...Fahrzeug erstellt.')
+    print()
+
     print('-- FAHRMODI ----------------------------')
     modi = {
         1: 'Vorwärts und Rückwärts',
@@ -47,14 +52,14 @@ def main(modus):
             print('Getroffene Auswahl nicht möglich.')
             quit()
 
-    car = BaseCar()
+  
 
     if modus == 1:
         print('Fahrmodus 1 - Vorwärts und Rückwärts:')
         print('Das Auto fährt mit langsamer Geschwindigkeit etwa 3 Sekunden geradeaus, stoppt für etwa 1 Sekunde und fährt dann etwa 3 Sekunden rückwärts.')
         x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
         if x == '':
-            print('*** DUMMY TEST - nicht implementiert! ***')
+            car.drive_mode_1()
         else:
             print('Abbruch.')
 
@@ -65,7 +70,7 @@ def main(modus):
                 "Die Vorgehensweise soll für eine Fahrt im entgegengesetzten Uhrzeigersinn wiederholt werden.")
         x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
         if x == '':
-            print('*** DUMMY TEST - nicht implementiert! ***')
+            car.drive_mode_2()
         else:
             print('Abbruch.')
 
