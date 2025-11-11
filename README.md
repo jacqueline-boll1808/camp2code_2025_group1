@@ -10,6 +10,4 @@ Please add config.json to folder helpers with following content:
     "forward_B": 0
 }
 ```
-
-
-# Tobi ist cool
+- [✔] Tobi
