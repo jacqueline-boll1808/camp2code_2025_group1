@@ -13,6 +13,8 @@ import time
 import numpy as np
 import math
 
+from src.basecar import *
+
 @click.command()
 @click.option('--modus', '--m', type=int, default=None, help="Startet Test für Klasse direkt.")
 def main(modus):
@@ -44,6 +46,8 @@ def main(modus):
         except:
             print('Getroffene Auswahl nicht möglich.')
             quit()
+
+    car = BaseCar()
 
     if modus == 1:
         print('Fahrmodus 1 - Vorwärts und Rückwärts:')
