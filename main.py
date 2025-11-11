@@ -1,0 +1,100 @@
+'''
+    Information: main programm for project phase 1, week 1
+    File name: main.py
+    Author: Stephan Augustyniak, Christian Bauer, Jacqueline Boll, Tobias Brandenburg, Michael Dornseifer
+    Date created: 2025-11-11
+    Date last modified: 2025-11-11
+    Python Version: 3.7
+    Usage: call python3 main.py
+'''
+
+import click
+import time
+import numpy as np
+import math
+
+from src.basecar import *
+
+@click.command()
+@click.option('--modus', '--m', type=int, default=None, help="Startet Test für Klasse direkt.")
+def main(modus):
+    """Function to select the drive modes
+    Args:
+        modus (int): The mode that can be choosen by the user
+    """
+    print('Fahrzeug wird erstellt....')
+    car = BaseCar()
+    print('...Fahrzeug erstellt.')
+    print()
+
+    print('-- FAHRMODI ----------------------------')
+    modi = {
+        1: 'Vorwärts und Rückwärts',
+        2: 'Kreisfahrt mit maximalem Lenkwinkel',
+        3: 'Vorwärtsfahrt bis Hindernis',
+        4: 'Erkundungstour',
+    }
+
+    if modus == None or modus == 0:
+        print('--' * 20)
+        print('Auswahl:')
+        for m in modi.keys():
+            print('{i} - {name}'.format(i=m, name=modi[m]))
+        print('--' * 20)
+
+    while modus == None or modus == 0:
+        try:
+            modus_list = list(modi.keys())
+            modus = int(input('Wähle  (Andere Taste für Abbruch): ? '))-1
+            modus = modus_list[modus]
+            break
+        except:
+            print('Getroffene Auswahl nicht möglich.')
+            quit()
+
+  
+
+    if modus == 1:
+        print('Fahrmodus 1 - Vorwärts und Rückwärts:')
+        print('Das Auto fährt mit langsamer Geschwindigkeit etwa 3 Sekunden geradeaus, stoppt für etwa 1 Sekunde und fährt dann etwa 3 Sekunden rückwärts.')
+        x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
+        if x == '':
+            car.drive_mode_1()
+        else:
+            print('Abbruch.')
+
+    if modus == 2:
+        print('Fahrmodus 2 - Kreisfahrt mit maximalem Lenkwinkel:')
+        print("Das Auto fährt 1 Sekunde geradeaus, dann für 8 Sekunden mit maximalen Lenkwinkel im Uhrzeigersinn und stoppt. " \
+              "Dann soll das Auto diesen Fahrplan in umgekehrter Weise abfahren und an den Ausgangspunkt zurückkehren. " \
+                "Die Vorgehensweise soll für eine Fahrt im entgegengesetzten Uhrzeigersinn wiederholt werden.")
+        x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
+        if x == '':
+            car.drive_mode_2()
+        else:
+            print('Abbruch.')
+
+    if modus == 3:
+        print('Fahrmodus 3 - Vorwärtsfahrt bis Hindernis:')
+        print('Fahren bis ein Hindernis im Weg ist und dann stoppen.')
+        x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
+        if x == '':
+            print('*** DUMMY TEST - nicht implementiert! ***')
+        else:
+            print('Abbruch.')
+
+    if modus == 4:
+        print('Fahrmodus 4 - Erkundungstour:')
+        print('Das Auto soll bei freier Fahrt die Fahrrichtung,' \
+              'und optional auch die Geschwindigkeit, variieren. Im Falle eines Hindernisses soll ' \
+                'das Auto die Fahrrichtung ändern und die Fahrt dann fortsetzen. Zur Änderung der ' \
+                'Fahrrichtung ist dabei ein maximaler Lenkwinkel einzuschlagen und rückwärts zu ' \
+                'fahren. Als Ergebnis soll das Auto den hindernsfreien Raum “erkunden”.')
+        x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
+        if x == '':
+            print('*** DUMMY TEST - nicht implementiert! ***')
+        else:
+            print('Abbruch.')
+
+if __name__ == '__main__':
+    main()
