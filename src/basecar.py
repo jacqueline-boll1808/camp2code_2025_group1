@@ -1,4 +1,5 @@
 from helpers.basisklassen import FrontWheels, BackWheels
+import json
 '''
 Class to implement basic driving functions (steering, forward, backwards)
 '''
@@ -9,8 +10,26 @@ class BaseCar():
     MIN_SPEED = -100
 
     def __init__(self, turning_offset:int = 0, steering_angle:int = 90) -> None:
+        try:
+            with open("config.json", "r") as f:
+                data = json.load(f)
+                turning_offset = data["turning_offset"]
+                forward_A = data["forward_A"]
+                forward_B = data["forward_B"]
+                print("Daten in config.json:")
+                print(" - Turning Offset: ", turning_offset)
+                print(" - Forward A: ", forward_A)
+                print(" - Forward B: ", forward_B)
+        except:
+            print("Keine geeignete Datei config.json gefunden!")
+        else:
+            print("else")
+            #x = input(' Drücken Sie ENTER zum Start.')
+            #self.__back_wheels
+            #fw = FrontWheels(turning_offset=turning_offset)
+            
         self.__front_wheels = FrontWheels(turning_offset)
-        self.__back_wheels = BackWheels()
+        self.__back_wheels = BackWheels(forward_A=forward_A, forward_B=forward_B)
         self.steering_angle = steering_angle
         '''self.__steering_angle = FrontWheels(turning_offset)  
         self.__speed
@@ -65,6 +84,10 @@ class BaseCar():
         ACHTUNG! Das Auto wird ein Stück fahren!
         """
         print("-> drive_mode_1() called")
+        #self.__back_wheels.test()
+        self.__back_wheels.fahrmodus_1()
+
+
 
     def drive_mode_2(self):
         """
