@@ -3,8 +3,8 @@ from helpers.basisklassen import FrontWheels, BackWheels
 Class to implement basic driving functions (steering, forward, backwards)
 '''
 class BaseCar():
-    MAX_ANGLE = 135
-    MIN_ANGLE = 45
+    # MAX_ANGLE = 135
+    # MIN_ANGLE = 45
     MAX_SPEED = 100
     MIN_SPEED = -100
 
@@ -23,14 +23,14 @@ class BaseCar():
 
     # Setter steering_angle
     @steering_angle.setter
-    def steering_angle(self, angle):
-        if angle > BaseCar.MAX_ANGLE: 
-            self.__steering_angle = BaseCar.MAX_ANGLE
-        elif angle < BaseCar.MIN_ANGLE:
-            self.__steering_angle = BaseCar.MIN_ANGLE
-        else:
-            self.__steering_angle = angle
-        self.__front_wheels.turn(self.__steering_angle)
+    def steering_angle(self, angle: int):
+        """min 45° / max 135° angle is set in basisklassen.py
+           if angle exceeds boundaries, steering angle is set to min/max value
+        Args:
+            angle (int): steering_angle for turning
+        """
+        self.__steering_angle = angle
+        self.__front_wheels.turn(angle)
 
     # Getter speed
     @property
