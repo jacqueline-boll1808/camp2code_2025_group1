@@ -11,7 +11,7 @@ class BaseCar():
     def __init__(self, turning_offset:int = 0, steering_angle:int = 90) -> None:
         self.__front_wheels = FrontWheels(turning_offset)
         self.__back_wheels = BackWheels()
-        self.steering_angle(steering_angle)
+        self.steering_angle = steering_angle
         '''self.__steering_angle = FrontWheels(turning_offset)  
         self.__speed
         self.__direction'''
