@@ -1,3 +1,5 @@
+import time
+
 from helpers.basisklassen import FrontWheels, BackWheels
 import json
 '''
@@ -71,8 +73,12 @@ class BaseCar():
         pass
 
 
-    def drive(self):
-        pass
+    def drive(self, angle: int = None, speed: int = None):
+        if angle is not None:
+            self.steering_angle = angle
+        if speed is not None:
+            self.speed = speed
+        
 
     def stop(self):
         pass
@@ -84,10 +90,15 @@ class BaseCar():
         ACHTUNG! Das Auto wird ein Stück fahren!
         """
         print("-> drive_mode_1() called")
-        #self.__back_wheels.test()
-        self.__back_wheels.fahrmodus_1()
+        angels_dict = self.__front_wheels.get_angles()
 
-
+        self.drive(angels_dict["straight"], 30)
+        time.sleep(3)
+        self.stop()
+        time.sleep(1)
+        self.drive(angels_dict["straight"], -30)
+        time.sleep(3)
+        self.stop()
 
     def drive_mode_2(self):
         """
@@ -97,3 +108,17 @@ class BaseCar():
         Die Vorgehensweise soll für eine Fahrt im entgegengesetzten Uhrzeigersinn wiederholt werden.
         """
         print("-> drive_mode_2() called")
+        angels_dict = self.__front_wheels.get_angles()
+
+        self.drive(angels_dict["straight"], 30)
+        time.sleep(1)
+        self.drive(angels_dict["right"], 30)
+        time.sleep(8)
+        self.stop()
+        time.sleep(1)
+        print("Halbzeit")
+        self.drive(angels_dict["right"], -30)
+        time.sleep(8)
+        self.drive(angels_dict["straight"], -30)
+        time.sleep(1)
+        self.stop()
