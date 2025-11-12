@@ -22,11 +22,10 @@ class SonicCar(BaseCar):
         """
         print("-> drive_mode_3() called")
 
-        firstrun = True
+        seperator_needed = False
 
         while True:
-            distance = self.get_distance()
-            
+            distance = self.distance
             if distance < 0:
                 # distance < 0 could mean an error or distance is to long to measure
                 # as we're not sure, we will just do nothing
@@ -34,19 +33,19 @@ class SonicCar(BaseCar):
                 # read at least once!
                 sys.stdout.write("-")
                 sys.stdout.flush()
+                seperator_needed = False
             elif distance > min_distance:
-                if not firstrun:
+                if seperator_needed:
                     sys.stdout.write(".")
                 sys.stdout.write(str(distance))
                 sys.stdout.flush()
+                seperator_needed = True
                 super().drive(90,30)
             else:
                 print()
                 print(f"*** STOP *** Abstand: {distance}cm")
                 print()
                 break
-
-            firstrun = False
         super().stop()
 
     def drive_mode_4(self):
