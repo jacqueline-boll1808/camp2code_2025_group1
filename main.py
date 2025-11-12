@@ -11,6 +11,7 @@ import click
 import time
 import numpy as np
 import math
+import json
 
 from src.basecar import *
 from src.soniccar import *
@@ -18,6 +19,18 @@ from src.soniccar import *
 @click.command()
 @click.option('--modus', '--m', type=int, default=None, help="Startet Test für Klasse direkt.")
 def main(modus):
+    try:
+            with open("helpers/config.json", "r") as f:
+                data = json.load(f)
+                turning_offset = data["turning_offset"]
+                forward_A = data["forward_A"]
+                forward_B = data["forward_B"]
+    except:
+        print("Keine geeignete Datei config.json gefunden!")
+    else:
+        print("config.json geladen...")
+
+
     while True:
         """Function to select the drive modes
         Args:
@@ -56,7 +69,7 @@ def main(modus):
 
             print('BaseCar wird erstellt....')
             try:
-                car = BaseCar()
+                car = BaseCar(turning_offset, forward_A, forward_B)
                 print('...Fahrzeug erstellt.')
                 print()
             except:
@@ -78,7 +91,7 @@ def main(modus):
             
             print('BaseCar wird erstellt....')
             try:
-                car = BaseCar()
+                car = BaseCar(turning_offset, forward_A, forward_B)
                 print('...Fahrzeug erstellt.')
                 print()
             except:
@@ -98,7 +111,7 @@ def main(modus):
 
             print('SonicCar wird erstellt....')
             try:
-                car = SonicCar()
+                car = SonicCar(turning_offset, forward_A, forward_B)
                 print('...Fahrzeug erstellt.')
                 print()
             except:
@@ -122,7 +135,7 @@ def main(modus):
 
             print('SonicCar wird erstellt....')
             try:
-                car = SonicCar()
+                car = SonicCar(turning_offset, forward_A, forward_B)
                 print('...Fahrzeug erstellt.')
                 print()
             except:
