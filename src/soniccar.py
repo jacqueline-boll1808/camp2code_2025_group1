@@ -2,7 +2,7 @@ from src.basecar import *
 from helpers.basisklassen import Ultrasonic
 
 class SonicCar(BaseCar):
-    MIN_DISTANCE = 10
+    MIN_DISTANCE = 80
     def __init__(self) -> None:
         super().__init__(self)
         self.__ultrasonic = Ultrasonic()
@@ -23,7 +23,7 @@ class SonicCar(BaseCar):
             if distance < 0:
                 #ignore distances < 0
                 pass
-            elif distance > 80:
+            elif distance > self.MIN_DISTANCE:
                 print(f"Abstand: {distance}cm")
                 super().drive(90,30)
             else:
