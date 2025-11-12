@@ -1,3 +1,4 @@
+from datetime import datetime
 import sys
 import random
 from src.basecar import *
@@ -15,6 +16,22 @@ class SonicCar(BaseCar):
 
     def get_distance(self):
         return self.distance
+    
+    def drive(self, angle: int = None, speed: int = None):
+        date_time = datetime.now().strftime("%Y-%d-%m %H:%M:%S")
+        print()
+        print(f"{date_time}: drive({angle},{speed}) distance: {self.distance}")
+        super().drive(angle, speed)
+
+    def stop(self):
+        """
+        Sets the speed to 0. via backwheels.stop
+        Sets steering_angle to 90
+        """
+        date_time = datetime.now().strftime("%Y-%d-%m %H:%M:%S")
+        print()
+        print(f"{date_time}: angle: 90 speed: 0 direction: 0 distance: {self.distance}")
+        super().stop()
     
     def drive_mode_3(self, min_distance, angle:int = 90, speed:int = 30):
         """
@@ -41,13 +58,13 @@ class SonicCar(BaseCar):
                 sys.stdout.write(str(distance))
                 sys.stdout.flush()
                 seperator_needed = True
-                super().drive(angle,speed)
+                self.drive(angle,speed)
             else:
                 print()
                 print(f"*** STOP *** Abstand: {distance}cm *** STOP ***")
                 print()
                 break
-        super().stop()
+        self.stop()
 
     def drive_mode_4(self, min_distance):
         """
@@ -67,7 +84,7 @@ class SonicCar(BaseCar):
                 distance = self.distance
                 
                 angle_rand = random.randint(angels_dict["left"], angels_dict["right"])
-                spd_rand = random.randint(-100, 100)
+                spd_rand = random.randint(0, 100)
 
                 print(angle_rand)
                 print(spd_rand)
@@ -93,11 +110,11 @@ class SonicCar(BaseCar):
                 print()
                 print(f"*** RICHTUNGSÄNDERUNG ***")
                 print()
-                super().drive(angels_dict["left"],-30)
+                self.drive(angels_dict["left"],-30)
                 time.sleep(3)
-                super().drive(angels_dict["right"],30)
+                self.drive(angels_dict["right"],30)
                 time.sleep(3)
-                super().drive(90,30)
+                self.drive(90,30)
         except KeyboardInterrupt: 
-            super().stop()
+            self.stop()
         
