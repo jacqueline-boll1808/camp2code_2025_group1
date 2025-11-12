@@ -72,8 +72,9 @@ def main(modus):
                 car = BaseCar(turning_offset, forward_A, forward_B)
                 print('...Fahrzeug erstellt.')
                 print()
-            except:
+            except Exception as e:
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
+                print(e)
                 quit()
 
             x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
@@ -94,8 +95,9 @@ def main(modus):
                 car = BaseCar(turning_offset, forward_A, forward_B)
                 print('...Fahrzeug erstellt.')
                 print()
-            except:
+            except Exception as e:
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
+                print(e)
                 quit()
 
             x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
@@ -114,8 +116,9 @@ def main(modus):
                 car = SonicCar(turning_offset, forward_A, forward_B)
                 print('...Fahrzeug erstellt.')
                 print()
-            except:
+            except Exception as e:
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
+                print(e)
                 quit()
 
             x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
@@ -138,8 +141,9 @@ def main(modus):
                 car = SonicCar(turning_offset, forward_A, forward_B)
                 print('...Fahrzeug erstellt.')
                 print()
-            except:
+            except Exception as e:
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
+                print(e)
                 quit()
 
             x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
