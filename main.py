@@ -13,6 +13,7 @@ import numpy as np
 import math
 
 from src.basecar import *
+from src.soniccar import *
 
 @click.command()
 @click.option('--modus', '--m', type=int, default=None, help="Startet Test für Klasse direkt.")
@@ -94,6 +95,16 @@ def main(modus):
         if modus == 3:
             print('Fahrmodus 3 - Vorwärtsfahrt bis Hindernis:')
             print('Fahren bis ein Hindernis im Weg ist und dann stoppen.')
+
+            print('SonicCar wird erstellt....')
+            try:
+                car = SonicCar()
+                print('...Fahrzeug erstellt.')
+                print()
+            except:
+                print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
+                quit()
+
             x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
             if x == '':
                 print('*** DUMMY TEST - nicht implementiert! ***')
@@ -108,6 +119,16 @@ def main(modus):
                     'das Auto die Fahrrichtung ändern und die Fahrt dann fortsetzen. Zur Änderung der ' \
                     'Fahrrichtung ist dabei ein maximaler Lenkwinkel einzuschlagen und rückwärts zu ' \
                     'fahren. Als Ergebnis soll das Auto den hindernsfreien Raum “erkunden”.')
+
+            print('SonicCar wird erstellt....')
+            try:
+                car = SonicCar()
+                print('...Fahrzeug erstellt.')
+                print()
+            except:
+                print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
+                quit()
+
             x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
             if x == '':
                 print('*** DUMMY TEST - nicht implementiert! ***')
