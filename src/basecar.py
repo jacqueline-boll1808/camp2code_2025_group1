@@ -16,9 +16,7 @@ class BaseCar():
         self.__front_wheels = FrontWheels(turning_offset)
         self.__back_wheels = BackWheels(forward_A=forward_A, forward_B=forward_B)
         self.steering_angle = steering_angle
-        '''self.__steering_angle = FrontWheels(turning_offset)  
-        self.__speed
-        self.__direction'''
+        self.__angles_dict = self.__front_wheels.get_angles()
 
     # Getter steering_angle
     @property
@@ -71,6 +69,9 @@ class BaseCar():
         else:
             return 0
 
+    @property
+    def angles_dict(self):
+        return self.__angles_dict
 
     def drive(self, angle: int = None, speed: int = None):
         if angle is not None:
@@ -86,9 +87,6 @@ class BaseCar():
         """
         self.__back_wheels.stop()
         self.steering_angle = 90
-    
-    def get_angles(self):
-        return self.__front_wheels.get_angles()
 
     def drive_mode_1(self):
         """
@@ -97,13 +95,12 @@ class BaseCar():
         ACHTUNG! Das Auto wird ein Stück fahren!
         """
         print("-> drive_mode_1() called")
-        angels_dict = self.get_angles()
 
-        self.drive(angels_dict["straight"], 30)
+        self.drive(self.angles_dict["straight"], 30)
         time.sleep(3)
         self.stop()
         time.sleep(1)
-        self.drive(angels_dict["straight"], -30)
+        self.drive(self.angles_dict["straight"], -30)
         time.sleep(3)
         self.stop()
 
@@ -115,30 +112,29 @@ class BaseCar():
         Die Vorgehensweise soll für eine Fahrt im entgegengesetzten Uhrzeigersinn wiederholt werden.
         """
         print("-> drive_mode_2() called")
-        angels_dict = self.get_angles()
 
-        self.drive(angels_dict["straight"], 30)
+        self.drive(self.angles_dict["straight"], 30)
         time.sleep(1)
-        self.drive(angels_dict["right"], 30)
+        self.drive(self.angles_dict["right"], 30)
         time.sleep(8)
         self.stop()
         time.sleep(1)
-        self.drive(angels_dict["right"], -30)
+        self.drive(self.angles_dict["right"], -30)
         time.sleep(8)
-        self.drive(angels_dict["straight"], -30)
+        self.drive(self.angles_dict["straight"], -30)
         time.sleep(1)
         self.stop()
 
         time.sleep(1)
 
-        self.drive(angels_dict["straight"], 30)
+        self.drive(self.angles_dict["straight"], 30)
         time.sleep(1)
-        self.drive(angels_dict["left"], 30)
+        self.drive(self.angles_dict["left"], 30)
         time.sleep(8)
         self.stop()
         time.sleep(1)
-        self.drive(angels_dict["left"], -30)
+        self.drive(self.angles_dict["left"], -30)
         time.sleep(8)
-        self.drive(angels_dict["straight"], -30)
+        self.drive(self.angles_dict["straight"], -30)
         time.sleep(1)
         self.stop()

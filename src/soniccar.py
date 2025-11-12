@@ -60,7 +60,8 @@ class SonicCar(BaseCar):
         print("-> drive_mode_4() called")
 
         seperator_needed = False
-        angels_dict = super().get_angles()
+        #angels_dict = super().get_angles()
+        angels_dict = super().angles_dict
 
         while True:
             distance = self.distance
