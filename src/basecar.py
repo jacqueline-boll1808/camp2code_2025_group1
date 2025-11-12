@@ -13,7 +13,7 @@ class BaseCar():
 
     def __init__(self, turning_offset:int = 0, steering_angle:int = 90) -> None:
         try:
-            with open("config.json", "r") as f:
+            with open("helpers/config.json", "r") as f:
                 data = json.load(f)
                 turning_offset = data["turning_offset"]
                 forward_A = data["forward_A"]
