@@ -7,8 +7,13 @@ class SonicCar(BaseCar):
         super().__init__(turning_offset, forward_A, forward_B, steering_angle)
         self.__ultrasonic = Ultrasonic()
 
+    @property
+    def distance(self):
+        self.__distance = self.__ultrasonic.distance()
+        return self.__distance
+
     def get_distance(self):
-        return self.__ultrasonic.distance()
+        return self.distance
     
     def drive_mode_3(self):
         """
@@ -25,19 +30,20 @@ class SonicCar(BaseCar):
                 # as we're not sure, we will just do nothing
                 # please note: vehicle will only start to move, if a valid distance is
                 # read at least once!
-                pass
+                print("", end="-")
             elif distance > self.MIN_DISTANCE:
-                print(f"Abstand: {distance}cm")
+                print(f"{distance}",end=".")
                 super().drive(90,30)
             else:
-                print(f"Abstand: {distance}cm - STOP!")
+                print()
+                print(f"*** STOP *** Abstand: {distance}cm")
                 print()
                 break
         super().stop()
 
     def drive_mode_4(self):
         """
-        Fahrmodus 4 ‑ Erkundungstour:
+        Fahrmodus 4 - Erkundungstour:
         Das Auto soll bei freier Fahrt die Fahrrichtung,'
         und optional auch die Geschwindigkeit, variieren. Im Falle eines Hindernisses soll
         das Auto die Fahrrichtung ändern und die Fahrt dann fortsetzen. Zur Änderung der
