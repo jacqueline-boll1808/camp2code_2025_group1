@@ -84,6 +84,9 @@ class BaseCar():
         Sets the speed to 0. via backwheels.stop
         """
         self.__back_wheels.stop()
+    
+    def get_angles(self):
+        return self.__front_wheels.get_angles()
 
     def drive_mode_1(self):
         """
@@ -92,7 +95,7 @@ class BaseCar():
         ACHTUNG! Das Auto wird ein Stück fahren!
         """
         print("-> drive_mode_1() called")
-        angels_dict = self.__front_wheels.get_angles()
+        angels_dict = self.get_angles()
 
         self.drive(angels_dict["straight"], 30)
         time.sleep(3)
@@ -110,7 +113,7 @@ class BaseCar():
         Die Vorgehensweise soll für eine Fahrt im entgegengesetzten Uhrzeigersinn wiederholt werden.
         """
         print("-> drive_mode_2() called")
-        angels_dict = self.__front_wheels.get_angles()
+        angels_dict = self.get_angles()
 
         self.drive(angels_dict["straight"], 30)
         time.sleep(1)
