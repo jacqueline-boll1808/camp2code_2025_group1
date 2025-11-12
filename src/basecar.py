@@ -81,7 +81,12 @@ class BaseCar():
 
     @property
     def direction(self):
-        pass
+        if self.speed > 0:
+            return 1
+        elif self.speed < 0:
+            return -1
+        else:
+            return 0
 
 
     def drive(self, angle: int = None, speed: int = None):
