@@ -2,6 +2,7 @@ from src.basecar import *
 from helpers.basisklassen import Ultrasonic
 
 class SonicCar(BaseCar):
+    MIN_DISTANCE = 10
     def __init__(self) -> None:
         super().__init__(self)
         self.__ultrasonic = Ultrasonic()
@@ -15,6 +16,20 @@ class SonicCar(BaseCar):
         Fahren bis ein Hindernis im Weg ist und dann stoppen.
         """
         print("-> drive_mode_3() called")
+
+        while True:
+            distance = self.get_distance()
+            
+            if distance < 0:
+                #ignore distances < 0
+                pass
+            elif distance > 80:
+                print(f"Abstand: {distance}cm")
+                super().drive(90,30)
+            else:
+                print(f"Abstand: {distance}cm - STOP!")
+                break
+        super().stop()
 
     def drive_mode_4(self):
         """
