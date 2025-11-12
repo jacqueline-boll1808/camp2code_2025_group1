@@ -7,7 +7,6 @@
     Python Version: 3.7
     Usage: call python3 main.py
 '''
-
 import click
 import time
 import numpy as np

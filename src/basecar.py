@@ -60,13 +60,24 @@ class BaseCar():
     
     # Setter speed
     @speed.setter
-    def speed(self, speed):
+    def speed(self, speed:int):
+        """
+            speed (_int_): _Speed of motors, [-100,100]_
+        """
         if speed > BaseCar.MAX_SPEED:
             self.__speed = BaseCar.MAX_SPEED
         elif speed < BaseCar.MIN_SPEED:
             self.__speed = BaseCar.MIN_SPEED
         else:
             self.__speed = speed
+
+        if self.__speed > 0:
+            self.__back_wheels.forward()
+        elif self.__speed < 0:
+            self.__back_wheels.backward()
+        else:
+            self.stop()
+        self.__back_wheels.speed = abs(self.__speed)
 
     @property
     def direction(self):
