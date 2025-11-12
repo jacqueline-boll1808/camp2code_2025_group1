@@ -29,15 +29,9 @@ class SonicCar(BaseCar):
                 # as we're not sure, we will just do nothing
                 # please note: vehicle will only start to move, if a valid distance is
                 # read at least once!
-<<<<<<< HEAD
                 print("", end="-")
-            elif distance > self.MIN_DISTANCE:
-                print(f"{distance}",end=".")
-=======
-                pass
             elif distance > min_distance:
-                print(f"Abstand: {distance}cm")
->>>>>>> 77c6753a24278ae7555306b6e64668fbba99762d
+                print(f"{distance}",end=".")
                 super().drive(90,30)
             else:
                 print()
@@ -55,4 +49,4 @@ class SonicCar(BaseCar):
         Fahrrichtung ist dabei ein maximaler Lenkwinkel einzuschlagen und rückwärts zu
         fahren. Als Ergebnis soll das Auto den hindernsfreien Raum “erkunden”.
         """
-        print("-> drive_mode_3() called")
+        print("-> drive_mode_4() called")
