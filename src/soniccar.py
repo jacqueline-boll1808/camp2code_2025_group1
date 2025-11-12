@@ -62,32 +62,33 @@ class SonicCar(BaseCar):
         seperator_needed = False
         #angels_dict = super().get_angles()
         angels_dict = super().angles_dict
-
-        while True:
-            distance = self.distance
-            if distance < 0:
-                # distance < 0 could mean an error or distance is to long to measure
-                # as we're not sure, we will just do nothing
-                # please note: vehicle will only start to move, if a valid distance is
-                # read at least once!
-                sys.stdout.write("-")
-                sys.stdout.flush()
-                seperator_needed = False
-            elif distance > min_distance:
-                if seperator_needed:
-                    sys.stdout.write(" ")
-                sys.stdout.write(str(distance))
-                sys.stdout.flush()
-                seperator_needed = True
-                super().drive(90,30)
-            else:
-                print()
-                print(f"*** RICHTUNGSÄNDERUNG *** Abstand: {distance}cm *** RICHTUNGSÄNDERUNG ***")
-                print()
-                super().drive(angels_dict["left"],-30)
-                time.sleep(3)
-                super().drive(angels_dict["right"],30)
-                time.sleep(3)
-                super().drive(90,30)
-
-        super().stop()
+        try:
+            while True:
+                distance = self.distance
+                if distance < 0:
+                    # distance < 0 could mean an error or distance is to long to measure
+                    # as we're not sure, we will just do nothing
+                    # please note: vehicle will only start to move, if a valid distance is
+                    # read at least once!
+                    sys.stdout.write("-")
+                    sys.stdout.flush()
+                    seperator_needed = False
+                elif distance > min_distance:
+                    if seperator_needed:
+                        sys.stdout.write(" ")
+                    sys.stdout.write(str(distance))
+                    sys.stdout.flush()
+                    seperator_needed = True
+                    super().drive(90,30)
+                else:
+                    print()
+                    print(f"*** RICHTUNGSÄNDERUNG *** Abstand: {distance}cm *** RICHTUNGSÄNDERUNG ***")
+                    print()
+                    super().drive(angels_dict["left"],-30)
+                    time.sleep(3)
+                    super().drive(angels_dict["right"],30)
+                    time.sleep(3)
+                    super().drive(90,30)
+        except KeyboardInterrupt: 
+            super().stop()
+        
