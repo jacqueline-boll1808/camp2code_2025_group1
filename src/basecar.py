@@ -82,8 +82,10 @@ class BaseCar():
     def stop(self):
         """
         Sets the speed to 0. via backwheels.stop
+        Sets steering_angle to 90
         """
         self.__back_wheels.stop()
+        self.steering_angle = 90
 
     def drive_mode_1(self):
         """
