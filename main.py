@@ -107,7 +107,7 @@ def main(modus):
 
             x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
             if x == '':
-                print('*** DUMMY TEST - nicht implementiert! ***')
+                car.drive_mode_3()
             else:
                 print('Abbruch.')
             modus = 0
@@ -131,7 +131,7 @@ def main(modus):
 
             x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
             if x == '':
-                print('*** DUMMY TEST - nicht implementiert! ***')
+                car.drive_mode_4()
             else:
                 print('Abbruch.')
             modus = 0
