@@ -1,3 +1,4 @@
+import sys
 from src.basecar import *
 from helpers.basisklassen import Ultrasonic
 
@@ -21,6 +22,8 @@ class SonicCar(BaseCar):
         """
         print("-> drive_mode_3() called")
 
+        firstrun = True
+
         while True:
             distance = self.get_distance()
             
@@ -29,15 +32,21 @@ class SonicCar(BaseCar):
                 # as we're not sure, we will just do nothing
                 # please note: vehicle will only start to move, if a valid distance is
                 # read at least once!
-                print("", end="-")
+                sys.stdout.write("-")
+                sys.stdout.flush()
             elif distance > min_distance:
-                print(f"{distance}",end=".")
+                if not firstrun:
+                    sys.stdout.write(".")
+                sys.stdout.write(str(distance))
+                sys.stdout.flush()
                 super().drive(90,30)
             else:
                 print()
                 print(f"*** STOP *** Abstand: {distance}cm")
                 print()
                 break
+
+            firstrun = False
         super().stop()
 
     def drive_mode_4(self):
