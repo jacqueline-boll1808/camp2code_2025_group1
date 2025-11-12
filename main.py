@@ -120,10 +120,10 @@ def main(modus):
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
                 print(e)
                 quit()
-
+            dist = int(input('Bitte gewünschten Abstand in cm eingeben: '))
             x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
             if x == '':
-                car.drive_mode_3()
+                car.drive_mode_3(dist)
             else:
                 print('Abbruch.')
             modus = 0
