@@ -81,7 +81,10 @@ class BaseCar():
         
 
     def stop(self):
-        pass
+        """
+        Sets the speed to 0. via backwheels.stop
+        """
+        self.__back_wheels.stop()
 
     def drive_mode_1(self):
         """
