@@ -6,6 +6,7 @@ from helpers.basisklassen import Ultrasonic
 class SonicCar(BaseCar):
     def __init__(self, turning_offset:int = 0, forward_A:int = 0, forward_B:int = 0, steering_angle:int = 90) -> None:
         super().__init__(turning_offset, forward_A, forward_B, steering_angle)
+        self.driving_dataframe = pd.DataFrame(columns=["timestamp", "speed", "steering_angle", "direction", "distance"])
         self.__ultrasonic = Ultrasonic()
 
     @property
@@ -29,7 +30,8 @@ class SonicCar(BaseCar):
         date_time = datetime.now().strftime("%Y-%d-%m %H:%M:%S")
         print()
         print(f"{date_time}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {self.distance}")
-    
+        self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction, self.distance]
+
     def drive_mode_3(self, min_distance, angle:int = 90, speed:int = 30) -> None:
         """
         Fahrmodus 3 - Vorwärtsfahrt bis Hindernis:
