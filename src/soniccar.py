@@ -17,17 +17,10 @@ class SonicCar(BaseCar):
     def get_distance(self):
         return self.distance
     
-    def drive(self, angle: int = None, speed: int = None):
-        super().drive(angle, speed)
-        #CarDataCollector.collect(self)
-
-    def stop(self):
-        """
-        Sets the speed to 0. via backwheels.stop
-        Sets steering_angle to 90
-        """        
-        super().stop()
-        #CarDataCollector.collect(self)
+    def collect_data(self):
+        date_time = datetime.now().strftime("%Y-%d-%m %H:%M:%S")
+        print()
+        print(f"{date_time}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {self.distance}")
     
     def drive_mode_3(self, min_distance, angle:int = 90, speed:int = 30):
         """

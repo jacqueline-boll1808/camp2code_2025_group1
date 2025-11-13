@@ -1,4 +1,5 @@
 import time
+from datetime import datetime
 
 from helpers.basisklassen import FrontWheels, BackWheels
 #import json
@@ -78,6 +79,7 @@ class BaseCar():
             self.steering_angle = angle
         if speed is not None:
             self.speed = speed
+        self.collect_data()
         
 
     def stop(self):
@@ -87,6 +89,12 @@ class BaseCar():
         """
         self.__back_wheels.stop()
         self.steering_angle = 90
+        self.collect_data()
+    
+    def collect_data(self):
+        date_time = datetime.now().strftime("%Y-%d-%m %H:%M:%S")
+        print()
+        print(f"{date_time}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: n.a.")
 
     def drive_mode_1(self):
         """
