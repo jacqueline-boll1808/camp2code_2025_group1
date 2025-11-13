@@ -11,6 +11,7 @@ class SonicCar(BaseCar):
 
     @property
     def distance(self):
+        time.sleep(0.06)
         self.__distance = self.__ultrasonic.distance()
         return self.__distance
 
