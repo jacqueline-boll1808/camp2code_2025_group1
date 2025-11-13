@@ -12,9 +12,15 @@ import time
 import numpy as np
 import math
 import json
+import dash_app
+import threading
 
 from src.basecar import *
 from src.soniccar import *
+
+# Starten der Dash-App in einem eigenen Thread
+dash_thread = threading.Thread(target=dash_app.run_dash)
+
 
 @click.command()
 @click.option('--modus', '--m', type=int, default=None, help="Startet Test für Klasse direkt.")
@@ -140,6 +146,7 @@ def main(modus):
             modus = 0
 
         if modus == 4:
+            #dash_thread.start()
             print('Fahrmodus 4 - Erkundungstour:')
             print('Das Auto soll bei freier Fahrt die Fahrrichtung,' \
                 'und optional auch die Geschwindigkeit, variieren. Im Falle eines Hindernisses soll ' \

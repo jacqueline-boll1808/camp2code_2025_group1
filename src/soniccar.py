@@ -2,6 +2,7 @@ import sys
 import random
 from src.basecar import *
 from helpers.basisklassen import Ultrasonic
+import dash_app
 
 class SonicCar(BaseCar):
     def __init__(self, turning_offset:int = 0, forward_A:int = 0, forward_B:int = 0, steering_angle:int = 90) -> None:
@@ -29,6 +30,9 @@ class SonicCar(BaseCar):
         date_time = datetime.now().strftime("%Y-%d-%m %H:%M:%S")
         print()
         print(f"{date_time}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {self.distance}")
+        dash_app.x_data.append(date_time)
+        dash_app.y_data.append(self.speed)  # Beispielwerte
+        #time.sleep(1)  # alle 1 Sekunde neue Werte""
     
     def drive_mode_3(self, min_distance, angle:int = 90, speed:int = 30) -> None:
         """
@@ -75,7 +79,6 @@ class SonicCar(BaseCar):
         fahren. Als Ergebnis soll das Auto den hindernsfreien Raum “erkunden”.
         """
         print("-> drive_mode_4() called")
-
         seperator_needed = False
         angels_dict = super().angles_dict
         try:
