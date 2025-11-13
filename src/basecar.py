@@ -102,16 +102,18 @@ class BaseCar():
         Das Auto fährt mit langsamer Geschwindigkeit etwa 3 Sekunden geradeaus, stoppt für etwa 1 Sekunde und fährt dann etwa 3 Sekunden rückwärts.
         ACHTUNG! Das Auto wird ein Stück fahren!
         """
-        print("-> drive_mode_1() called")
+        try:
+            print("-> drive_mode_1() called")
 
-        self.drive(self.angles_dict["straight"], 30)
-        time.sleep(3)
-        self.stop()
-        time.sleep(1)
-        self.drive(self.angles_dict["straight"], -30)
-        time.sleep(3)
-        self.stop()
-
+            self.drive(self.angles_dict["straight"], 30)
+            time.sleep(3)
+            self.stop()
+            time.sleep(1)
+            self.drive(self.angles_dict["straight"], -30)
+            time.sleep(3)
+            self.stop()
+        except KeyboardInterrupt:
+            self.stop()
     def drive_mode_2(self):
         """
         Fahrmodus 2 - Kreisfahrt mit maximalem Lenkwinkel:
@@ -119,30 +121,33 @@ class BaseCar():
         Dann soll das Auto diesen Fahrplan in umgekehrter Weise abfahren und an den Ausgangspunkt zurückkehren. 
         Die Vorgehensweise soll für eine Fahrt im entgegengesetzten Uhrzeigersinn wiederholt werden.
         """
-        print("-> drive_mode_2() called")
+        try:
+            print("-> drive_mode_2() called")
 
-        self.drive(self.angles_dict["straight"], 30)
-        time.sleep(1)
-        self.drive(self.angles_dict["right"], 30)
-        time.sleep(8)
-        self.stop()
-        time.sleep(1)
-        self.drive(self.angles_dict["right"], -30)
-        time.sleep(8)
-        self.drive(self.angles_dict["straight"], -30)
-        time.sleep(1)
-        self.stop()
+            self.drive(self.angles_dict["straight"], 30)
+            time.sleep(1)
+            self.drive(self.angles_dict["right"], 30)
+            time.sleep(8)
+            self.stop()
+            time.sleep(1)
+            self.drive(self.angles_dict["right"], -30)
+            time.sleep(8)
+            self.drive(self.angles_dict["straight"], -30)
+            time.sleep(1)
+            self.stop()
 
-        time.sleep(1)
+            time.sleep(1)
 
-        self.drive(self.angles_dict["straight"], 30)
-        time.sleep(1)
-        self.drive(self.angles_dict["left"], 30)
-        time.sleep(8)
-        self.stop()
-        time.sleep(1)
-        self.drive(self.angles_dict["left"], -30)
-        time.sleep(8)
-        self.drive(self.angles_dict["straight"], -30)
-        time.sleep(1)
-        self.stop()
+            self.drive(self.angles_dict["straight"], 30)
+            time.sleep(1)
+            self.drive(self.angles_dict["left"], 30)
+            time.sleep(8)
+            self.stop()
+            time.sleep(1)
+            self.drive(self.angles_dict["left"], -30)
+            time.sleep(8)
+            self.drive(self.angles_dict["straight"], -30)
+            time.sleep(1)
+            self.stop()
+        except KeyboardInterrupt:
+            self.stop()
