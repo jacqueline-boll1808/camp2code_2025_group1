@@ -80,7 +80,7 @@ class SonicCar(BaseCar):
                 distance = self.distance
                 
                 angle_rand = random.randint(angels_dict["left"], angels_dict["right"])
-                spd_rand = random.randint(0, 100)
+                spd_rand = random.randint(10, 100)
 
                 print(angle_rand)
                 print(spd_rand)
