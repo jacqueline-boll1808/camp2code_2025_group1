@@ -59,13 +59,53 @@ class BaseCar():
             self.steering_angle = steering_angle
         if speed is not None:
             self.speed = speed
+        print(f"steering_angle: {self.steering_angle}, speed: {self.speed}, direction: {self.direction}")
 
     def stop(self):
         self._backwheels.stop()
         self.steering_angle = 90
+        print(f"steering_angle: {self.steering_angle}, speed: {self.speed}, direction: {self.direction} --> STOP <--")
+
+    #Fahrmodus 1
+    def Fahrmodus1(self):
+        self.drive(90,30)
+        time.sleep(3)
+        self.stop()
+        time.sleep(1)
+        self.drive(90,-30)
+        time.sleep(3)
+        self.stop()
+
+    #Fahrmodus 2
+    def Fahrmodus2(self):
+        self.drive(90,30)
+        time.sleep(1)
+        self.drive(135,30)
+        time.sleep(8)
+        self.stop()
+        time.sleep(1)
+        self.drive(135,-30)
+        time.sleep(8)
+        self.stop()
+        time.sleep(1)
+        self.drive(90,-30)
+        time.sleep(1)
+        self.stop()
+        time.sleep(1)
+        self.drive(90,30)
+        time.sleep(1)
+        self.drive(45,30)
+        time.sleep(8)
+        self.stop()
+        time.sleep(1)
+        self.drive(45,-30)
+        time.sleep(8)
+        self.stop()
+        time.sleep(1)
+        self.drive(90,-30)
+        time.sleep(1)
+        self.stop()
+        time.sleep(1)
 
 car = BaseCar()
-
-car.drive(120,30)
-time.sleep(3)
-car.drive(90,0)
+car.Fahrmodus1()
