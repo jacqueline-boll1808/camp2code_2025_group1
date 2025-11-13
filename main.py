@@ -12,9 +12,18 @@ import time
 import numpy as np
 import math
 import json
+import logging
 
 from src.basecar import *
 from src.soniccar import *
+
+# Logger einrichten
+
+logging.basicConfig(
+    filename="drive_recorder.log",
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s"
+)
 
 @click.command()
 @click.option('--modus', '--m', type=int, default=None, help="Startet Test für Klasse direkt.")
@@ -83,6 +92,11 @@ def main(modus):
             else:
                 print('Abbruch.')
             modus = 0
+
+            print(car.driving_dataframe)
+            #logger.info(car.driving_dataframe, extra={'header': "Aufzeichnung Datenlogger"})
+            # DataFrame als String ins Log schreiben
+            logging.info("\n" + car.driving_dataframe.to_string(index=False))
 
         if modus == 2:
             print('Fahrmodus 2 - Kreisfahrt mit maximalem Lenkwinkel:')

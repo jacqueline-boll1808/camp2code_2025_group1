@@ -1,5 +1,6 @@
 import time
 from datetime import datetime
+import pandas as pd
 
 from helpers.basisklassen import FrontWheels, BackWheels
 
@@ -17,6 +18,7 @@ class BaseCar():
         self.steering_angle = steering_angle
         self.__angles_dict = self.__front_wheels.get_angles()
         self.__speed = speed
+        self.driving_dataframe = pd.DataFrame(columns=["timestamp", "speed", "steering_angle", "direction"])
 
     # Getter steering_angle
     @property
@@ -96,6 +98,8 @@ class BaseCar():
             if speed is not None:
                 self.speed = speed
             self.collect_data()
+
+            self.driving_dataframe.loc[len(self.driving_dataframe)] = [datetime.now(), self.__speed, self.__steering_angle, self.direction]
         
 
     def stop(self) -> None:
