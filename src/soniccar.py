@@ -1,7 +1,7 @@
-from datetime import datetime
 import sys
 import random
 from src.basecar import *
+#from src.cardatacollector import *
 from helpers.basisklassen import Ultrasonic
 
 class SonicCar(BaseCar):
@@ -18,20 +18,16 @@ class SonicCar(BaseCar):
         return self.distance
     
     def drive(self, angle: int = None, speed: int = None):
-        date_time = datetime.now().strftime("%Y-%d-%m %H:%M:%S")
-        print()
-        print(f"{date_time}: drive({angle},{speed}) distance: {self.distance}")
         super().drive(angle, speed)
+        #CarDataCollector.collect(self)
 
     def stop(self):
         """
         Sets the speed to 0. via backwheels.stop
         Sets steering_angle to 90
-        """
-        date_time = datetime.now().strftime("%Y-%d-%m %H:%M:%S")
-        print()
-        print(f"{date_time}: angle: 90 speed: 0 direction: 0 distance: {self.distance}")
+        """        
         super().stop()
+        #CarDataCollector.collect(self)
     
     def drive_mode_3(self, min_distance, angle:int = 90, speed:int = 30):
         """
