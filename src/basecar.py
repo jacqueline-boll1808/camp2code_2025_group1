@@ -47,4 +47,25 @@ class BaseCar():
 
     @property
     def direction(self):
-        return self._direction
+        if self.speed > 0:
+            return 1
+        elif self.speed < 0:
+            return -1
+        else:
+            return 0
+
+    def drive(self, steering_angle: int = None, speed: int = None):
+        if steering_angle is not None:
+            self.steering_angle = steering_angle
+        if speed is not None:
+            self.speed = speed
+
+    def stop(self):
+        self._backwheels.stop()
+        self.steering_angle = 90
+
+car = BaseCar()
+
+car.drive(120,30)
+time.sleep(3)
+car.drive(90,0)
