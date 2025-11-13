@@ -12,7 +12,6 @@ import time
 import numpy as np
 import math
 import json
-import logging
 
 from src.basecar import *
 from src.soniccar import *
@@ -24,12 +23,6 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s"
 )
-
-def export_log(car: BaseCar):
-    print(car.driving_dataframe)
-    #logger.info(car.driving_dataframe, extra={'header': "Aufzeichnung Datenlogger"})
-    # DataFrame als String ins Log schreiben
-    logging.info("\n" + car.driving_dataframe.to_string(index=False))
 
 @click.command()
 @click.option('--modus', '--m', type=int, default=None, help="Startet Test für Klasse direkt.")
@@ -98,7 +91,7 @@ def main(modus):
             else:
                 print('Abbruch.')
             modus = 0
-            export_log(car)
+            car.export_log("Mode_1.csv")
 
             
 
@@ -124,7 +117,7 @@ def main(modus):
             else:
                 print('Abbruch.')
             modus = 0
-            export_log(car)
+            car.export_log("Mode_2.csv")
 
         if modus == 3:
             print('Fahrmodus 3 - Vorwärtsfahrt bis Hindernis:')
@@ -157,7 +150,7 @@ def main(modus):
             else:
                 print('Abbruch.')
             modus = 0
-            export_log(car)
+            car.export_log("Mode_3.csv")
 
         if modus == 4:
             print('Fahrmodus 4 - Erkundungstour:')
@@ -194,7 +187,7 @@ def main(modus):
             else:
                 print('Abbruch.')
             modus = 0
-            export_log(car)
+            car.export_log("Mode_4.csv")
 
 
 if __name__ == '__main__':

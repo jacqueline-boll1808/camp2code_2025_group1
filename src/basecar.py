@@ -1,6 +1,8 @@
 import time
 from datetime import datetime
 import pandas as pd
+import logging
+import os
 
 from helpers.basisklassen import FrontWheels, BackWheels
 
@@ -170,3 +172,10 @@ class BaseCar():
             self.stop()
         except KeyboardInterrupt:
             self.stop()
+
+    def export_log(self, output_path):
+        print(self.driving_dataframe)
+        #logger.info(car.driving_dataframe, extra={'header': "Aufzeichnung Datenlogger"})
+        # DataFrame als String ins Log schreiben
+        logging.info("\n" + self.driving_dataframe.to_string(index=False))
+        self.driving_dataframe.to_csv(output_path, mode='a', na_rep='0', index=False, header=not os.path.exists(output_path))    
