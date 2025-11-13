@@ -75,11 +75,12 @@ class BaseCar():
         return self.__angles_dict
 
     def drive(self, angle: int = None, speed: int = None):
-        if angle is not None:
-            self.steering_angle = angle
-        if speed is not None:
-            self.speed = speed
-        self.collect_data()
+        if self.steering_angle != angle or self.speed != speed:
+            if angle is not None:
+                self.steering_angle = angle
+            if speed is not None:
+                self.speed = speed
+            self.collect_data()
         
 
     def stop(self):
