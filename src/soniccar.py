@@ -9,20 +9,28 @@ class SonicCar(BaseCar):
         self.__ultrasonic = Ultrasonic()
 
     @property
-    def distance(self):
+    def distance(self) -> int:
+        """returns distance measured by ultrasonic sensors
+        Error types:
+            -1: Low signal and timeout reached
+            -2: High signal and timeout reached
+            -3: Negative distance
+            -4: Error in time measurement
+
+        Returns:
+            int: distance as returned by Ultrasonic.distance(): Distance in cm for a single measurement. Negative values for errors.
+        """
         time.sleep(0.06)
         self.__distance = self.__ultrasonic.distance()
         return self.__distance
 
-    def get_distance(self):
-        return self.distance
-    
+
     def collect_data(self):
         date_time = datetime.now().strftime("%Y-%d-%m %H:%M:%S")
         print()
         print(f"{date_time}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {self.distance}")
     
-    def drive_mode_3(self, min_distance, angle:int = 90, speed:int = 30):
+    def drive_mode_3(self, min_distance, angle:int = 90, speed:int = 30) -> None:
         """
         Fahrmodus 3 - Vorwärtsfahrt bis Hindernis:
         Fahren bis ein Hindernis im Weg ist und dann stoppen.
@@ -57,7 +65,7 @@ class SonicCar(BaseCar):
         except KeyboardInterrupt:
             self.stop()
 
-    def drive_mode_4(self, min_distance):
+    def drive_mode_4(self, min_distance) -> None:
         """
         Fahrmodus 4 - Erkundungstour:
         Das Auto soll bei freier Fahrt die Fahrrichtung,'
