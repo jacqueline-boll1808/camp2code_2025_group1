@@ -3,7 +3,14 @@ import time
 import json
 
 class BaseCar():
-    def __init__(self):
+    def __init__(self, config = "src/helpers/config.json"):
+        with open(config, "r") as f:
+            self.config =json.load(f)
+
+        self.turning_offset = self.config.get("turning_offset", 0)
+        self.forward_A = self.config.get("forward_A", 0)
+        self.forward_B = self.config.get("forward_B", 0)
+
         self._steering_angle = None     # geradeaus
         self._speed = None              # stillstand
         self._direction = None          # vorwärts
@@ -16,6 +23,9 @@ class BaseCar():
         
     @steering_angle.setter
     def steering_angle(self, value: int):
+
+        value += self.turning_offset
+
         if value  > 135:
             value = 135
         elif value < 45:
