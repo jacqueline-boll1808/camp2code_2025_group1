@@ -109,3 +109,8 @@ class BaseCar():
 
 car = BaseCar()
 car.Fahrmodus1()
+
+
+"""if __name__ == "__main__":
+    car = BaseCar()
+    print(car.speed)"""
