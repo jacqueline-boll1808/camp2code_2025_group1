@@ -10,15 +10,20 @@ from dash.dependencies import Input, Output
 from src.basecar import BaseCar
 from src.soniccar import SonicCar
 
-df = pd.read_csv('Mode_1.csv')
+df = pd.read_csv('Mode_4.csv')
 sonic_car = SonicCar()
 # Dash App erstellen
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
 fig = go.Figure(
-    data=[
-         go.Scatter(x=df["timestamp"], y=df["speed"], mode='lines+markers'
-         )
+    data=
+    [
+        go.Scatter(
+            x=df["timestamp"],
+            y=df["speed"],
+            mode='lines+markers',
+            hovertemplate="Speed: %{y}<br>%{x|%Y/%m/%d<br>%H:%M:%S.%L}",
+        )
     ],
     layout=go.Layout(title='Speed über Zeit')
 )
