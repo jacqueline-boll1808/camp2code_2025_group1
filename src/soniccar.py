@@ -82,22 +82,6 @@ class SonicCar(BaseCar):
 
                 self.drive_mode_3(min_distance, angle_rand, spd_rand)
 
-                if distance < 0:
-                    # distance < 0 could mean an error or distance is to long to measure
-                    # as we're not sure, we will just do nothing
-                    # please note: vehicle will only start to move, if a valid distance is
-                    # read at least once!
-                    sys.stdout.write("-")
-                    sys.stdout.flush()
-                    seperator_needed = False
-                elif distance > min_distance:
-                    if seperator_needed:
-                        sys.stdout.write(" ")
-                    sys.stdout.write(str(distance))
-                    sys.stdout.flush()
-                    seperator_needed = True
-                    super().drive(90,30)
-
                 print()
                 print(f"*** RICHTUNGSÄNDERUNG ***")
                 print()
