@@ -1,40 +1,44 @@
 import dash
+import plotly.graph_objs as go
+import pandas as pd
+import plotly.express as px
+import time
+
 from dash import dcc, html
 from dash.dependencies import Input, Output
-import plotly.graph_objs as go
-import time
 
 # Dash App erstellen
 app = dash.Dash(__name__)
 
-# Startdaten
-x_data = []
-y_data = []
+path = input("Please enter path to csv: ")
+df = pd.read_csv(path)
 
 app.layout = html.Div([
-    html.H1("Live-Daten von Hauptprogramm"),
+    html.H1("Daten von Hauptprogramm"),
     
-    dcc.Graph(id='live-graph'),
+    dcc.Graph(id='graph'),
     
     # Interval für Updates
     dcc.Interval(
         id='interval-component',
         interval=1000,  # 1 Sekunde
         n_intervals=0
-    )
+    ),
+    dcc.Dropdown(df.columns.values, 'speed', id='dropdown-selection'), 
+    dcc.Graph(id='graph-content')
 ])
 
+
 @app.callback(
-    Output('live-graph', 'figure'),
-    Input('interval-component', 'n_intervals')
+    Output('graph', 'figure'),
+    Input('dropdown-selection', 'value')
 )
-def update_graph(n):
-    # Globale Daten abrufen
-    global x_data, y_data
-    fig = go.Figure()
-    fig.add_trace(go.Scatter(x=x_data, y=y_data, mode='lines+markers'))
-    return fig
+def update_graph(value):
+    #fig = go.Figure()
+    #fig.add_trace(go.Scatter(x=x_data, y=y_data, mode='lines+markers'))
+    #return fig
+    return px.line(df, x='timestamp', y=value)
 
 # Funktion zum Starten der App
-def run_dash():
-    app.run_server(debug=False, use_reloader=False)  # reloader=False, wenn Threading verwendet wird
+if __name__ == '__main__':
+    app.run(debug=True)#, use_reloader=False)  # reloader=False, wenn Threading verwendet wird
