@@ -86,17 +86,17 @@ def main(modus):
                 car = BaseCar(turning_offset, forward_A, forward_B)
                 collector = DataCollector(car=car, interval=1.0)
                 print('...Fahrzeug erstellt.')
-                time.sleep(1)
-
-                # Thread für Dash-App
-                #dash_thread = threading.Thread(target=collector.app.run_server, kwargs={"debug": False}, daemon=True)
-                dash_thread = threading.Thread(target=collector.app.run_server, kwargs={"host": "0.0.0.0", "port": 8060,"debug": False}, daemon=True)
-                dash_thread.start()
-                time.sleep(1)
+                time.sleep(3)
 
                 # Thread für DataCollector.run()
                 collector_thread = threading.Thread(target=collector.run, daemon=True)
                 collector_thread.start()
+                time.sleep(1)
+
+                # Thread für Dash-App
+                dash_thread = threading.Thread(target=collector.app.run_server, kwargs={"debug": False}, daemon=True)
+                #dash_thread = threading.Thread(target=collector.app.run_server, kwargs={"host": "0.0.0.0", "port": 8060,"debug": False}, daemon=True)
+                dash_thread.start()
                 time.sleep(1)
 
                 # Thread für Drive Mode
