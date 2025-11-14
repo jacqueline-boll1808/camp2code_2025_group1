@@ -107,8 +107,7 @@ class BaseCar():
         self.stop()
         time.sleep(1)
 
-car = BaseCar()
-car.Fahrmodus1()
+
 
 
 """if __name__ == "__main__":
