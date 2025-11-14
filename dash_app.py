@@ -18,14 +18,14 @@ app.layout = html.Div([
     
     dcc.Graph(id='graph'),
     
-    # Interval für Updates
-    dcc.Interval(
-        id='interval-component',
-        interval=1000,  # 1 Sekunde
-        n_intervals=0
-    ),
+    # # Interval für Updates
+    # dcc.Interval(
+    #     id='interval-component',
+    #     interval=1000,  # 1 Sekunde
+    #     n_intervals=0
+    # ),
     dcc.Dropdown(df.columns.values, 'speed', id='dropdown-selection'), 
-    dcc.Graph(id='graph-content')
+    #dcc.Graph(id='graph-content')
 ])
 
 
@@ -42,3 +42,5 @@ def update_graph(value):
 # Funktion zum Starten der App
 if __name__ == '__main__':
     app.run(debug=True)#, use_reloader=False)  # reloader=False, wenn Threading verwendet wird
+
+
