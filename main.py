@@ -8,7 +8,7 @@ def main():
     car = BaseCar()
 
     while True:
-        print("\n~~~ Menü ~~~")1
+        print("\n~~~ Menü ~~~")
         print("1: Fahrmodus 1 starten")
         print("2: Fahrmodus 2 starten")
         print("3: Stop")

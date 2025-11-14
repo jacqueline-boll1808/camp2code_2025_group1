@@ -1,4 +1,4 @@
-from helpers.basisklassen import *
+from src.helpers.basisklassen import *
 import time
 import json
 
@@ -106,10 +106,6 @@ class BaseCar():
         time.sleep(1)
         self.stop()
         time.sleep(1)
-
-car = BaseCar()
-car.Fahrmodus1()
-
 
 """if __name__ == "__main__":
     car = BaseCar()
