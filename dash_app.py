@@ -22,7 +22,6 @@ fig = go.Figure(
             hovertemplate="Speed: %{y}<br>%{x|%Y/%m/%d<br>%H:%M:%S.%L}",
         )
     ],
-    data=[go.Scatter(x=df["timestamp"], y=df["speed"], mode='lines+markers')],
     layout=go.Layout(title='Speed über Zeit')
 )
 
