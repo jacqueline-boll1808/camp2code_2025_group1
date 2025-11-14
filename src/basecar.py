@@ -1,7 +1,15 @@
 import time
 from datetime import datetime
+import pandas as pd
+import threading
+
 
 from helpers.basisklassen import FrontWheels, BackWheels
+
+import dash
+from dash import dcc, html
+from dash.dependencies import Input, Output
+import plotly.express as px
 
 '''
 Class to implement basic driving functions (steering, forward, backwards)
@@ -17,6 +25,32 @@ class BaseCar():
         self.steering_angle = steering_angle
         self.__angles_dict = self.__front_wheels.get_angles()
         self.__speed = speed
+        self._data_lock = threading.Lock()
+        self.driving_dataframe = pd.DataFrame(columns=["timestamp", "speed", "steering_angle", "direction"])
+        #self.driving_dataframe.loc[0] = [datetime.now(), 0, 0, 0]
+        self.app = dash.Dash(__name__)
+        
+
+        self.app.layout = html.Div([
+            html.H1("Live-Daten aus Pandas DataFrame"),
+            dcc.Graph(id="live-graph"),
+            dcc.Interval(
+                id="interval-component",
+                interval=1*1000,  # alle 1 Sekunden
+                n_intervals=0
+            )
+        ])
+        self.app.callback(
+        Output("live-graph", "figure"),
+        Input("interval-component", "n_intervals")
+        )(self.collect_data)
+
+        # Thread-Objekt initialisieren, aber nicht starten
+        self._dash_thread = None
+        self._stop_event = threading.Event()
+        self._drive_thread = None
+
+        
 
     # Getter steering_angle
     @property
@@ -97,7 +131,6 @@ class BaseCar():
                 self.speed = speed
             self.collect_data()
         
-
     def stop(self) -> None:
         """
         Sets the speed to 0. via backwheels.stop
@@ -107,11 +140,18 @@ class BaseCar():
         self.steering_angle = 90
         self.collect_data()
     
-    def collect_data(self) -> None:
-        date_time = datetime.now().strftime("%Y-%d-%m %H:%M:%S")
-        print()
-        print(f"{date_time}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: n.a.")
+        # Dash-App initialisieren
 
+    def get_log(self):
+        with self._data_lock:
+            #self.driving_dataframe.loc[len(self.driving_dataframe)] = [datetime.now(), self.speed, self.steering_angle, self.direction]  
+            return [datetime.now(), self.speed, self.steering_angle, self.direction]  
+
+
+    def collect_data(self, n_intervals=None):
+        with self._data_lock:
+            self.driving_dataframe.loc[len(self.driving_dataframe)] = [datetime.now(), self.speed, self.steering_angle, self.direction]
+     
     def drive_mode_1(self) -> None:
         """
         Fahrmodus 1 - Vorwärts und Rückwärts:
@@ -130,6 +170,7 @@ class BaseCar():
             self.stop()
         except KeyboardInterrupt:
             self.stop()
+
     def drive_mode_2(self) -> None:
         """
         Fahrmodus 2 - Kreisfahrt mit maximalem Lenkwinkel:

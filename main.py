@@ -12,8 +12,9 @@ import time
 import numpy as np
 import math
 import json
-import dash_app
+import logging
 import threading
+from helpers.dash_datacollector import DataCollector
 
 from src.basecar import *
 from src.soniccar import *
@@ -21,6 +22,14 @@ from src.soniccar import *
 # Starten der Dash-App in einem eigenen Thread
 dash_thread = threading.Thread(target=dash_app.run_dash)
 
+def export_log(car: BaseCar):
+    print("export_log... ")
+    #print("last values collected from datalogger: ")
+    #print(car.driving_dataframe.tail(10))
+
+    # DataFrame als String ins Log schreiben
+    logging.info("\n" + car.driving_dataframe.to_string(index=False))
+    car.driving_dataframe.to_csv("driving_dataframe.csv")
 
 @click.command()
 @click.option('--modus', '--m', type=int, default=None, help="Startet Test für Klasse direkt.")
@@ -74,21 +83,49 @@ def main(modus):
             print('Das Auto fährt mit langsamer Geschwindigkeit etwa 3 Sekunden geradeaus, stoppt für etwa 1 Sekunde und fährt dann etwa 3 Sekunden rückwärts.')
 
             print('BaseCar wird erstellt....')
+  
             try:
                 car = BaseCar(turning_offset, forward_A, forward_B)
+                collector = DataCollector(car=car, interval=1.0)
                 print('...Fahrzeug erstellt.')
-                print()
+                time.sleep(1)
+                        # Thread für DataCollector.run()
+                collector_thread = threading.Thread(target=collector.run, daemon=True)
+                collector_thread.start()
+                time.sleep(1)
+
+                # Thread für Dash-App
+                #dash_thread = threading.Thread(target=collector.app.run_server, kwargs={"debug": False}, daemon=True)
+                dash_thread = threading.Thread(target=collector.app.run_server, kwargs={"host": "0.0.0.0", "port": 8060,"debug": False}, daemon=True)
+                dash_thread.start()
+                time.sleep(1)
+
+                # Thread für Drive Mode
+                drive_mode_thread = threading.Thread(target=car.drive_mode_1, daemon=True)
+                #drive_mode_thread.start()
+                time.sleep(1)
+                
+                x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
+                if x == '':
+                    drive_mode_thread.start()
+                else:
+                    print('Abbruch.')
+                
+                modus = 0
+                export_log(car)
+
+                # Warten bis Threads fertig
+                drive_mode_thread.join()
+                dash_thread.join()
+
+                
             except Exception as e:
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
                 print(e)
                 quit()
 
-            x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
-            if x == '':
-                car.drive_mode_1()
-            else:
-                print('Abbruch.')
-            modus = 0
+
+            
 
         if modus == 2:
             print('Fahrmodus 2 - Kreisfahrt mit maximalem Lenkwinkel:')
