@@ -18,7 +18,15 @@ app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
 # Anfangsplot
 fig = go.Figure(
-    data=[go.Scatter(x=df["timestamp"], y=df["speed"], mode='lines+markers')],
+    data=
+    [
+        go.Scatter(
+            x=df["timestamp"],
+            y=df["speed"],
+            mode='lines+markers',
+            hovertemplate="Speed: %{y}<br>%{x|%Y/%m/%d<br>%H:%M:%S.%L}",
+        )
+    ],
     layout=go.Layout(title='Speed über Zeit')
 )
 
