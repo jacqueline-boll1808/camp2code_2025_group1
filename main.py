@@ -76,8 +76,6 @@ def main(modus):
                 print('Getroffene Auswahl nicht möglich.')
                 quit()
 
-    
-
         if modus == 1:
             print('Fahrmodus 1 - Vorwärts und Rückwärts:')
             print('Das Auto fährt mit langsamer Geschwindigkeit etwa 3 Sekunden geradeaus, stoppt für etwa 1 Sekunde und fährt dann etwa 3 Sekunden rückwärts.')
@@ -125,8 +123,6 @@ def main(modus):
                 print(e)
                 quit()
 
-
-            
 
         if modus == 2:
             print('Fahrmodus 2 - Kreisfahrt mit maximalem Lenkwinkel:')
