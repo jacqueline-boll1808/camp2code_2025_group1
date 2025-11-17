@@ -63,7 +63,7 @@ def run_mode(mode):
         sonic_car.drive_mode_3(10)
     elif mode == 'mode4':
         sonic_car.drive_mode_4(10)
-    mode_status_flag = 'finished'
+    #mode_status_flag = 'finished'
 
 # Callback: Start/Stop
 @app.callback(
@@ -105,7 +105,12 @@ def update_buttons(n):
     global mode_status_flag
     if mode_status_flag == 'running':
         return True, False
+    elif mode_status_flag == 'stopped':
+        print("stopped run_mode")
+        #mode_status_flag = 'idle'
+        return False, True
     elif mode_status_flag == 'finished':
+        print("finished run_mode")
         mode_status_flag = 'idle'
         return False, True
     return False, True
