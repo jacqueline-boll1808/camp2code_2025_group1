@@ -28,6 +28,23 @@ def main():
             car = SonicCar()
             print("Starte Fahrmodus 3...")
             car.Fahrmodus3()
+        
+        elif choice == "4":
+            car = SonicCar()
+            print("Starte Fahrmodus 4")
+            car.Fahrmodus4()
+
+            while car.running:
+                print("\n--- Fahrmodus 4 Menu ---")
+                print("s: Fahrzeug stoppen")
+                print("b: Zurück zum Hauptmenu")
+                sub_choice = input("Bitte wählen:")
+                if sub_choice.lower() == "s":
+                    car.stop_mode()
+                elif sub_choice.lower() == "b":
+                    car.stop_mode()
+                    break
+        
         elif choice.lower() == "x":
             print("Programm beendet")
             break
