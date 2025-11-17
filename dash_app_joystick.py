@@ -26,16 +26,32 @@ legende_dash_plot = ["speed", "steering_angle", "direction"]
 # Dash App erstellen
 app = Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
-# Layout
 app.layout = html.Div([
     html.H1('Raspberry PI Car Live'),
 
+    # Erste Zeile: Joystick und Gauge nebeneinander
     dbc.Row([
-        daq.Joystick(
-        id='my-joystick-1',
-        label="RasperryPi-Joystick",
-        angle=0), html.Div(id='joystick-output')
-    ]),
+        dbc.Col([
+            daq.Joystick(
+                id='my-joystick-1',
+                label="RaspberryPi-Joystick",
+                size=150
+            ),
+            html.Div(id='joystick-output')
+        ], width=6),
+
+        dbc.Col([
+            daq.Gauge(
+                id='speed-gauge',
+                label="Geschwindigkeit",
+                min=0,
+                max=100,
+                value=0,
+                size=200
+            )
+        ], width=6)
+    ], style={'margin-bottom': '20px'}),
+
     # Dropdown für Mode
     dbc.Row([
         dcc.Dropdown(
@@ -57,7 +73,6 @@ app.layout = html.Div([
     # Live-Graph
     dcc.Graph(id='live-graph'),
 
-
     # Interval für Updates
     dcc.Interval(id='interval', interval=1000, n_intervals=0),
     dcc.Interval(id='interval-component', interval=1000, n_intervals=0)
@@ -78,21 +93,34 @@ def run_mode(mode):
         sonic_car.manuell(90, 0)
     #mode_status_flag = 'finished'
 
+# # @app.callback(Output('speed-gauge', 'value'), 
+# #               Input('interval-component', 'n_intervals'))
+# @app.callback(Output('speed-gauge', 'value'),   
+#                 Input('my-joystick-1', 'angle'),
+#                 Input('my-joystick-1', 'force'))
+# def update_gauge(angle, force):
+#     return force*50
+
 @app.callback(
     Output('joystick-output', 'children'),
+    Output('speed-gauge', 'value'),
     Input('my-joystick-1', 'angle'),
     Input('my-joystick-1', 'force')
 )
 def update_output(angle, force):
     if angle is None or force is None:
-        return "Warte auf Joystick-Daten..."
+        return "Warte auf Joystick-Daten...", 0
     try:
         #sonic_car.fahrbereitschaft = True
         #sonic_car.drive(max(180-angle, 135), force*50)
-        sonic_car.manuelles_fahren(int(max(min(180-angle, 135), 45)), int(force*50))
+        gauge_value = int(force * 50)
+        sonic_car.manuelles_fahren(int(max(min(180-angle, 135), 45)), gauge_value)
+        # Gauge-Wert berechnen (z. B. force * 100)
+        
     except Exception as e:
-        return f"Fehler beim Fahren: {e}"
-    return [f'Angle is {angle}', html.Br(), f'Force is {force}']
+        return f"Fehler beim Fahren: {e}", 0
+    
+    return [f'Angle is {angle}', html.Br(), f'Force is {force}'], gauge_value
 
 # Callback: Start/Stop
 @app.callback(
@@ -177,6 +205,8 @@ def update_graph(n):
         fig.add_trace(go.Scatter(x=x_data, y=y2_data, mode='lines+markers', name=legende_dash_plot[1]))
     fig.update_layout(title="Live-Daten von SonicCar", xaxis_title="Zeit", yaxis_title="Messwert")
     return fig
+
+
 
 # App starten
 if __name__ == "__main__":
