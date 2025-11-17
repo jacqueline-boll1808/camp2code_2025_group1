@@ -15,6 +15,7 @@ import json
 
 from src.basecar import *
 from src.soniccar import *
+from src.sensorcar import *
 
 # Logger einrichten
 
@@ -50,6 +51,9 @@ def main(modus):
             2: 'Kreisfahrt mit maximalem Lenkwinkel',
             3: 'Vorwärtsfahrt bis Hindernis',
             4: 'Erkundungstour',
+            5: 'Linienverfolgung',
+            6: 'Erweiterte Linienverfolgung',
+            7: 'Erweiterte Linienverfolgung mit Hinderniserkennung'
         }
 
         if modus == None or modus == 0:
@@ -188,6 +192,28 @@ def main(modus):
                 print('Abbruch.')
             modus = 0
             car.export_log("Mode_4.csv")
+        if modus == 5:
+            print('Fahrmodus 5 - Linienverfolgung:')
+            print('Folgen einer etwas 1,5 bis 2 cm breiten Linie auf dem \
+                    Boden. Das Auto soll stoppen, sobald das Auto das Ende der Linie erreicht hat. Als Test \
+                    soll eine Linie genutzt werden, die sowohl eine Rechts‑ als auch eine Linkskurve macht.\
+                    Die Kurvenradien sollen deutlich größer sein als der maximale Radius, den das Auto ohne \
+                    ausgleichende Fahrmanöver fahren kann.')
+
+            print('SensorCar wird erstellt....')
+            try:
+                car = SensorCar(turning_offset, forward_A, forward_B)
+                print('...Fahrzeug erstellt.')
+                print()
+            except Exception as e:
+                print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
+                print(e)
+                quit()
+            modus = 0
+        if modus == 6:
+            pass
+        if modus == 7:
+            pass
 
 
 if __name__ == '__main__':

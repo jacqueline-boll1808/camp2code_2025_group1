@@ -16,9 +16,6 @@ class SonicCar(BaseCar):
         time.sleep(self.SENSOR_SLEEP)
         self.__distance = self.__ultrasonic.distance()
         return self.__distance
-
-    def get_distance(self):
-        return self.distance
     
     def collect_data(self):
         date_time = datetime.now()
