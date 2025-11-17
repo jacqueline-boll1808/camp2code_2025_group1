@@ -412,6 +412,7 @@ class BackWheels(object):
         Args:
             t (int): time in seconds to drive. Defaults to 1.
         """
+        print("Ab hier BackWheels test")
         self.speed = 30
         self.forward()
         print('forward speed : {}'.format(self.speed))
@@ -439,6 +440,27 @@ class BackWheels(object):
         time.sleep(t * 4)
         self.speed = 0
         print('stop speed : {}'.format(self.speed))
+
+    def fahrmodus_1(self, t: int = 3) -> None:
+        """Tests setting the speed. Tests driving forward and backward for t seconds.
+
+        Args:
+            t (int): time in seconds to drive. Defaults to 1.
+        """
+        print("Ab hier BackWheels test")
+        self.speed = 30
+        self.forward()
+        time.sleep(t)
+
+        self.speed = 0
+        time.sleep(1)
+
+        self.speed = 30
+        self.backward()
+        time.sleep(t)
+
+        self.speed = 0
+
 
 
 """
