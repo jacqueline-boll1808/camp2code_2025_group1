@@ -20,6 +20,8 @@ mode_status_flag = 'idle'
 x_data = []
 y_data = []
 y2_data = []
+legende_dash_plot = ["speed", "steering_angle", "direction"]
+#return [datetime.now(), self.speed, self.steering_angle, self.direction]  
 
 # Dash App erstellen
 app = Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
@@ -171,8 +173,8 @@ def update_graph(n):
     # Immer eine Figur zurückgeben
     fig = go.Figure()
     if x_data and y_data:
-        fig.add_trace(go.Scatter(x=x_data, y=y_data, mode='lines+markers'))
-        fig.add_trace(go.Scatter(x=x_data, y=y2_data, mode='lines+markers'))
+        fig.add_trace(go.Scatter(x=x_data, y=y_data, mode='lines+markers', name=legende_dash_plot[0]))
+        fig.add_trace(go.Scatter(x=x_data, y=y2_data, mode='lines+markers', name=legende_dash_plot[1]))
     fig.update_layout(title="Live-Daten von SonicCar", xaxis_title="Zeit", yaxis_title="Messwert")
     return fig
 
