@@ -88,9 +88,9 @@ class SonicCar(BaseCar):
                 print(f"*** RICHTUNGSÄNDERUNG ***")
                 print()
                 self.drive(angels_dict["left"],-30)
-                time.sleep(3)
+                if self.sleep_or_abort(3): return
                 self.drive(angels_dict["right"],30)
-                time.sleep(3)
+                if self.sleep_or_abort(3): return
                 self.drive(90,30)
         except KeyboardInterrupt: 
             self.stop()

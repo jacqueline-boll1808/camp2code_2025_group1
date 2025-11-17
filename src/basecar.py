@@ -182,29 +182,29 @@ class BaseCar():
             print("-> drive_mode_2() called")
 
             self.drive(self.angles_dict["straight"], 30)
-            time.sleep(1)
+            if self.sleep_or_abort(1): return
             self.drive(self.angles_dict["right"], 30)
-            time.sleep(8)
+            if self.sleep_or_abort(8): return
             self.stop()
-            time.sleep(1)
+            if self.sleep_or_abort(1): return
             self.drive(self.angles_dict["right"], -30)
-            time.sleep(8)
+            if self.sleep_or_abort(8): return
             self.drive(self.angles_dict["straight"], -30)
-            time.sleep(1)
+            if self.sleep_or_abort(1): return
             self.stop()
 
             time.sleep(1)
 
             self.drive(self.angles_dict["straight"], 30)
-            time.sleep(1)
+            if self.sleep_or_abort(1): return
             self.drive(self.angles_dict["left"], 30)
-            time.sleep(8)
+            if self.sleep_or_abort(8): return
             self.stop()
-            time.sleep(1)
+            if self.sleep_or_abort(1): return
             self.drive(self.angles_dict["left"], -30)
-            time.sleep(8)
+            if self.sleep_or_abort(8): return
             self.drive(self.angles_dict["straight"], -30)
-            time.sleep(1)
+            if self.sleep_or_abort(1): return
             self.stop()
         except KeyboardInterrupt:
             self.stop()
