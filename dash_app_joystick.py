@@ -87,7 +87,7 @@ def update_output(angle, force):
     try:
         #sonic_car.fahrbereitschaft = True
         #sonic_car.drive(max(180-angle, 135), force*50)
-        sonic_car.manuelles_fahren(int(min(180-angle, 135)), int(force*50))
+        sonic_car.manuelles_fahren(int(max(min(180-angle, 135), 45)), int(force*50))
     except Exception as e:
         return f"Fehler beim Fahren: {e}"
     return [f'Angle is {angle}', html.Br(), f'Force is {force}']
