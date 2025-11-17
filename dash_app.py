@@ -14,7 +14,7 @@ app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 # Globale Zustände
 running = False
 current_mode = None
-drive_finished_message = ""   # <-- NEU
+drive_finished_message = ""   
 
 app.layout = html.Div([
     dbc.Row([html.H1('Fahren mit dem Raspberry PI')]),
