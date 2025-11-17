@@ -103,13 +103,12 @@ def run_mode(mode):
 
 @app.callback(
     Output('joystick-output', 'children'),
-    Output('speed-gauge', 'value'),
     Input('my-joystick-1', 'angle'),
     Input('my-joystick-1', 'force')
 )
 def update_output(angle, force):
     if angle is None or force is None:
-        return "Warte auf Joystick-Daten...", 0
+        return "Warte auf Joystick-Daten..."
     try:
         #sonic_car.fahrbereitschaft = True
         #sonic_car.drive(max(180-angle, 135), force*50)
@@ -118,9 +117,9 @@ def update_output(angle, force):
         # Gauge-Wert berechnen (z. B. force * 100)
         
     except Exception as e:
-        return f"Fehler beim Fahren: {e}", 0
+        return f"Fehler beim Fahren: {e}"
     
-    return [f'Angle is {angle}', html.Br(), f'Force is {force}'], gauge_value
+    return [f'Angle is {angle}', html.Br(), f'Force is {force}']
 
 # Callback: Start/Stop
 @app.callback(
@@ -175,6 +174,7 @@ def update_buttons(n):
 # Live-Graph aktualisieren
 @app.callback(
     Output('live-graph', 'figure'),
+    Output('speed-gauge', 'value'),
     Input('interval-component', 'n_intervals')
 )
 def update_graph(n):
@@ -183,6 +183,7 @@ def update_graph(n):
     try:
         latest = sonic_car.get_log()  # Direkt sonic_car.get_log()
         print("DEBUG get_log():", latest)  # Debug-Ausgabe
+        gauge_value = int(latest[1])
 
 
         x_data.append(latest[0])
@@ -204,7 +205,7 @@ def update_graph(n):
         fig.add_trace(go.Scatter(x=x_data, y=y_data, mode='lines+markers', name=legende_dash_plot[0]))
         fig.add_trace(go.Scatter(x=x_data, y=y2_data, mode='lines+markers', name=legende_dash_plot[1]))
     fig.update_layout(title="Live-Daten von SonicCar", xaxis_title="Zeit", yaxis_title="Messwert")
-    return fig
+    return fig, gauge_value
 
 
 
