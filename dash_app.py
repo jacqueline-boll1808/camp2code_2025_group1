@@ -84,7 +84,7 @@ def handle_buttons(start_clicks, stop_clicks, mode):
     if triggered_id == 'stop_button':
         sonic_car.fahrbereitschaft = False
         sonic_car.stop()
-        mode_status_flag = 'idle'
+        mode_status_flag = 'stopped'
         return "Status: Gestoppt"
 
     if triggered_id == 'start_button' and mode:

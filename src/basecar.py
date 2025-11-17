@@ -141,7 +141,6 @@ class BaseCar():
                     self.drive(self.angles_dict["straight"], -30)
                     time.sleep(3)
 
-                #self.stop()
             except KeyboardInterrupt:
                 self.stop()
                 

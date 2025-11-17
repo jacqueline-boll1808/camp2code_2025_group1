@@ -74,7 +74,8 @@ class SonicCar(BaseCar):
         seperator_needed = False
         angels_dict = super().angles_dict
         try:
-            while True:
+            #while True:
+            while self.fahrbereitschaft:
                 distance = self.distance
                 
                 angle_rand = random.randint(angels_dict["left"], angels_dict["right"])
