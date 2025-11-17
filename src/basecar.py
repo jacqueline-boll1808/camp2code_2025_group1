@@ -124,35 +124,46 @@ class BaseCar():
         #with self._data_lock:
             #self.driving_dataframe.loc[len(self.driving_dataframe)] = [datetime.now(), self.speed, self.steering_angle, self.direction]  
         return [datetime.now(), self.speed, self.steering_angle, self.direction]  
+    
+    def manuelles_fahren(self, lenkwinkel, geschwindigkeit):
+        print("Manuelles Fahren")
+        self.drive(lenkwinkel, geschwindigkeit)
 
     def drive_mode_1(self):
         #self.fahrbereitschaft = True
         print("drive_mode_1 gestartet")
-        while self.fahrbereitschaft:
-            try:
+        
+        try:
+            while self.fahrbereitschaft:
                 print("-> Vorwärts")
                 self.drive(self.angles_dict["straight"], 30)
                 time.sleep(3)
+                self.drive(self.angles_dict["straight"], 0)
+                print("-> Rückwärts")
+                self.drive(self.angles_dict["straight"], -30)
+                time.sleep(3)
+                self.drive(self.angles_dict["straight"], 0)
 
-                if not self.fahrbereitschaft: 
-                    break
-                else:
-                    print("-> Rückwärts")
-                    self.drive(self.angles_dict["straight"], -30)
-                    time.sleep(3)
+                # if not self.fahrbereitschaft: 
+                #     break
+                # else:
+                #     print("-> Rückwärts")
+                #     self.drive(self.angles_dict["straight"], -30)
+                #     time.sleep(3)
 
-            except KeyboardInterrupt:
-                self.stop()
-                
-        print("drive_mode_1 beendet")
+        except KeyboardInterrupt:
+            self.stop()
+            
+    #print("drive_mode_1 beendet")
 
-    def drive_mode_2(self) -> None:
-        """
-        Fahrmodus 2 - Kreisfahrt mit maximalem Lenkwinkel:
-        Das Auto fährt 1 Sekunde geradeaus, dann für 8 Sekunden mit maximalen Lenkwinkel im Uhrzeigersinn und stoppt. 
-        Dann soll das Auto diesen Fahrplan in umgekehrter Weise abfahren und an den Ausgangspunkt zurückkehren. 
-        Die Vorgehensweise soll für eine Fahrt im entgegengesetzten Uhrzeigersinn wiederholt werden.
-        """
+def drive_mode_2(self) -> None:
+    """
+    Fahrmodus 2 - Kreisfahrt mit maximalem Lenkwinkel:
+    Das Auto fährt 1 Sekunde geradeaus, dann für 8 Sekunden mit maximalen Lenkwinkel im Uhrzeigersinn und stoppt. 
+    Dann soll das Auto diesen Fahrplan in umgekehrter Weise abfahren und an den Ausgangspunkt zurückkehren. 
+    Die Vorgehensweise soll für eine Fahrt im entgegengesetzten Uhrzeigersinn wiederholt werden.
+    """
+    while self.fahrbereitschaft:
         try:
             print("-> drive_mode_2() called")
 

@@ -1,0 +1,181 @@
+import dash
+import dash_bootstrap_components as dbc
+from dash import Dash, dcc, html, Input, Output, State
+import plotly.graph_objs as go
+from threading import Thread
+import logging
+import dash_daq as daq
+
+from src.soniccar import SonicCar
+
+# Logging konfigurieren (nur echte Fehler anzeigen)
+log = logging.getLogger('werkzeug')
+log.setLevel(logging.ERROR)
+
+# SonicCar-Instanz
+sonic_car = SonicCar()
+
+# Globale Variablen
+mode_status_flag = 'idle'
+x_data = []
+y_data = []
+y2_data = []
+
+# Dash App erstellen
+app = Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
+
+# Layout
+app.layout = html.Div([
+    html.H1('Raspberry PI Car Live'),
+
+    dbc.Row([
+        daq.Joystick(
+        id='my-joystick-1',
+        label="RasperryPi-Joystick",
+        angle=0), html.Div(id='joystick-output')
+    ]),
+    # Dropdown für Mode
+    dbc.Row([
+        dcc.Dropdown(
+            id='mode',
+            options=[{'label': m, 'value': m} for m in ['mode1', 'mode2', 'mode3', 'mode4', 'manuell']],
+            placeholder='Mode auswählen'
+        )
+    ], style={'margin-bottom': '20px'}),
+
+    # Buttons
+    dbc.Row([
+        dbc.Col(html.Button('Start', id="start_button", className="btn btn-success")),
+        dbc.Col(html.Button('Stop', id='stop_button', className="btn btn-danger")),
+    ], style={'margin-bottom': '20px'}),
+
+    # Statusanzeige
+    html.Div(id='status_text', style={'margin-top': '20px', 'font-weight': 'bold'}),
+
+    # Live-Graph
+    dcc.Graph(id='live-graph'),
+
+
+    # Interval für Updates
+    dcc.Interval(id='interval', interval=1000, n_intervals=0),
+    dcc.Interval(id='interval-component', interval=1000, n_intervals=0)
+])
+
+# Fahrmodus ausführen
+def run_mode(mode):
+    global mode_status_flag
+    if mode == 'mode1':
+        sonic_car.drive_mode_1()
+    elif mode == 'mode2':
+        sonic_car.drive_mode_2()
+    elif mode == 'mode3':
+        sonic_car.drive_mode_3(10)
+    elif mode == 'mode4':
+        sonic_car.drive_mode_4(10)
+    else:
+        sonic_car.manuell(90, 0)
+    #mode_status_flag = 'finished'
+
+@app.callback(
+    Output('joystick-output', 'children'),
+    Input('my-joystick-1', 'angle'),
+    Input('my-joystick-1', 'force')
+)
+def update_output(angle, force):
+    if angle is None or force is None:
+        return "Warte auf Joystick-Daten..."
+    try:
+        #sonic_car.fahrbereitschaft = True
+        #sonic_car.drive(max(180-angle, 135), force*50)
+        sonic_car.manuelles_fahren(int(min(180-angle, 135)), int(force*50))
+    except Exception as e:
+        return f"Fehler beim Fahren: {e}"
+    return [f'Angle is {angle}', html.Br(), f'Force is {force}']
+
+# Callback: Start/Stop
+@app.callback(
+    Output('status_text', 'children'),
+    Input('start_button', 'n_clicks'),
+    Input('stop_button', 'n_clicks'),
+    State('mode', 'value'),
+    prevent_initial_call=True
+)
+def handle_buttons(start_clicks, stop_clicks, mode):
+    global mode_status_flag
+    ctx = dash.callback_context
+    if not ctx.triggered:
+        return "Status: Bereit"
+
+    triggered_id = ctx.triggered[0]['prop_id'].split('.')[0]
+
+    if triggered_id == 'stop_button':
+        sonic_car.fahrbereitschaft = False
+        sonic_car.stop()
+        mode_status_flag = 'stopped'
+        return "Status: Gestoppt"
+
+    if triggered_id == 'start_button' and mode:
+        sonic_car.fahrbereitschaft = True
+        mode_status_flag = 'running'
+        Thread(target=run_mode, args=(mode,), daemon=True).start()
+        return f"Status: Fährt ({mode})"
+
+    return "Bitte Mode auswählen!"
+
+# Callback: Buttons aktivieren/deaktivieren
+@app.callback(
+    Output('start_button', 'disabled'),
+    Output('stop_button', 'disabled'),
+    Input('interval', 'n_intervals')
+)
+def update_buttons(n):
+    global mode_status_flag
+    if mode_status_flag == 'running':
+        return True, False
+    elif mode_status_flag == 'stopped':
+        print("stopped run_mode")
+        #mode_status_flag = 'idle'
+        return False, True
+    elif mode_status_flag == 'finished':
+        print("finished run_mode")
+        mode_status_flag = 'idle'
+        return False, True
+    return False, True
+
+# Live-Graph aktualisieren
+@app.callback(
+    Output('live-graph', 'figure'),
+    Input('interval-component', 'n_intervals')
+)
+def update_graph(n):
+    global x_data, y_data, y2_data
+
+    try:
+        latest = sonic_car.get_log()  # Direkt sonic_car.get_log()
+        print("DEBUG get_log():", latest)  # Debug-Ausgabe
+
+
+        x_data.append(latest[0])
+        y_data.append(latest[1])
+        y2_data.append(latest[2])
+
+        # Begrenzung auf die letzten 500 Punkte
+        if len(x_data) > 500:
+            x_data = x_data[-500:]
+            y_data = y_data[-500:]
+            y2_data = y2_data[-500:]
+            
+    except Exception as e:
+        print(f"Fehler in update_graph: {e}")
+
+    # Immer eine Figur zurückgeben
+    fig = go.Figure()
+    if x_data and y_data:
+        fig.add_trace(go.Scatter(x=x_data, y=y_data, mode='lines+markers'))
+        fig.add_trace(go.Scatter(x=x_data, y=y2_data, mode='lines+markers'))
+    fig.update_layout(title="Live-Daten von SonicCar", xaxis_title="Zeit", yaxis_title="Messwert")
+    return fig
+
+# App starten
+if __name__ == "__main__":
+    app.run_server(host="0.0.0.0", port=8050, debug=True)

@@ -4,6 +4,7 @@ from dash import Dash, dcc, html, Input, Output, State
 import plotly.graph_objs as go
 from threading import Thread
 import logging
+import dash_daq as daq
 
 from src.soniccar import SonicCar
 
@@ -26,6 +27,12 @@ app = Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 app.layout = html.Div([
     html.H1('Raspberry PI Car Live'),
 
+    # dbc.Row([
+    #     daq.Joystick(
+    #     id='my-joystick-1',
+    #     label="RasperryPi-Joystick",
+    #     angle=0)
+    # ]),
     # Dropdown für Mode
     dbc.Row([
         dcc.Dropdown(
@@ -46,6 +53,7 @@ app.layout = html.Div([
 
     # Live-Graph
     dcc.Graph(id='live-graph'),
+
 
     # Interval für Updates
     dcc.Interval(id='interval', interval=1000, n_intervals=0),
