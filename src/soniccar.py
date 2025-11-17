@@ -33,29 +33,32 @@ class SonicCar(BaseCar):
 
         seperator_needed = False
 
-        while True:
-            distance = self.distance
-            if distance < 0:
-                # distance < 0 could mean an error or distance is to long to measure
-                # as we're not sure, we will just do nothing
-                # please note: vehicle will only start to move, if a valid distance is
-                # read at least once!
-                sys.stdout.write("-")
-                sys.stdout.flush()
-                seperator_needed = False
-            elif distance > min_distance:
-                if seperator_needed:
-                    sys.stdout.write(".")
-                sys.stdout.write(str(distance))
-                sys.stdout.flush()
-                seperator_needed = True
-                self.drive(angle,speed)
-            else:
-                print()
-                print(f"*** STOP *** Abstand: {distance}cm *** STOP ***")
-                print()
-                break
-        self.stop()
+        try:
+            while True:
+                distance = self.distance
+                if distance < 0:
+                    # distance < 0 could mean an error or distance is to long to measure
+                    # as we're not sure, we will just do nothing
+                    # please note: vehicle will only start to move, if a valid distance is
+                    # read at least once!
+                    sys.stdout.write("-")
+                    sys.stdout.flush()
+                    seperator_needed = False
+                elif distance > min_distance:
+                    if seperator_needed:
+                        sys.stdout.write(".")
+                    sys.stdout.write(str(distance))
+                    sys.stdout.flush()
+                    seperator_needed = True
+                    self.drive(angle,speed)
+                else:
+                    print()
+                    print(f"*** STOP *** Abstand: {distance}cm *** STOP ***")
+                    print()
+                    break
+            self.stop()
+        except KeyboardInterrupt:
+            self.stop()
 
     def drive_mode_4(self, min_distance):
         """

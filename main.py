@@ -209,7 +209,16 @@ def main(modus):
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
                 print(e)
                 quit()
+            x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
+            if x == '':
+                try:
+                    car.drive_mode_5()
+                except KeyboardInterrupt:
+                    car.stop()
+            else:
+                print('Abbruch.')
             modus = 0
+            car.export_log("Mode_5.csv")
         if modus == 6:
             print('Fahrmodus 6 - Erweiterte Linienverfolgung:')
             print('Folgen einer Linie, die sowohl eine Rechts- als '\
@@ -227,6 +236,7 @@ def main(modus):
                 print(e)
                 quit()
             modus = 0
+            car.export_log("Mode_6.csv")
         if modus == 7:
             print('Fahrmodus 7 - Erweiterte Linienverfolgung mit Hinderniserkennung:')
             print('Kombination von Linienverfolgung per Infrarot‑Sensor und Hinderniserkennung per '\
@@ -243,7 +253,7 @@ def main(modus):
                 print(e)
                 quit()
             modus = 0
-
+            car.export_log("Mode_7.csv")
 
 if __name__ == '__main__':
     main()
