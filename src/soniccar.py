@@ -25,3 +25,17 @@ class SonicCar(BaseCar):
                 break
             time.sleep(0.1)
 
+    def Fahrmodus4(self):
+        self.drive(90, 30)
+
+        while True:
+            dist = self.get_distance()
+            if dist < 20:
+                print("Hindernis erkannt, Fahrzeug wird gewendet.")
+                self.stop()
+                time.sleep(0.1)
+                self.drive(135, -30)
+                time.sleep(3)
+                self.stop()
+                time.sleep(0.1)
+                
