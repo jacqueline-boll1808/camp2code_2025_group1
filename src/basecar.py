@@ -117,6 +117,11 @@ class BaseCar():
         print()
         print(f"{date_time_string}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: n.a.")
         self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction]
+    
+    def get_log(self):
+        #with self._data_lock:
+            #self.driving_dataframe.loc[len(self.driving_dataframe)] = [datetime.now(), self.speed, self.steering_angle, self.direction]  
+        return [datetime.now(), self.speed, self.steering_angle, self.direction]  
 
     def drive_mode_1(self) -> None:
         """
