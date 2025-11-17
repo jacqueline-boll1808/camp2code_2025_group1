@@ -76,11 +76,9 @@ class BaseCar():
             time.sleep(0.05)
     
     def stop(self, end: bool) -> None:
-        if not end:
-            # echter Benutzer-Stop
+        if end:
             self.stop_requested = True
         else:
-            # automatisches Ende eines Fahrmodus blockiert keinen Neustart
             self.stop_requested = False
 
         self.__back_wheels.stop()
