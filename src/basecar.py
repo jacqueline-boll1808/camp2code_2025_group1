@@ -21,6 +21,7 @@ class BaseCar():
         self.__angles_dict = self.__front_wheels.get_angles()
         self.__speed = speed
         self.driving_dataframe = pd.DataFrame(columns=["timestamp", "speed", "steering_angle", "direction"])
+        self.stop_requested = False
 
     # Getter steering_angle
     @property
@@ -101,22 +102,54 @@ class BaseCar():
                 self.speed = speed
             self.collect_data()
         
+    def should_stop(self):
+        return self.stop_requested
+    
+    def safe_sleep(self, duration):
+        for _ in range(int(duration * 20)):   # 20 checks pro Sekunde
+            if self.should_stop():
+                return
+            time.sleep(0.05)
+
+    
+    def sleep_or_abort(self, t):
+        for _ in range(int(t * 10)):   # t Sekunden in 0.1s Schritte aufteilen
+            if self.abort:             # wurde STOP gedrückt?
+                return True            # -> abbrechen
+            time.sleep(0.1)
+        return False                    # -> regulär fertig geschlafen
+
 
     def stop(self) -> None:
         """
         Sets the speed to 0. via backwheels.stop
         Sets steering_angle to 90
         """
+        self.stop_requested=True
         self.__back_wheels.stop()
         self.steering_angle = 90
         self.collect_data()
     
-    def collect_data(self) -> None:
+    def collect_data(self):
         date_time = datetime.now()
-        date_time_string = date_time.strftime("%Y-%d-%m %H:%M:%S")
-        print()
-        print(f"{date_time_string}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: n.a.")
-        self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction]
+        date_time_string = date_time.strftime("%Y-%m-%d %H:%M:%S")
+
+        # Ultraschall sicher abfragen
+        try:
+            distance = self.__ultrasonic.distance()
+        except Exception:
+            distance = None   # Distanz unbekannt, Fehler wird abgefangen
+
+        print(f"{date_time_string}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {distance}")
+
+        self.driving_dataframe.loc[len(self.driving_dataframe)] = [
+            date_time,
+            self.speed,
+            self.steering_angle,
+            self.direction,
+            distance
+    ]
+
 
     def drive_mode_1(self) -> None:
         """
@@ -124,15 +157,16 @@ class BaseCar():
         Das Auto fährt mit langsamer Geschwindigkeit etwa 3 Sekunden geradeaus, stoppt für etwa 1 Sekunde und fährt dann etwa 3 Sekunden rückwärts.
         ACHTUNG! Das Auto wird ein Stück fahren!
         """
+        self.stop_requested=False
         try:
             print("-> drive_mode_1() called")
 
             self.drive(self.angles_dict["straight"], 30)
-            time.sleep(3)
+            if self.sleep_or_abort(3): return
             self.stop()
-            time.sleep(1)
+            if self.sleep_or_abort(1): return
             self.drive(self.angles_dict["straight"], -30)
-            time.sleep(3)
+            if self.sleep_or_abort(3): return
             self.stop()
         except KeyboardInterrupt:
             self.stop()
@@ -143,6 +177,7 @@ class BaseCar():
         Dann soll das Auto diesen Fahrplan in umgekehrter Weise abfahren und an den Ausgangspunkt zurückkehren. 
         Die Vorgehensweise soll für eine Fahrt im entgegengesetzten Uhrzeigersinn wiederholt werden.
         """
+        self.stop_requested=False
         try:
             print("-> drive_mode_2() called")
 

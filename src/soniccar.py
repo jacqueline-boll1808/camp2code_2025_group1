@@ -32,6 +32,7 @@ class SonicCar(BaseCar):
         Fahrmodus 3 - Vorwärtsfahrt bis Hindernis:
         Fahren bis ein Hindernis im Weg ist und dann stoppen.
         """
+        self.stop_requested=False
         print("-> drive_mode_3() called")
 
         seperator_needed = False
@@ -69,6 +70,7 @@ class SonicCar(BaseCar):
         Fahrrichtung ist dabei ein maximaler Lenkwinkel einzuschlagen und rückwärts zu
         fahren. Als Ergebnis soll das Auto den hindernsfreien Raum “erkunden”.
         """
+        self.stop_requested=False
         print("-> drive_mode_4() called")
 
         seperator_needed = False

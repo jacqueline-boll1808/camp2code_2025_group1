@@ -116,6 +116,18 @@ def stop_car(n_clicks):
         return "Auto gestoppt."
     return "Bereit."
 
+# SAVE Button
+@app.callback(
+    Output("status", "children", allow_duplicate=True),
+    Input("save_button", "n_clicks"),
+    prevent_initial_call=True
+)
+def save_data(n_clicks):
+    if n_clicks > 0:
+        sonic_car.export_log("Mode_1.csv")
+        return "Daten gespeichert."
+    return "Bereit."
+
 # Buttons automatisch aktivieren/deaktivieren
 @app.callback(
     Output("start_button", "disabled", allow_duplicate=True),
@@ -123,6 +135,7 @@ def stop_car(n_clicks):
     Input("status", "children"),
     prevent_initial_call=True
 )
+
 def toggle_buttons(status):
     if status is None:
         return False, True  # Start aktiv, Stop deaktiviert
@@ -131,6 +144,8 @@ def toggle_buttons(status):
     if "gestoppt" in status:
         return False, True   # Start aktiv, Stop deaktiviert
     return False, True
+
+
 
 # -------------------
 # App starten
