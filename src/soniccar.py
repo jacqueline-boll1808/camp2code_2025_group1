@@ -11,28 +11,34 @@ class SonicCar(BaseCar):
 
     def __init__(self, turning_offset:int = 0, forward_A:int = 0, forward_B:int = 0, steering_angle:int = 90) -> None:
         super().__init__(turning_offset, forward_A, forward_B, steering_angle)
-        self.__ultrasonic = Ultrasonic()
-        self.driving_dataframe = pd.DataFrame(columns=["timestamp", "speed", "steering_angle", "direction", "distance"])
+        self._SonicCar__ultrasonic = Ultrasonic()
+        self.driving_dataframe = pd.DataFrame(columns=["timestamp","speed","steering_angle","direction","distance"])
 
     @property
     def distance(self):
         time.sleep(self.SENSOR_SLEEP)
-        return self.__ultrasonic.distance()
+        try:
+            return self._SonicCar__ultrasonic.distance()
+        except:
+            return None
+
 
     def drive_mode_3(self, min_distance, angle:int=90, speed:int=30):
         self.stop_requested = False
         print("-> drive_mode_3() called")
-        while True:
-            if self.should_stop():
-                break
+        while not self.should_stop():
             d = self.distance
             if d is None or d > min_distance:
                 self.drive(angle, speed)
+                print(d)
+            elif d <0:
+                self.drive(angle, speed)
+                print('-')
             else:
                 print(f"*** Hindernis erkannt: {d}cm *** STOP ***")
                 break
             time.sleep(0.05)
-        self.stop()
+        self.stop(True)
 
     def drive_mode_4(self, min_distance):
         self.stop_requested = False
@@ -42,8 +48,7 @@ class SonicCar(BaseCar):
             angle_rand = random.randint(angels_dict["left"], angels_dict["right"])
             spd_rand = random.randint(10, 100)
             self.drive_mode_3(min_distance, angle_rand, spd_rand)
-            if self.should_stop():
-                break
+            if self.should_stop(): break
             # Richtungsänderung
             self.drive(angels_dict["left"], -30)
             for _ in range(int(3*20)):

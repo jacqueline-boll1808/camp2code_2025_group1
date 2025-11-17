@@ -15,7 +15,7 @@ class BaseCar():
         self.steering_angle = steering_angle
         self.__angles_dict = self.__front_wheels.get_angles()
         self.__speed = speed
-        self.driving_dataframe = pd.DataFrame(columns=["timestamp", "speed", "steering_angle", "direction", "distance"])
+        self.driving_dataframe = pd.DataFrame(columns=["timestamp","speed","steering_angle","direction","distance"])
         self.stop_requested = False
         self.__ultrasonic = None  # wird in SonicCar gesetzt
 
@@ -46,17 +46,14 @@ class BaseCar():
         elif self.__speed < 0:
             self.__back_wheels.backward()
         else:
-            self.stop()
+            self.__back_wheels.stop()
         self.__back_wheels.speed = abs(self.__speed)
 
     @property
     def direction(self) -> int:
-        if self.speed > 0:
-            return 1
-        elif self.speed < 0:
-            return -1
-        else:
-            return 0
+        if self.speed > 0: return 1
+        elif self.speed < 0: return -1
+        return 0
 
     @property
     def angles_dict(self) -> dict:
@@ -75,11 +72,17 @@ class BaseCar():
     def safe_sleep(self, duration):
         for _ in range(int(duration * 20)):
             if self.should_stop():
-                return
+                break
             time.sleep(0.05)
     
-    def stop(self) -> None:
-        self.stop_requested = True
+    def stop(self, end: bool) -> None:
+        if not end:
+            # echter Benutzer-Stop
+            self.stop_requested = True
+        else:
+            # automatisches Ende eines Fahrmodus blockiert keinen Neustart
+            self.stop_requested = False
+
         self.__back_wheels.stop()
         self.steering_angle = 90
         self.collect_data()
@@ -87,18 +90,13 @@ class BaseCar():
     def collect_data(self):
         date_time = datetime.now()
         distance = None
-        if self.__ultrasonic is not None:
+        if hasattr(self, "_SonicCar__ultrasonic"):
             try:
-                distance = self.__ultrasonic.distance()
-            except Exception:
+                distance = self._SonicCar__ultrasonic.distance()
+            except:
                 distance = None
-
         self.driving_dataframe.loc[len(self.driving_dataframe)] = [
-            date_time,
-            self.speed,
-            self.steering_angle,
-            self.direction,
-            distance
+            date_time, self.speed, self.steering_angle, self.direction, distance
         ]
         print(f"{date_time}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {distance}")
 
@@ -108,13 +106,13 @@ class BaseCar():
         self.drive(self.angles_dict["straight"], 30)
         self.safe_sleep(3)
         if self.should_stop(): return
-        self.stop()
+        self.stop(False)
         self.safe_sleep(1)
         if self.should_stop(): return
         self.drive(self.angles_dict["straight"], -30)
         self.safe_sleep(3)
         if self.should_stop(): return
-        self.stop()
+        self.stop(True)
 
     # Mode 2
     def drive_mode_2(self) -> None:
@@ -126,7 +124,7 @@ class BaseCar():
         self.drive(self.angles_dict["right"], 30)
         self.safe_sleep(8)
         if self.should_stop(): return
-        self.stop()
+        self.stop(False)
         self.safe_sleep(1)
         if self.should_stop(): return
         self.drive(self.angles_dict["right"], -30)
@@ -135,7 +133,7 @@ class BaseCar():
         self.drive(self.angles_dict["straight"], -30)
         self.safe_sleep(1)
         if self.should_stop(): return
-        self.stop()
+        self.stop(False)
         self.safe_sleep(1)
         # Linkskreise
         self.drive(self.angles_dict["straight"], 30)
@@ -144,7 +142,7 @@ class BaseCar():
         self.drive(self.angles_dict["left"], 30)
         self.safe_sleep(8)
         if self.should_stop(): return
-        self.stop()
+        self.stop(False)
         self.safe_sleep(1)
         if self.should_stop(): return
         self.drive(self.angles_dict["left"], -30)
@@ -153,7 +151,7 @@ class BaseCar():
         self.drive(self.angles_dict["straight"], -30)
         self.safe_sleep(1)
         if self.should_stop(): return
-        self.stop()
+        self.stop(True)
 
     def export_log(self, output_path):
         logging.info("\n" + self.driving_dataframe.to_string(index=False))

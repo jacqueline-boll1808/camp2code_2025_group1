@@ -5,41 +5,72 @@ import dash_bootstrap_components as dbc
 import threading
 import time
 from datetime import datetime
-
 from dash import Dash, dcc, html, Input, Output, State
 from src.soniccar import SonicCar
 
 sonic_car = SonicCar()
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
+# Globale Zustände
+running = False
+current_mode = None
+drive_finished_message = ""   # <-- NEU
+
 app.layout = html.Div([
     dbc.Row([html.H1('Fahren mit dem Raspberry PI')]),
-    dbc.Row([dbc.Col(dcc.Input(id="csv_input", type="text", placeholder="Dateiname z.B. Mode_1.csv")), dbc.Col(html.Button('Laden', id='load_button', n_clicks=0))]),
-    dbc.Row([dcc.Graph(id='plot')]),       # Live-Graph
-    dbc.Row([dcc.Graph(id='plot_csv')]),   # CSV-Graph
+    dbc.Row([
+        dbc.Col(dcc.Input(id="csv_input", type="text", placeholder="Dateiname z.B. Mode_1.csv")),
+        dbc.Col(html.Button('Laden', id='load_button', n_clicks=0))
+    ]),
+    dbc.Row([dcc.Graph(id='plot')]),
+    dbc.Row([dcc.Graph(id='plot_csv')]),
     dbc.Row([html.P('Wählen Sie einen Mode')]),
-    dbc.Row([dcc.Dropdown(id='mode', options=[{'label': f'Mode {i}', 'value': f'mode{i}'} for i in range(1,5)], placeholder='Mode auswählen')]),
-    dbc.Row([dbc.Col(html.Button('Start', id="start_button", n_clicks=0)), dbc.Col(html.Button('Stop', id='stop_button', n_clicks=0))]),
-    dbc.Row([dbc.Col(dcc.Input(id="csv_save", type="text", placeholder="Dateiname z.B. Mode_1.csv")), dbc.Col(html.Button('Speichern', id='save_button', n_clicks=0))]),
+    dbc.Row([
+        dcc.Dropdown(
+            id='mode',
+            options=[{'label': f'Mode {i}', 'value': f'mode{i}'} for i in range(1, 5)],
+            placeholder='Mode auswählen'
+        )
+    ]),
+    dbc.Row([
+        dbc.Col(html.Button('Start', id="start_button", n_clicks=0)),
+        dbc.Col(html.Button('Stop', id='stop_button', n_clicks=0))
+    ]),
+    dbc.Row([
+        dbc.Col(dcc.Input(id="csv_save", type="text", placeholder="Dateiname z.B. Mode_1.csv")),
+        dbc.Col(html.Button('Speichern', id='save_button', n_clicks=0))
+    ]),
     dbc.Row([html.Div(id="status", style={"marginTop": "15px", "fontWeight": "bold"})]),
     dbc.Row([dcc.Interval(id="interval-update", interval=500, n_intervals=0)])
 ])
 
-running = False
-current_mode = None
 
+# -------------------------------------------
+# THREAD: DRIVEMODE AUSFÜHREN
+# -------------------------------------------
 def drive_thread_loop():
-    global running, current_mode
+    global running, current_mode, drive_finished_message
+
     while True:
-        if running and current_mode is not None:
+        if running and current_mode:
+            # Drive-Mode starten
             if current_mode == 'mode1': sonic_car.drive_mode_1()
             elif current_mode == 'mode2': sonic_car.drive_mode_2()
             elif current_mode == 'mode3': sonic_car.drive_mode_3(10)
             elif current_mode == 'mode4': sonic_car.drive_mode_4(10)
-            current_mode = None
+
+            # ---- AUTOMATISCHES ENDE NACH KOMPLETTEM DURCHLAUF ----
+            drive_finished_message = f"{current_mode} beendet."
+
             running = False
+            current_mode = None
+
         time.sleep(0.1)
 
+
+# -------------------------------------------
+# LIVE-PLOT
+# -------------------------------------------
 @app.callback(Output("plot", "figure"), Input("interval-update", "n_intervals"))
 def update_live_graph(n):
     df_live = sonic_car.driving_dataframe
@@ -47,11 +78,21 @@ def update_live_graph(n):
     if not df_live.empty:
         for col in df_live.columns:
             if col != "timestamp":
-                fig.add_trace(go.Scatter(x=pd.to_datetime(df_live["timestamp"]), y=df_live[col], mode="lines+markers", name=col))
+                fig.add_trace(go.Scatter(
+                    x=pd.to_datetime(df_live["timestamp"]),
+                    y=df_live[col],
+                    mode="lines+markers",
+                    name=col
+                ))
     fig.update_layout(title="Live-Daten", xaxis_title="Zeit")
     return fig
 
-@app.callback(Output("plot_csv", "figure"), Input("load_button", "n_clicks"), State("csv_input", "value"), prevent_initial_call=True)
+
+# -------------------------------------------
+# CSV LADEN
+# -------------------------------------------
+@app.callback(Output("plot_csv", "figure"), Input("load_button", "n_clicks"),
+              State("csv_input", "value"), prevent_initial_call=True)
 def load_csv(n, filename):
     if not filename:
         return go.Figure(layout=go.Layout(title="Bitte Dateiname eingeben"))
@@ -60,36 +101,60 @@ def load_csv(n, filename):
         fig = go.Figure()
         for col in df.columns:
             if col != "timestamp":
-                fig.add_trace(go.Scatter(x=pd.to_datetime(df["timestamp"]), y=df[col], mode='lines+markers', name=col))
+                fig.add_trace(go.Scatter(
+                    x=pd.to_datetime(df["timestamp"]),
+                    y=df[col],
+                    mode='lines+markers',
+                    name=col
+                ))
         fig.update_layout(title=f"Daten aus {filename}", xaxis_title="Zeit")
         return fig
     except Exception as e:
         return go.Figure(layout=go.Layout(title=f"Fehler: {e}"))
 
-@app.callback(Output("status", "children"), Input("start_button", "n_clicks"), State("mode", "value"))
+
+# -------------------------------------------
+# START BUTTON
+# -------------------------------------------
+@app.callback(Output("status", "children"), Input("start_button", "n_clicks"),
+              State("mode", "value"))
 def start_drive(n, mode):
     global running, current_mode
     if n > 0:
-        if not mode: return "Bitte Mode wählen!"
-        if running: return "Fahrt läuft bereits!"
+        if not mode:
+            return "Bitte Mode wählen!"
+        if running:
+            return "Fahrt läuft bereits!"
         current_mode = mode
         running = True
         return f"Starte {mode}..."
     return "Bereit."
 
-@app.callback(Output("status", "children", allow_duplicate=True), Input("stop_button", "n_clicks"), prevent_initial_call=True)
+
+# -------------------------------------------
+# STOP BUTTON
+# -------------------------------------------
+@app.callback(Output("status", "children", allow_duplicate=True),
+              Input("stop_button", "n_clicks"), prevent_initial_call=True)
 def stop_car(n):
     global running
     if n > 0:
         running = False
-        sonic_car.stop()
+        sonic_car.stop(True)
         return "Auto gestoppt."
     return "Bereit."
 
-@app.callback(Output("status", "children", allow_duplicate=True), Input("save_button", "n_clicks"), State("csv_save", "value"), prevent_initial_call=True)
+
+# -------------------------------------------
+# CSV SPEICHERN
+# -------------------------------------------
+@app.callback(Output("status", "children", allow_duplicate=True),
+              Input("save_button", "n_clicks"), State("csv_save", "value"),
+              prevent_initial_call=True)
 def save_data(n, filename):
     if n > 0:
-        if not filename: return "Bitte Dateiname eingeben!"
+        if not filename:
+            return "Bitte Dateiname eingeben!"
         try:
             sonic_car.export_log(filename)
             return f"Daten in '{filename}' gespeichert."
@@ -97,13 +162,52 @@ def save_data(n, filename):
             return f"Fehler beim Speichern: {e}"
     return "Bereit."
 
-@app.callback(Output("start_button", "disabled", allow_duplicate=True), Output("stop_button", "disabled", allow_duplicate=True), Input("status", "children"), prevent_initial_call=True)
+
+# -------------------------------------------
+# AUTOMATISCHE STATUS-MELDUNG NACH DRIVE-END
+# -------------------------------------------
+@app.callback(
+    Output("status", "children", allow_duplicate=True),
+    Input("interval-update", "n_intervals"),
+    prevent_initial_call=True
+)
+def check_drive_finished(_):
+    global drive_finished_message
+
+    if drive_finished_message:
+        msg = drive_finished_message
+        drive_finished_message = ""  # zurücksetzen
+        return msg
+
+    raise dash.exceptions.PreventUpdate
+
+
+# -------------------------------------------
+# BUTTON TOGGLE
+# -------------------------------------------
+@app.callback(
+    Output("start_button", "disabled", allow_duplicate=True),
+    Output("stop_button", "disabled", allow_duplicate=True),
+    Input("status", "children"),
+    prevent_initial_call=True
+)
 def toggle_buttons(status):
-    if status is None: return False, True
-    if "Starte" in status: return True, False
-    if "gestoppt" in status: return False, True
+    if status is None:
+        return False, True
+
+    if "Starte" in status:
+        return True, False  # Start aus, Stop an
+    if "gestoppt" in status:
+        return False, True  # Start an, Stop aus
+    if "beendet" in status:
+        return False, True  # Start an, Stop aus
+
     return False, True
 
+
+# -------------------------------------------
+# MAIN
+# -------------------------------------------
 if __name__ == "__main__":
     threading.Thread(target=drive_thread_loop, daemon=True).start()
     app.run(host="0.0.0.0", port=8051, debug=True)
