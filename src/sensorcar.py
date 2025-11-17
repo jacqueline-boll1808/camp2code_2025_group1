@@ -49,8 +49,10 @@ class SensorCar(SonicCar):
                 if abs(compare_list[2]) <= 1: # middle sensor is on the line, go straight
                     self.drive(super().angles_dict["straight"],30)
                 elif compare_list[3] < -15:
+                    angle = super().angles_dict["straight"]+45*compare_list[3]*0.1
                     self.drive(super().angles_dict["right"], 30)
                 elif compare_list[1] < -15:
+                    angle = super().angles_dict["straight"]-45*compare_list[3]*0.1
                     self.drive(super().angles_dict["left"],30)
                 
                 compare_background = np.subtract(self.__infrared.get_average(10), self.__background)
