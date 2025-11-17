@@ -1,5 +1,7 @@
 import time
 import random
+from src.logger import *
+
 i =0
 
 from .basecar import BaseCar

@@ -1,4 +1,5 @@
 from src.helpers.basisklassen import *
+from src.logger import *
 import time
 import json
 
@@ -16,6 +17,7 @@ class BaseCar():
         self._direction = None          # vorwärts
         self._frontwheels = FrontWheels()
         self._backwheels = BackWheels()
+        self.logger = CarLogger()
 
     @property
     def steering_angle(self):
