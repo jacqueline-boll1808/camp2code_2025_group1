@@ -8,9 +8,10 @@ from src.soniccar import SonicCar
 def main():
     while True:
         print("\n~~~ Menü ~~~")
-        print("1: Fahrmodus 1 starten")
-        print("2: Fahrmodus 2 starten")
-        print("3: Fahrmodus 3 starten")
+        print("1: Fahrmodus 1 starten", "Vorwärts/Rückwärts")
+        print("2: Fahrmodus 2 starten", "Kreisfahrt")
+        print("3: Fahrmodus 3 starten", "Vorwärts bis Hindernis")
+        print("4: Fahrmodus 4 starten", "Erkundungstour")
         print("x: Beenden")
 
         choice = input("Bitte wählen:")
