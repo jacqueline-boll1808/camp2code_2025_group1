@@ -43,6 +43,11 @@ class BaseCar():
         self.__steering_angle = angle
         self.__front_wheels.turn(angle)
 
+    # # Getter for DataFrame
+    # @property
+    # def driving_dataframe(self):
+    #     return self.driving_dataframe
+
     # Getter speed
     @property
     def speed(self) -> int:

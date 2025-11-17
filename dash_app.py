@@ -8,9 +8,6 @@ import time
 from dash import Dash, dcc, html, Input, Output, State
 from src.soniccar import SonicCar
 
-# CSV einlesen
-df = pd.read_csv('Mode_1.csv')
-
 # Auto-Objekt
 sonic_car = SonicCar()
 
@@ -21,8 +18,8 @@ app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 fig = go.Figure(
     data=[
         go.Scatter(
-            x=df["timestamp"],
-            y=df["speed"],
+            x=sonic_car.driving_dataframe["timestamp"],
+            y=sonic_car.driving_dataframe["speed"],
             mode='lines+markers',
             hovertemplate="Speed: %{y}<br>%{x|%Y/%m/%d<br>%H:%M:%S.%L}",
         )

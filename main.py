@@ -27,6 +27,15 @@ logging.basicConfig(
 @click.command()
 @click.option('--modus', '--m', type=int, default=None, help="Startet Test für Klasse direkt.")
 def main(modus):
+    print('BaseCar wird erstellt....')
+    #first stop the car, if it's running currently...
+    try:
+        temp_car = BaseCar(turning_offset, forward_A, forward_B)
+        temp_car.stop()
+    except Exception as e:
+        print(e)
+
+
     try:
             with open("helpers/config.json", "r") as f:
                 data = json.load(f)
