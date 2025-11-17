@@ -82,11 +82,13 @@ def handle_buttons(start_clicks, stop_clicks, mode):
     triggered_id = ctx.triggered[0]['prop_id'].split('.')[0]
 
     if triggered_id == 'stop_button':
+        sonic_car.fahrbereitschaft = False
         sonic_car.stop()
         mode_status_flag = 'idle'
         return "Status: Gestoppt"
 
     if triggered_id == 'start_button' and mode:
+        sonic_car.fahrbereitschaft = True
         mode_status_flag = 'running'
         Thread(target=run_mode, args=(mode,), daemon=True).start()
         return f"Status: Fährt ({mode})"
@@ -108,7 +110,7 @@ def update_buttons(n):
         return False, True
     return False, True
 
-# ✅ Geänderter Callback: Live-Graph aktualisieren
+# Live-Graph aktualisieren
 @app.callback(
     Output('live-graph', 'figure'),
     Input('interval-component', 'n_intervals')
