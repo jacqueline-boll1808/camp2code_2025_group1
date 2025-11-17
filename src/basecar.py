@@ -73,10 +73,14 @@ class BaseCar():
             self.speed = speed
         print(f"steering_angle: {self.steering_angle}, speed: {self.speed}, direction: {self.direction}")
 
+        self.logger.log(speed=self.speed, angle=self.steering_angle, direction=self.direction)
+
     def stop(self):
         self._backwheels.stop()
         self.steering_angle = 90
         print(f"steering_angle: {self.steering_angle}, speed: {self.speed}, direction: {self.direction} --> STOP <--")
+
+        #self.logger.log(speed=self.speed, angle=self.steering_angle)
 
     #Fahrmodus 1
     def Fahrmodus1(self):
@@ -87,6 +91,7 @@ class BaseCar():
         self.drive(90,-30)
         time.sleep(3)
         self.stop()
+        self.logger.save_csv("fahrten.csv")
 
     #Fahrmodus 2
     def Fahrmodus2(self):
