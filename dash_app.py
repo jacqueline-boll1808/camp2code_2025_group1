@@ -14,6 +14,7 @@ app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 # Globale Zustände
 running = False
 current_mode = None
+input_distance = 10
 drive_finished_message = ""   
 
 app.layout = html.Div([
@@ -24,13 +25,17 @@ app.layout = html.Div([
     ]),
     dbc.Row([dcc.Graph(id='plot')]),
     dbc.Row([dcc.Graph(id='plot_csv')]),
-    dbc.Row([html.P('Wählen Sie einen Mode')]),
     dbc.Row([
-        dcc.Dropdown(
+        dbc.Col([html.P('Wählen Sie einen Mode')]),
+        dbc.Col([html.P('Geben Sie für Fahrmodi 3 und 4 eine Distanz ein')])
+    ]),
+    dbc.Row([
+        dbc.Col(dcc.Dropdown(
             id='mode',
             options=[{'label': f'Mode {i}', 'value': f'mode{i}'} for i in range(1, 5)],
             placeholder='Mode auswählen'
-        )
+        )),
+        dbc.Col(dcc.Input(id="input_distance", type="number", placeholder="Distanz [cm]"))
     ]),
     dbc.Row([
         dbc.Col(html.Button('Start', id="start_button", n_clicks=0)),
@@ -41,7 +46,7 @@ app.layout = html.Div([
         dbc.Col(html.Button('Speichern', id='save_button', n_clicks=0))
     ]),
     dbc.Row([html.Div(id="status", style={"marginTop": "15px", "fontWeight": "bold"})]),
-    dbc.Row([dcc.Interval(id="interval-update", interval=500, n_intervals=0)])
+    dbc.Row([dcc.Interval(id="interval-update", interval=1000, n_intervals=0)])
 ])
 
 
@@ -49,15 +54,15 @@ app.layout = html.Div([
 # THREAD: DRIVEMODE AUSFÜHREN
 # -------------------------------------------
 def drive_thread_loop():
-    global running, current_mode, drive_finished_message
+    global running, current_mode, drive_finished_message, input_distance
 
     while True:
         if running and current_mode:
             # Drive-Mode starten
             if current_mode == 'mode1': sonic_car.drive_mode_1()
             elif current_mode == 'mode2': sonic_car.drive_mode_2()
-            elif current_mode == 'mode3': sonic_car.drive_mode_3(10)
-            elif current_mode == 'mode4': sonic_car.drive_mode_4(10)
+            elif current_mode == 'mode3': sonic_car.drive_mode_3(input_distance)
+            elif current_mode == 'mode4': sonic_car.drive_mode_4(input_distance)
 
             # ---- AUTOMATISCHES ENDE NACH KOMPLETTEM DURCHLAUF ----
             drive_finished_message = f"{current_mode} beendet."
@@ -117,9 +122,9 @@ def load_csv(n, filename):
 # START BUTTON
 # -------------------------------------------
 @app.callback(Output("status", "children"), Input("start_button", "n_clicks"),
-              State("mode", "value"))
-def start_drive(n, mode):
-    global running, current_mode
+              State("mode", "value"), State("input_distance", "value"))
+def start_drive(n, mode, distance_input):
+    global running, current_mode, input_distance
     if n > 0:
         if not mode:
             return "Bitte Mode wählen!"
@@ -127,6 +132,7 @@ def start_drive(n, mode):
             return "Fahrt läuft bereits!"
         current_mode = mode
         running = True
+        input_distance = distance_input if input_distance is not None else 10
         return f"Starte {mode}..."
     return "Bereit."
 

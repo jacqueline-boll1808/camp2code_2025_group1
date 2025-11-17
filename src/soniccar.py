@@ -59,3 +59,4 @@ class SonicCar(BaseCar):
                 if self.should_stop(): break
                 time.sleep(0.05)
             self.drive(90, 30)
+        self.stop(True)
