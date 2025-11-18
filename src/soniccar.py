@@ -25,16 +25,20 @@ class SonicCar(BaseCar):
 
     def drive_mode_3(self, min_distance, angle:int=90, speed:int=30, stop = True):
         self.stop_requested = False
+        if min_distance == None:
+            min_distance=20
         print("-> drive_mode_3() called")
         while not self.should_stop():
             d = self.distance
             if d is None or d > min_distance:
-                self.drive(angle, speed)
-                print(d)
+                if self.should_stop(): break
+                self.drive(angle, speed) 
             elif d <0:
+                if self.should_stop(): break
                 self.drive(angle, speed)
                 print('-')
             else:
+                if self.should_stop(): break
                 print(f"*** Hindernis erkannt: {d}cm *** STOP ***")
                 break
             time.sleep(0.05)
@@ -47,7 +51,7 @@ class SonicCar(BaseCar):
         while not self.should_stop():
             angle_rand = random.randint(angels_dict["left"], angels_dict["right"])
             spd_rand = random.randint(10, 100)
-            self.drive_mode_3(min_distance, angle_rand, spd_rand, False)
+            self.drive_mode_3(min_distance, angle_rand, spd_rand, stop=False)
             if self.should_stop(): break
             # Richtungsänderung
             self.drive(angels_dict["left"], -30)

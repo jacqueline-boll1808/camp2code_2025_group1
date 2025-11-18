@@ -14,8 +14,8 @@ app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 # Globale Zustände
 running = False
 current_mode = None
-input_distance = 10
-drive_finished_message = ""   
+drive_finished_message = "" 
+input_distance = 20  
 
 app.layout = html.Div([
     dbc.Row([html.H1('Fahren mit dem Raspberry PI')]),
@@ -46,7 +46,7 @@ app.layout = html.Div([
         dbc.Col(html.Button('Speichern', id='save_button', n_clicks=0))
     ]),
     dbc.Row([html.Div(id="status", style={"marginTop": "15px", "fontWeight": "bold"})]),
-    dbc.Row([dcc.Interval(id="interval-update", interval=1000, n_intervals=0)])
+    dbc.Row([dcc.Interval(id="interval-update", interval=2000, n_intervals=0)])
 ])
 
 
@@ -61,8 +61,8 @@ def drive_thread_loop():
             # Drive-Mode starten
             if current_mode == 'mode1': sonic_car.drive_mode_1()
             elif current_mode == 'mode2': sonic_car.drive_mode_2()
-            elif current_mode == 'mode3': sonic_car.drive_mode_3(input_distance)
-            elif current_mode == 'mode4': sonic_car.drive_mode_4(input_distance)
+            elif current_mode == 'mode3': sonic_car.drive_mode_3(min_distance=input_distance)
+            elif current_mode == 'mode4': sonic_car.drive_mode_4(min_distance=input_distance)
 
             # ---- AUTOMATISCHES ENDE NACH KOMPLETTEM DURCHLAUF ----
             drive_finished_message = f"{current_mode} beendet."
@@ -123,8 +123,8 @@ def load_csv(n, filename):
 # -------------------------------------------
 @app.callback(Output("status", "children"), Input("start_button", "n_clicks"),
               State("mode", "value"), State("input_distance", "value"))
-def start_drive(n, mode, distance_input):
-    global running, current_mode, input_distance
+def start_drive(n, mode, input_distance):
+    global running, current_mode #input distance
     if n > 0:
         if not mode:
             return "Bitte Mode wählen!"
@@ -132,7 +132,7 @@ def start_drive(n, mode, distance_input):
             return "Fahrt läuft bereits!"
         current_mode = mode
         running = True
-        input_distance = distance_input if input_distance is not None else 10
+        #input_distance = distance_input if input_distance is not None else 10
         return f"Starte {mode}..."
     return "Bereit."
 
