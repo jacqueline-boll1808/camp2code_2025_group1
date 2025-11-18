@@ -27,8 +27,8 @@ logging.basicConfig(
     format="%(asctime)s - %(levelname)s - %(message)s"
 )
 
-def setup_data_collector(car: BaseCar) -> None:
-    collector = DataCollector(car=car, interval=1.0)
+def setup_data_collector(car_instance) -> None:
+    collector = DataCollector(car=car_instance, interval=1.0)
     time.sleep(1)
     # Thread für DataCollector.run()
     collector_thread = threading.Thread(target=collector.run, daemon=True)
@@ -189,6 +189,7 @@ def main(modus):
             print('SonicCar wird erstellt....')
             try:
                 car = SonicCar(turning_offset, forward_A, forward_B)
+                setup_data_collector(car)
                 print('...Fahrzeug erstellt.')
                 print()
             except Exception as e:
