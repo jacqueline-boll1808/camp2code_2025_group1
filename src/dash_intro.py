@@ -47,6 +47,10 @@ import dash_bootstrap_components as dbc
 import pandas as pd
 import plotly.express as px
 from logger import CarLogger
+import plotly.express as px
+import pandas as pd
+
+df = pd.read_csv("fahrten.csv")
 
 # Logger initialisieren und KPIs berechnen
 logger = CarLogger()
@@ -90,18 +94,6 @@ app.layout = dbc.Container([
             dbc.CardHeader("Gesamtfahrzeit"),
             dbc.CardBody(html.H4(f"{kpis['gesamt_fahrzeit']:.2f} Sekunden"))
         ])),
-    ]),
-
-    html.Hr(),
-
-    # Zeitdiagramme
-    dbc.Row([
-        dbc.Col(dcc.Graph(figure=fig_speed), width=6),
-        dbc.Col(dcc.Graph(figure=fig_angle), width=6),
-    ]),
-    dbc.Row([
-        dbc.Col(dcc.Graph(figure=fig_direction), width=6),
-        dbc.Col(dcc.Graph(figure=fig_distance), width=6),
     ])
 ])
 
