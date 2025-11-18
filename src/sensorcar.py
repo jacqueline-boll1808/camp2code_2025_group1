@@ -40,18 +40,14 @@ class SensorCar(SonicCar):
                 if meas in SensorCar.PATTERN_DICT["line"]:
                     self.drive(self.angles_dict["straight"],20)
                     print("straight")
-                    print(meas)
                 elif meas in SensorCar.PATTERN_DICT["left"]:
                     self.drive(45, 20)
                     print("left")
-                    print(meas)
                 elif meas in SensorCar.PATTERN_DICT["right"]:
                     self.drive(135,20)
                     print("right")
-                    print(meas)
                 if meas in SensorCar.PATTERN_DICT["background"]:
                     self.stop()
-                    print(meas)
                     break
                               
         except KeyboardInterrupt:
