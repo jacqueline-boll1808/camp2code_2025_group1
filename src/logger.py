@@ -8,14 +8,28 @@ class CarLogger:
         self.data = []
         # Session-ID (Jede Fahrt bekommt eine eigene ID)
         self.session_id = datetime.datetime.now().strftime("%Y-%m-%d_%H:%M:%S")
+        self.DISTANCE_FACTOR_M = 1.33 / (30 * 10)  # ≈ 0.00443 m pro Speed·Sekunde
+        self.last_timestamp = None
 
-    def log(self, speed=0, angle=0, direction=0, distance=0):
+    def log(self, speed=0, angle=0, direction=0):
+        now = datetime.datetime.now()
+        # Zeitdifferenz seit letztem Log
+        if self.last_timestamp is None:
+            time_diff = 0
+        else:
+            time_diff = (now - self.last_timestamp).total_seconds()
+
+        self.last_timestamp = now
+
+        # Distanz berechnen
+        distance = abs(speed) * time_diff * self.DISTANCE_FACTOR_M
+
         self.data.append({
-            "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "timestamp": now.strftime("%Y-%m-%d %H:%M:%S"),
             "speed": speed,
             "direction": direction,
             "steering_angle": angle,
-            "distance": distance,
+            "distance_m": distance,
             "session_id": self.session_id
         })
 

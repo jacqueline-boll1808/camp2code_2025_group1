@@ -41,14 +41,28 @@ def change_greeting(in1, in2):   # in1, in2, in3...
 if __name__ == "__main__":                                  # Debug = True --> Blauer Button wird angezeigt (Servererror, etc.) / 
     app.run(host="0.0.0.0", port=8050, debug=True)          # host="0.0.0.0", jedes Gerät aus WLAN hat zugriff, kann eingeschränkt werden auf IPs"""
 
-
+import dash
+from dash import Dash, dcc, html
 import dash_bootstrap_components as dbc
-from dash import Dash, html
+import pandas as pd
+import plotly.express as px
 from logger import CarLogger
 
+# Logger initialisieren und KPIs berechnen
 logger = CarLogger()
 kpis = logger.analyze_all_sessions("fahrten.csv")
 
+# CSV laden für Zeitdiagramme
+df = pd.read_csv("fahrten.csv")
+df["timestamp"] = pd.to_datetime(df["timestamp"])
+
+# Diagramme erstellen
+fig_speed = px.line(df, x="timestamp", y="speed", title="Geschwindigkeit über Zeit")
+fig_angle = px.line(df, x="timestamp", y="steering_angle", title="Lenkwinkel über Zeit")
+fig_direction = px.line(df, x="timestamp", y="direction", title="Richtung über Zeit")
+fig_distance = px.line(df, x="timestamp", y="distance_m", title="Distanz über Zeit")
+
+# Dash App
 app = Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
 app.layout = dbc.Container([
@@ -76,6 +90,18 @@ app.layout = dbc.Container([
             dbc.CardHeader("Gesamtfahrzeit"),
             dbc.CardBody(html.H4(f"{kpis['gesamt_fahrzeit']:.2f} Sekunden"))
         ])),
+    ]),
+
+    html.Hr(),
+
+    # Zeitdiagramme
+    dbc.Row([
+        dbc.Col(dcc.Graph(figure=fig_speed), width=6),
+        dbc.Col(dcc.Graph(figure=fig_angle), width=6),
+    ]),
+    dbc.Row([
+        dbc.Col(dcc.Graph(figure=fig_direction), width=6),
+        dbc.Col(dcc.Graph(figure=fig_distance), width=6),
     ])
 ])
 
