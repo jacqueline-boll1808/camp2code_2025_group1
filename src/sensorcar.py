@@ -20,8 +20,32 @@ class SensorCar(SonicCar):
         super().__init__(turning_offset, forward_A, forward_B, steering_angle)
         self.driving_dataframe = pd.DataFrame(columns=["timestamp", "speed", "steering_angle", "direction", "distance", "references"])
         self.__infrared = Infrared()
-        self.__infrared.cali_references()
+        self.cali_references()
+
+    def cali_references(self) -> None:
+        """Recording the reference
+        """
+        input('Place on background:')
+        background = self.__infrared.get_average(100)
+        print('measured background:', background)
+        # input('Place on line:')
+        # line = self.__infrared.get_average(100)
+        # print('measured line:', line)
+        self._references = np.array(background)
+        print('Reference:', self._references)
     
+    def read_digital(self) -> list:
+        """Reads the value of the infrared module as digital.
+
+        Returns:
+            [list]: List of digitized measurement of the sensors using the reference as threshold.
+        """
+        percentages = np.array(self.__infrared.read_analog() / self._references)
+        min_index = percentages.argmin()
+        digital = [0,0,0,0,0]
+        if percentages[min_index] < 0.8:
+            digital[min_index] = 1
+        return digital
 
     def collect_data(self) ->None:
         """Write collected data to DataFrame for postprocessing
@@ -30,7 +54,7 @@ class SensorCar(SonicCar):
         date_time_string = date_time.strftime("%Y-%d-%m %H:%M:%S")
         print()
         print(f"{date_time_string}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {self.distance}")
-        self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction, self.distance, self.__infrared.read_digital()]
+        self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction, self.distance, self.read_digital()]
 
     def drive_mode_5(self) ->None:
         """
@@ -42,7 +66,7 @@ class SensorCar(SonicCar):
         cnt_background = 0
         try:
             while background:
-                meas = self.__infrared.read_digital()
+                meas = self.read_digital()
                 print(meas)
                 if meas in SensorCar.PATTERN_DICT["stop"]:
                         if cnt_background == 5:
