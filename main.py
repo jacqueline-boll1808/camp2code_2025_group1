@@ -112,7 +112,7 @@ def main(modus):
             if x == '':
                 #car.drive_mode_1()
                 drive_mode_thread = threading.Thread(target=car.drive_mode_1, daemon=True)
-                #drive_mode_thread.start()
+                drive_mode_thread.start()
                 time.sleep(1)
             else:
                 print('Abbruch.')
