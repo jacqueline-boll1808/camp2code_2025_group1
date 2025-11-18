@@ -12,40 +12,18 @@ import time
 import numpy as np
 import math
 import json
-import logging
-import threading
-from helpers.dash_datacollector import DataCollector
-import threading
 
 from src.basecar import *
 from src.soniccar import *
 from src.sensorcar import *
-from helpers.dash_datacollector import DataCollector
 
-def export_log(car: BaseCar):
-    print("export_log... ")
-    #print("last values collected from datalogger: ")
-    #print(car.driving_dataframe.tail(10))
+# Logger einrichten
 
 logging.basicConfig(
     filename="drive_recorder.log",
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s"
 )
-
-def start_data_collection(car: BaseCar) -> None:
-            collector = DataCollector(car=car, interval=1.0)
-
-            # Thread für DataCollector.run()
-            collector_thread = threading.Thread(target=collector.run, daemon=True)
-            collector_thread.start()
-            time.sleep(1)
-
-            # Thread für Dash-App
-            dash_thread = threading.Thread(target=collector.app.run_server, kwargs={"debug": False}, daemon=True)
-            dash_thread.start()
-            time.sleep(1)
-
 
 @click.command()
 @click.option('--modus', '--m', type=int, default=None, help="Startet Test für Klasse direkt.")
@@ -73,6 +51,9 @@ def main(modus):
             2: 'Kreisfahrt mit maximalem Lenkwinkel',
             3: 'Vorwärtsfahrt bis Hindernis',
             4: 'Erkundungstour',
+            5: 'Linienverfolgung',
+            6: 'Erweiterte Linienverfolgung',
+            7: 'Erweiterte Linienverfolgung mit Hinderniserkennung'
         }
 
         if modus == None or modus == 0:
@@ -92,28 +73,31 @@ def main(modus):
                 print('Getroffene Auswahl nicht möglich.')
                 quit()
 
+    
+
         if modus == 1:
             print('Fahrmodus 1 - Vorwärts und Rückwärts:')
             print('Das Auto fährt mit langsamer Geschwindigkeit etwa 3 Sekunden geradeaus, stoppt für etwa 1 Sekunde und fährt dann etwa 3 Sekunden rückwärts.')
 
             print('BaseCar wird erstellt....')
-  
             try:
                 car = BaseCar(turning_offset, forward_A, forward_B)
-                start_data_collection(car)
                 print('...Fahrzeug erstellt.')
                 print()
-
-                # # Thread für Drive Mode
-                drive_mode_thread = threading.Thread(target=car.drive_mode_1, daemon=True)
-                drive_mode_thread.start()
-                # drive_mode_thread.join()
-
             except Exception as e:
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
                 print(e)
                 quit()
 
+            x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
+            if x == '':
+                car.drive_mode_1()
+            else:
+                print('Abbruch.')
+            modus = 0
+            car.export_log("Mode_1.csv")
+
+            
 
         if modus == 2:
             print('Fahrmodus 2 - Kreisfahrt mit maximalem Lenkwinkel:')
@@ -137,6 +121,7 @@ def main(modus):
             else:
                 print('Abbruch.')
             modus = 0
+            car.export_log("Mode_2.csv")
 
         if modus == 3:
             print('Fahrmodus 3 - Vorwärtsfahrt bis Hindernis:')
@@ -169,9 +154,9 @@ def main(modus):
             else:
                 print('Abbruch.')
             modus = 0
+            car.export_log("Mode_3.csv")
 
         if modus == 4:
-            #dash_thread.start()
             print('Fahrmodus 4 - Erkundungstour:')
             print('Das Auto soll bei freier Fahrt die Fahrrichtung,' \
                 'und optional auch die Geschwindigkeit, variieren. Im Falle eines Hindernisses soll ' \
@@ -206,7 +191,69 @@ def main(modus):
             else:
                 print('Abbruch.')
             modus = 0
+            car.export_log("Mode_4.csv")
+        if modus == 5:
+            print('Fahrmodus 5 - Linienverfolgung:')
+            print('Folgen einer etwas 1,5 bis 2 cm breiten Linie auf dem' \
+                    'Boden. Das Auto soll stoppen, sobald das Auto das Ende der Linie erreicht hat. Als Test' \
+                    'soll eine Linie genutzt werden, die sowohl eine Rechts‑ als auch eine Linkskurve macht.'\
+                    'Die Kurvenradien sollen deutlich größer sein als der maximale Radius, den das Auto ohne' \
+                    ' ausgleichende Fahrmanöver fahren kann.')
 
+            print('SensorCar wird erstellt....')
+            try:
+                car = SensorCar(turning_offset, forward_A, forward_B)
+                print('...Fahrzeug erstellt.')
+                print()
+            except Exception as e:
+                print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
+                print(e)
+                quit()
+            x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
+            if x == '':
+                try:
+                    car.drive_mode_5()
+                except KeyboardInterrupt:
+                    car.stop()
+            else:
+                print('Abbruch.')
+            modus = 0
+            car.export_log("Mode_5.csv")
+        if modus == 6:
+            print('Fahrmodus 6 - Erweiterte Linienverfolgung:')
+            print('Folgen einer Linie, die sowohl eine Rechts- als '\
+                    'auch eine Linkskurve macht mit Kurvenradien kleiner als der maximale Lenkwinkel. '\
+                    'Diese Linie kann eine eine geschlossen Linie sein, sodass das Auto mehrfache Runden '\
+                    'abfahren kann.')
+
+            print('SensorCar wird erstellt....')
+            try:
+                car = SensorCar(turning_offset, forward_A, forward_B)
+                print('...Fahrzeug erstellt.')
+                print()
+            except Exception as e:
+                print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
+                print(e)
+                quit()
+            modus = 0
+            car.export_log("Mode_6.csv")
+        if modus == 7:
+            print('Fahrmodus 7 - Erweiterte Linienverfolgung mit Hinderniserkennung:')
+            print('Kombination von Linienverfolgung per Infrarot‑Sensor und Hinderniserkennung per '\
+                    'Ultraschall‑Sensor. Das Auto soll einer Linie folgen bis ein Hindernis erkannt wird und '\
+                    'dann anhalten.')
+
+            print('SensorCar wird erstellt....')
+            try:
+                car = SensorCar(turning_offset, forward_A, forward_B)
+                print('...Fahrzeug erstellt.')
+                print()
+            except Exception as e:
+                print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
+                print(e)
+                quit()
+            modus = 0
+            car.export_log("Mode_7.csv")
 
 if __name__ == '__main__':
     main()
