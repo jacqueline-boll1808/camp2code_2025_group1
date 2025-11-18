@@ -7,7 +7,7 @@ from helpers.basisklassen import FrontWheels, BackWheels
 
 class BaseCar():
     MAX_SPEED = 100
-    MIN_SPEED = -100
+    MIN_SPEED = -100 
 
     def __init__(self, turning_offset:int = 0, forward_A:int = 0, forward_B:int = 0, steering_angle:int = 90, speed: int = 0) -> None:
         self.__front_wheels = FrontWheels(turning_offset)

@@ -124,6 +124,7 @@ def load_csv(n, filename):
 @app.callback(Output("status", "children"), Input("start_button", "n_clicks"),
               State("mode", "value"), State("input_distance", "value"))
 def start_drive(n, mode, input_distance):
+    sonic_car.stop(False)
     global running, current_mode #input distance
     if n > 0:
         if not mode:
