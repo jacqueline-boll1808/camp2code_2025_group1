@@ -44,7 +44,8 @@ def setup_data_collector(car_instance) -> None:
 
 @click.command()
 @click.option('--modus', '--m', type=int, default=None, help="Startet Test für Klasse direkt.")
-def main(modus):
+@click.option('--dash-app', type=bool, default=None, help="Startet die Dash-App.")
+def main(modus, dash_app):
     try:
             with open("helpers/config.json", "r") as f:
                 data = json.load(f)
@@ -90,6 +91,14 @@ def main(modus):
                 print('Getroffene Auswahl nicht möglich.')
                 quit()
 
+        while dash_app == None:
+            try:
+                dash_app = input('dash-app starten? (0 = Nein, 1 = Ja): ').strip() == '1'
+                break
+            except:
+                print('Getroffene Auswahl nicht möglich.')
+                quit()
+
     
 
         if modus == 1:
@@ -101,7 +110,11 @@ def main(modus):
                 car = BaseCar(turning_offset, forward_A, forward_B)
                 print('...Fahrzeug erstellt.')
                 print()
-                setup_data_collector(car)
+                if dash_app:
+                    print(f"dash_app: {dash_app}")
+                    setup_data_collector(car)
+
+                
 
             except Exception as e:
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
@@ -117,6 +130,7 @@ def main(modus):
             else:
                 print('Abbruch.')
             modus = 0
+            dash_app = None
             car.export_log("Mode_1.csv")
 
             
@@ -133,6 +147,9 @@ def main(modus):
                 setup_data_collector(car)
                 print('...Fahrzeug erstellt.')
                 print()
+                if dash_app:
+                    print(f"dash_app: {dash_app}")
+                    setup_data_collector(car)
             except Exception as e:
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
                 print(e)
@@ -155,6 +172,9 @@ def main(modus):
                 car = SonicCar(turning_offset, forward_A, forward_B)
                 print('...Fahrzeug erstellt.')
                 print()
+                if dash_app:
+                    print(f"dash_app: {dash_app}")
+                    setup_data_collector(car)
             except Exception as e:
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
                 print(e)
@@ -190,9 +210,11 @@ def main(modus):
             print('SonicCar wird erstellt....')
             try:
                 car = SonicCar(turning_offset, forward_A, forward_B)
-                setup_data_collector(car)
                 print('...Fahrzeug erstellt.')
                 print()
+                if dash_app:
+                    print(f"dash_app: {dash_app}")
+                    setup_data_collector(car)
             except Exception as e:
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
                 print(e)
@@ -229,6 +251,9 @@ def main(modus):
                 car = SensorCar(turning_offset, forward_A, forward_B)
                 print('...Fahrzeug erstellt.')
                 print()
+                if dash_app:
+                    print(f"dash_app: {dash_app}")
+                    setup_data_collector(car)
             except Exception as e:
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
                 print(e)
@@ -255,6 +280,9 @@ def main(modus):
                 car = SensorCar(turning_offset, forward_A, forward_B)
                 print('...Fahrzeug erstellt.')
                 print()
+                if dash_app:
+                    print(f"dash_app: {dash_app}")
+                    setup_data_collector(car)
             except Exception as e:
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
                 print(e)
@@ -272,6 +300,9 @@ def main(modus):
                 car = SensorCar(turning_offset, forward_A, forward_B)
                 print('...Fahrzeug erstellt.')
                 print()
+                if dash_app:
+                    print(f"dash_app: {dash_app}")
+                    setup_data_collector(car)
             except Exception as e:
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
                 print(e)

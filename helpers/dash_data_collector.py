@@ -54,7 +54,7 @@ class DataCollector:
             dbc.Row([
                 dcc.Dropdown(
                     id='mode',
-                    options=[{'label': m, 'value': m} for m in ['mode1', 'mode2', 'mode3', 'mode4', 'manuell']],
+                    options=[{'label': m, 'value': m} for m in ['mode1', 'mode2', 'mode3', 'mode4', 'mode5', 'mode6', 'mode7']],
                     placeholder='Mode auswählen'
                 )
             ], style={'margin-bottom': '20px'}),
