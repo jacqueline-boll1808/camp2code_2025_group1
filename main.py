@@ -3,7 +3,7 @@ import json
 from src.basecar import BaseCar
 from src.helpers.basisklassen import *
 from src.soniccar import SonicCar
-
+from src.sensorcar import SensorCar
 
 def main():
     while True:
@@ -12,6 +12,7 @@ def main():
         print("2: Fahrmodus 2 starten", "Kreisfahrt")
         print("3: Fahrmodus 3 starten", "Vorwärts bis Hindernis")
         print("4: Fahrmodus 4 starten", "Erkundungstour")
+        print("5: Fahrmodus 5 starten", "Linienverfolgung")
         print("x: Beenden")
 
         choice = input("Bitte wählen:")
@@ -44,7 +45,10 @@ def main():
                 elif sub_choice.lower() == "b":
                     car.stop_mode()
                     break
-        
+        elif choice == "5":
+            car = SensorCar()
+            print("Starte Fahrmodus 5")
+            car.Fahrmodus5()
         elif choice.lower() == "x":
             print("Programm beendet")
             break
