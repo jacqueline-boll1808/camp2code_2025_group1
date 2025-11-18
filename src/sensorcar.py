@@ -4,7 +4,7 @@ import pandas as pd
 import numpy as np
 
 class SensorCar(SonicCar):
-    BACKGROUND_THRESHOLD = 0.8
+    BACKGROUND_THRESHOLD = 0.9
 
     PATTERN_DICT = {"45": [[1,0,0,0,0]],
                     "60": [[1,1,0,0,0] , [0,1,0,0,0]],
@@ -32,6 +32,7 @@ class SensorCar(SonicCar):
         # input('Place on line:')
         # line = self.__infrared.get_average(100)
         # print('measured line:', line)
+        # print('calculated percentages on line:', np.array(line) / np.array(background))
         self._references = np.array(background)
         print('Reference:', self._references)
     
