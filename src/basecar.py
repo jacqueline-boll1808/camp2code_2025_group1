@@ -119,20 +119,15 @@ class BaseCar():
         print()
         print(f"{date_time_string}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: n.a.")
         self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction]
-    
-    def get_log(self):
-        #with self._data_lock:
-            #self.driving_dataframe.loc[len(self.driving_dataframe)] = [datetime.now(), self.speed, self.steering_angle, self.direction]  
-        return [datetime.now(), self.speed, self.steering_angle, self.direction]  
-    
-    def manuelles_fahren(self, lenkwinkel, geschwindigkeit):
-        print("Manuelles Fahren")
-        self.drive(lenkwinkel, geschwindigkeit)
 
-    def drive_mode_1(self):
-        #self.fahrbereitschaft = True
-        print("drive_mode_1 gestartet")
-        
+        return self.driving_dataframe.iloc[-1].to_numpy()
+
+    def drive_mode_1(self) -> None:
+        """
+        Fahrmodus 1 - Vorwärts und Rückwärts:
+        Das Auto fährt mit langsamer Geschwindigkeit etwa 3 Sekunden geradeaus, stoppt für etwa 1 Sekunde und fährt dann etwa 3 Sekunden rückwärts.
+        ACHTUNG! Das Auto wird ein Stück fahren!
+        """
         try:
             while self.fahrbereitschaft:
                 print("-> Vorwärts")

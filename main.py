@@ -15,21 +15,37 @@ import json
 import logging
 import threading
 from helpers.dash_datacollector import DataCollector
+import threading
 
 from src.basecar import *
 from src.soniccar import *
-
-# Starten der Dash-App in einem eigenen Thread
-dash_thread = threading.Thread(target=dash_app.run_dash)
+from src.sensorcar import *
+from helpers.dash_datacollector import DataCollector
 
 def export_log(car: BaseCar):
     print("export_log... ")
     #print("last values collected from datalogger: ")
     #print(car.driving_dataframe.tail(10))
 
-    # DataFrame als String ins Log schreiben
-    logging.info("\n" + car.driving_dataframe.to_string(index=False))
-    car.driving_dataframe.to_csv("driving_dataframe.csv")
+logging.basicConfig(
+    filename="drive_recorder.log",
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s"
+)
+
+def start_data_collection(car: BaseCar) -> None:
+            collector = DataCollector(car=car, interval=1.0)
+
+            # Thread für DataCollector.run()
+            collector_thread = threading.Thread(target=collector.run, daemon=True)
+            collector_thread.start()
+            time.sleep(1)
+
+            # Thread für Dash-App
+            dash_thread = threading.Thread(target=collector.app.run_server, kwargs={"debug": False}, daemon=True)
+            dash_thread.start()
+            time.sleep(1)
+
 
 @click.command()
 @click.option('--modus', '--m', type=int, default=None, help="Startet Test für Klasse direkt.")
@@ -84,40 +100,15 @@ def main(modus):
   
             try:
                 car = BaseCar(turning_offset, forward_A, forward_B)
-                collector = DataCollector(car=car, interval=1.0)
+                start_data_collection(car)
                 print('...Fahrzeug erstellt.')
-                time.sleep(3)
+                print()
 
-                # Thread für DataCollector.run()
-                collector_thread = threading.Thread(target=collector.run, daemon=True)
-                collector_thread.start()
-                time.sleep(1)
-
-                # Thread für Dash-App
-                dash_thread = threading.Thread(target=collector.app.run_server, kwargs={"debug": False}, daemon=True)
-                #dash_thread = threading.Thread(target=collector.app.run_server, kwargs={"host": "0.0.0.0", "port": 8060,"debug": False}, daemon=True)
-                dash_thread.start()
-                time.sleep(1)
-
-                # Thread für Drive Mode
+                # # Thread für Drive Mode
                 drive_mode_thread = threading.Thread(target=car.drive_mode_1, daemon=True)
-                #drive_mode_thread.start()
-                time.sleep(1)
-                
-                x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
-                if x == '':
-                    drive_mode_thread.start()
-                else:
-                    print('Abbruch.')
-                
-                modus = 0
-                export_log(car)
+                drive_mode_thread.start()
+                # drive_mode_thread.join()
 
-                # Warten bis Threads fertig
-                drive_mode_thread.join()
-                dash_thread.join()
-
-                
             except Exception as e:
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
                 print(e)
