@@ -4,6 +4,7 @@ import pandas as pd
 import numpy as np
 
 class SensorCar(SonicCar):
+    BACKGROUND_THRESHOLD = 0.8
 
     PATTERN_DICT = {"45": [[1,0,0,0,0]],
                     "60": [[1,1,0,0,0] , [0,1,0,0,0]],
@@ -43,7 +44,7 @@ class SensorCar(SonicCar):
         percentages = np.array(self.__infrared.read_analog() / self._references)
         min_index = percentages.argmin()
         digital = [0,0,0,0,0]
-        if percentages[min_index] < 0.8:
+        if percentages[min_index] < self.BACKGROUND_THRESHOLD:
             digital[min_index] = 1
         return digital
 
