@@ -549,8 +549,8 @@ class Servo(object):
         else:
             if angle < 0 or angle > 180:
                 raise ValueError("Servo \"{0}\" turn angle \"{1}\" is not in (0, 180).".format(self.channel, angle))
-        val = self._angle_to_analog(angle)
-        val += self.offset
+        val = self._angle_to_analog(angle+self.offset)
+        #val += self.offset
         self.pwm.write(self.channel, 0, val)
         self._debug_('Turn angle = %d' % angle)
 
