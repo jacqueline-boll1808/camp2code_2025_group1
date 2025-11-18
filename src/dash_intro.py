@@ -1,26 +1,27 @@
 from dash import Dash, html, dcc, Input, Output, State
-#from basecar as bc
+import basecar as bc
 import pandas as pd
 import dash_bootstrap_components as dbc
 
-#df = pd.read("test.csv")
+df = pd.read_csv("fahrten.csv")
 
-#basecar = bc.BaseCar()
+basecar = bc.BaseCar()
 
-app = Dash(__name__, stylesheets=[dbc.themes.BOOTSTRAP])
+app = Dash(__name__,)
 
-app.layout = html.Div(dbc.Row([html.H1("Hauptüberschrift", id="h-1")]),
+app.layout = html.Div([dbc.Row([html.H1("Dashboard", id="h-1")]),
                       dbc.Row([
-                          dbc.Col([dcc.Slider(min=0, max=10, step=1)]),
-                          dbc.Col(dcc.Dropdown(options=["Test1", "Test2"], value="Defaultwert", id="dd-1")),
-                          dbc.Col(dcc.Dropdown(options=["Test3", "Test4"], value="Defaultwert", id="dd-2"))
+                          #dbc.Col([dcc.Slider(min=0, max=10, step=1, id="slider-1")]),
+                          dbc.Col(dcc.Dropdown(options=["Datenauswahl", "Modusauswahl"], value="Defaultwert", id="dd-1")),
+                          dbc.Col(dcc.Dropdown(options=["v-max", "v-min", "v-average", "distance", "time"], value="Defaultwert", id="dd-2"))
                                 ])
-                        )  
+                        ])  
 
 @app.callback(
-    Output("h-1", "children"),
-    Input("dd-1", "value"),             # in1
-    State("slider-1", "value")          # in2
+    Output("dd-2", "options"),
+    [Input("dd-1", "value")]             # in1
+
+   # State("slider-1", "value")          # in2
 )
 def change_greeting(in1, in2):   # in1, in2, in3...
     return f"{in1} du! {in2}"

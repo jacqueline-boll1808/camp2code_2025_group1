@@ -1,5 +1,5 @@
-from src.helpers.basisklassen import *
-from src.logger import *
+from helpers.basisklassen import *
+from logger import *
 import time
 import json
 
