@@ -42,35 +42,32 @@ if __name__ == "__main__":                                  # Debug = True --> B
     app.run(host="0.0.0.0", port=8050, debug=True)          # host="0.0.0.0", jedes Gerät aus WLAN hat zugriff, kann eingeschränkt werden auf IPs"""
 
 import dash
-from dash import Dash, dcc, html
+from dash import Dash, dcc, html, Input, Output
 import dash_bootstrap_components as dbc
 import pandas as pd
 import plotly.express as px
 from logger import CarLogger
-import plotly.express as px
-import pandas as pd
-
-df = pd.read_csv("fahrten.csv")
 
 # Logger initialisieren und KPIs berechnen
 logger = CarLogger()
 kpis = logger.analyze_all_sessions("fahrten.csv")
 
-# CSV laden für Zeitdiagramme
+# CSV laden
 df = pd.read_csv("fahrten.csv")
 df["timestamp"] = pd.to_datetime(df["timestamp"])
 
-# Diagramme erstellen
-fig_speed = px.line(df, x="timestamp", y="speed", title="Geschwindigkeit über Zeit")
-fig_angle = px.line(df, x="timestamp", y="steering_angle", title="Lenkwinkel über Zeit")
-fig_direction = px.line(df, x="timestamp", y="direction", title="Richtung über Zeit")
-fig_distance = px.line(df, x="timestamp", y="distance_m", title="Distanz über Zeit")
+# Relative Zeit pro Session berechnen
+df["relative_time"] = df.groupby("session_id")["timestamp"].transform(
+    lambda s: (s - s.min()).dt.total_seconds()
+)
 
 # Dash App
 app = Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
 app.layout = dbc.Container([
     html.H1("Fahrdaten Dashboard"),
+
+    # KPI-Karten
     dbc.Row([
         dbc.Col(dbc.Card([
             dbc.CardHeader("Maximale Geschwindigkeit"),
@@ -94,8 +91,39 @@ app.layout = dbc.Container([
             dbc.CardHeader("Gesamtfahrzeit"),
             dbc.CardBody(html.H4(f"{kpis['gesamt_fahrzeit']:.2f} Sekunden"))
         ])),
-    ])
+    ]),
+
+    html.Hr(),
+
+    # Dropdown für Fahrdaten-Auswahl
+    html.Label("Fahrdaten auswählen:"),
+    dcc.Dropdown(
+        id="data-dropdown",
+        options=[
+            {"label": "Geschwindigkeit", "value": "speed"},
+            {"label": "Lenkwinkel", "value": "steering_angle"},
+            {"label": "Richtung", "value": "direction"},
+            {"label": "Distanz", "value": "distance_m"},
+        ],
+        value="speed",  # Standardwert
+        clearable=False
+    ),
+
+    # Graph für die gewählten Fahrdaten
+    dcc.Graph(id="data-graph")
 ])
+
+# Callback: Diagramm aktualisieren je nach Dropdown-Auswahl
+@app.callback(
+    Output("data-graph", "figure"),
+    Input("data-dropdown", "value")
+)
+def update_graph(selected_data):
+    fig = px.line(
+        df, x="relative_time", y=selected_data, color="session_id",
+        title=f"{selected_data} pro Session"
+    )
+    return fig
 
 if __name__ == "__main__":
     app.run_server(host="0.0.0.0", port=8050, debug=True)
