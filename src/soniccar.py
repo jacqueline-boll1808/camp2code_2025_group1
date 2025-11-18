@@ -27,18 +27,13 @@ class SonicCar(BaseCar):
         print(f"{date_time_string}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {self.distance}")
         self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction, self.distance]
 
-    def drive_mode_3(self, min_distance, angle:int = 90, speed:int = 30):
-        """
-        Fahrmodus 3 - Vorwärtsfahrt bis Hindernis:
-        Fahren bis ein Hindernis im Weg ist und dann stoppen.
-        """
-        try:
-            return self._SonicCar__ultrasonic.distance()
-        except:
-            return None
-
 
     def drive_mode_3(self, min_distance, angle:int=90, speed:int=30, stop = True):
+        """
+         Fahrmodus 3 - Vorwärtsfahrt bis Hindernis:
+         Fahren bis ein Hindernis im Weg ist und dann stoppen.
+        """
+
         self.stop_requested = False
         if min_distance == None:
             min_distance=20
@@ -47,9 +42,18 @@ class SonicCar(BaseCar):
         seperator_needed = False
 
         try:
-            while True:
-                distance = self.distance
-                if distance < 0:
+            while not self.should_stop():
+                d = self.distance
+                if  d > min_distance:
+                    if seperator_needed:
+                        sys.stdout.write(".")
+                    sys.stdout.write(str(d))
+                    sys.stdout.flush()
+                    seperator_needed = True
+                    self.drive(angle,speed)
+                    if self.should_stop(): break
+                    self.drive(angle, speed) 
+                elif d <0:
                     # distance < 0 could mean an error or distance is to long to measure
                     # as we're not sure, we will just do nothing
                     # please note: vehicle will only start to move, if a valid distance is
@@ -57,41 +61,35 @@ class SonicCar(BaseCar):
                     sys.stdout.write("-")
                     sys.stdout.flush()
                     seperator_needed = False
-                elif distance > min_distance:
-                    if seperator_needed:
-                        sys.stdout.write(".")
-                    sys.stdout.write(str(distance))
-                    sys.stdout.flush()
-                    seperator_needed = True
-                    self.drive(angle,speed)
+                    if self.should_stop(): break
+                    #self.drive(angle, speed) 
                 else:
+                    if self.should_stop(): break
                     print()
-                    print(f"*** STOP *** Abstand: {distance}cm *** STOP ***")
+                    print(f"*** STOP *** Abstand: {d}cm *** STOP ***")
                     print()
                     break
-            self.stop()
+                time.sleep(0.05)
+            self.stop(stop)
         except KeyboardInterrupt:
-            self.stop()
-        while not self.should_stop():
-            d = self.distance
-            if d is None or d > min_distance:
-                if self.should_stop(): break
-                self.drive(angle, speed) 
-            elif d <0:
-                if self.should_stop(): break
-                self.drive(angle, speed)
-                print('-')
-            else:
-                if self.should_stop(): break
-                print(f"*** Hindernis erkannt: {d}cm *** STOP ***")
-                break
-            time.sleep(0.05)
-        self.stop(stop)
+            self.stop(True)
+
 
     def drive_mode_4(self, min_distance):
+        """
+        Fahrmodus 4 - Erkundungstour:
+        Das Auto soll bei freier Fahrt die Fahrrichtung,'
+        und optional auch die Geschwindigkeit, variieren. Im Falle eines Hindernisses soll
+        das Auto die Fahrrichtung ändern und die Fahrt dann fortsetzen. Zur Änderung der
+        Fahrrichtung ist dabei ein maximaler Lenkwinkel einzuschlagen und rückwärts zu
+        fahren. Als Ergebnis soll das Auto den hindernsfreien Raum “erkunden”.
+        """
+        
         self.stop_requested = False
-        print("-> drive_mode_4() called")
         angels_dict = super().angles_dict
+
+        print("-> drive_mode_4() called")
+
         while not self.should_stop():
             angle_rand = random.randint(angels_dict["left"], angels_dict["right"])
             spd_rand = random.randint(10, 100)
