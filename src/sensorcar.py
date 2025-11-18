@@ -5,10 +5,10 @@ import numpy as np
 
 class SensorCar(SonicCar):
 
-    PATTERN_DICT = {"line": [[1,1,1,1,1], [0,1,1,1,0], [0,0,1,0,0]],
-                    "right": [[0,1,1,1,1], [0,0,1,1,1], [0,0,0,1,1], [0,0,0,0,1]],
-                    "left": [[1,1,1,1,0], [1,1,1,0,0], [1,1,0,0,0], [1,0,0,0,0]],
-                    "background": [[0,0,0,0,0]]}
+    PATTERN_DICT = {"90": [[1,1,1,1,1], [0,1,1,1,0], [0,0,1,0,0]],
+                    "45": [[0,1,1,1,1], [0,0,1,1,1], [0,0,0,1,1], [0,0,0,0,1]],
+                    "135": [[1,1,1,1,0], [1,1,1,0,0], [1,1,0,0,0], [1,0,0,0,0]],
+                    "stop": [[0,0,0,0,0]]}
 
     def __init__(self, turning_offset:int = 0, forward_A:int = 0, forward_B:int = 0, steering_angle:int = 90, references: list = [300, 300, 300, 300, 300]) -> None:
         super().__init__(turning_offset, forward_A, forward_B, steering_angle)
@@ -37,16 +37,16 @@ class SensorCar(SonicCar):
             while True:
                 meas = self.__infrared.read_digital()
                 print(meas)
-                if meas in SensorCar.PATTERN_DICT["line"]:
+                if meas in SensorCar.PATTERN_DICT["90"]:
                     self.drive(self.angles_dict["straight"],20)
                     print("straight")
-                elif meas in SensorCar.PATTERN_DICT["left"]:
+                elif meas in SensorCar.PATTERN_DICT["45"]:
                     self.drive(45, 20)
                     print("left")
-                elif meas in SensorCar.PATTERN_DICT["right"]:
+                elif meas in SensorCar.PATTERN_DICT["135"]:
                     self.drive(135,20)
                     print("right")
-                if meas in SensorCar.PATTERN_DICT["background"]:
+                if meas in SensorCar.PATTERN_DICT["stop"]:
                     self.stop()
                     break
                               
