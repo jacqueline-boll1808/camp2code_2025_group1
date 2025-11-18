@@ -43,8 +43,12 @@ if __name__ == "__main__":                                  # Debug = True --> B
 
 
 import dash_bootstrap_components as dbc
-from dash import Dash, html
+from dash import Dash, html, dcc
 from logger import CarLogger
+import plotly.express as px
+import pandas as pd
+
+df = pd.read_csv("fahrten.csv")
 
 logger = CarLogger()
 kpis = logger.analyze_all_sessions("fahrten.csv")
@@ -76,6 +80,7 @@ app.layout = dbc.Container([
             dbc.CardHeader("Gesamtfahrzeit"),
             dbc.CardBody(html.H4(f"{kpis['gesamt_fahrzeit']:.2f} Sekunden"))
         ])),
+    dcc.Graph(figure=px.line(df, x = "timestamp", y = "speed"))
     ])
 ])
 
