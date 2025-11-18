@@ -16,15 +16,12 @@ class SonicCar(BaseCar):
         time.sleep(self.SENSOR_SLEEP)
         self.__distance = self.__ultrasonic.distance()
         return self.__distance
-
-    def get_distance(self):
-        return self.distance
     
     def collect_data(self):
         date_time = datetime.now()
         date_time_string = date_time.strftime("%Y-%d-%m %H:%M:%S")
-        #print()
-        #print(f"{date_time_string}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {self.distance}")
+        print()
+        print(f"{date_time_string}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {self.distance}")
         self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction, self.distance]
 
     def drive_mode_3(self, min_distance, angle:int = 90, speed:int = 30):
@@ -36,29 +33,32 @@ class SonicCar(BaseCar):
 
         seperator_needed = False
 
-        while True:
-            distance = self.distance
-            if distance < 0:
-                # distance < 0 could mean an error or distance is to long to measure
-                # as we're not sure, we will just do nothing
-                # please note: vehicle will only start to move, if a valid distance is
-                # read at least once!
-                sys.stdout.write("-")
-                sys.stdout.flush()
-                seperator_needed = False
-            elif distance > min_distance:
-                if seperator_needed:
-                    sys.stdout.write(".")
-                sys.stdout.write(str(distance))
-                sys.stdout.flush()
-                seperator_needed = True
-                self.drive(angle,speed)
-            else:
-                print()
-                print(f"*** STOP *** Abstand: {distance}cm *** STOP ***")
-                print()
-                break
-        self.stop()
+        try:
+            while True:
+                distance = self.distance
+                if distance < 0:
+                    # distance < 0 could mean an error or distance is to long to measure
+                    # as we're not sure, we will just do nothing
+                    # please note: vehicle will only start to move, if a valid distance is
+                    # read at least once!
+                    sys.stdout.write("-")
+                    sys.stdout.flush()
+                    seperator_needed = False
+                elif distance > min_distance:
+                    if seperator_needed:
+                        sys.stdout.write(".")
+                    sys.stdout.write(str(distance))
+                    sys.stdout.flush()
+                    seperator_needed = True
+                    self.drive(angle,speed)
+                else:
+                    print()
+                    print(f"*** STOP *** Abstand: {distance}cm *** STOP ***")
+                    print()
+                    break
+            self.stop()
+        except KeyboardInterrupt:
+            self.stop()
 
     def drive_mode_4(self, min_distance):
         """
@@ -74,8 +74,7 @@ class SonicCar(BaseCar):
         seperator_needed = False
         angels_dict = super().angles_dict
         try:
-            #while True:
-            while self.fahrbereitschaft:
+            while True:
                 distance = self.distance
                 
                 angle_rand = random.randint(angels_dict["left"], angels_dict["right"])
