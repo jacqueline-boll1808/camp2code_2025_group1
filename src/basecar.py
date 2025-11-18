@@ -119,6 +119,8 @@ class BaseCar():
         print(f"{date_time_string}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: n.a.")
         self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction]
 
+        return self.driving_dataframe.iloc[-1].to_numpy()
+
     def drive_mode_1(self) -> None:
         """
         Fahrmodus 1 - Vorwärts und Rückwärts:
