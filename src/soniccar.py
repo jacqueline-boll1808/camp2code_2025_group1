@@ -22,7 +22,6 @@ class SonicCar(BaseCar):
             return distance
     
     def Fahrmodus3(self):
-        print("Test")
         self.drive(90, 30)
 
         while True:
@@ -32,6 +31,8 @@ class SonicCar(BaseCar):
                 self.stop()
                 break
             time.sleep(0.1)
+        self.logger.save_csv("fahrten.csv")
+
 
     def Fahrmodus4(self):
         self.running = True
@@ -63,6 +64,8 @@ class SonicCar(BaseCar):
         
         self.stop()
         print("Fahrmodus 4 beendet")
+        self.logger.save_csv("fahrten.csv")
+
     
     def stop_mode(self):
         print("Stop-Befehl empfangen")
