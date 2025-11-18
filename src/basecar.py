@@ -85,12 +85,12 @@ class BaseCar():
     #Fahrmodus 1
     def Fahrmodus1(self):
         self.drive(90,30)
-        time.sleep(10)
+        time.sleep(3)
         self.stop()
-        #time.sleep(1)
-        #self.drive(90,-30)
-        #time.sleep(3)
-        #self.stop()
+        time.sleep(1)
+        self.drive(90,-30)
+        time.sleep(3)
+        self.stop()
         self.logger.save_csv("fahrten.csv")
 
     #Fahrmodus 2
