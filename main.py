@@ -37,7 +37,7 @@ def setup_data_collector(car_instance) -> None:
 
     # Thread für Dash-App
     #dash_thread = threading.Thread(target=collector.app.run_server, kwargs={"debug": False}, daemon=True)
-    dash_thread = threading.Thread(target=collector.app.run_server, kwargs={"host": "0.0.0.0","debug": False}, daemon=True)
+    dash_thread = threading.Thread(target=collector.app.run_server, kwargs={"host": "0.0.0.0","debug": False, "use_reloader": False}, daemon=True)
     dash_thread.start()
     time.sleep(1)
 
@@ -130,7 +130,7 @@ def main(modus, dash_app):
             else:
                 print('Abbruch.')
             modus = 0
-            dash_app = None
+            #dash_app = None
             car.export_log("Mode_1.csv")
 
             

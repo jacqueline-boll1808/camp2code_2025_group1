@@ -32,48 +32,52 @@ class DataCollector:
         self.app.layout = html.Div([
             html.H1('Raspberry PI Car Live'),
 
-            # Bar und Gauge
             dbc.Row([
                 dbc.Col([
-                    daq.Knob(id='steering-bar', label="Lenkwinkel", min = -50, max = 50, value = 0, size=200,
-                        scale={
-                            'start': -50, # Skala beginnt bei -90
-                            'labelInterval': 20,  # Beschriftung alle 30°
-                            'interval': 10        # Schrittweite
-                        }
+                    daq.Knob(id='steering-bar', label="Lenkwinkel", min=-50, max=50, value=0, size=200,
+                        scale={'start': -50, 'labelInterval': 20, 'interval': 10}
                     ),
                     html.Div(id='knob-result')
-                ], width=6),
+                ], width=4),
 
                 dbc.Col([
                     daq.Gauge(id='speed-gauge', label="Geschwindigkeit", min=0, max=100, value=0, size=200)
-                ], width=6)
+                ], width=4),
+
+                dbc.Col([
+                    daq.LEDDisplay(id='direction-led', label="Richtung", value="---", size=50)
+                ], width=4)
             ], style={'margin-bottom': '20px'}),
 
-            # Dropdown für Mode
-            dbc.Row([
-                dcc.Dropdown(
-                    id='mode',
-                    options=[{'label': m, 'value': m} for m in ['mode1', 'mode2', 'mode3', 'mode4', 'mode5', 'mode6', 'mode7']],
-                    placeholder='Mode auswählen'
-                )
-            ], style={'margin-bottom': '20px'}),
-
-            # Buttons
-            dbc.Row([
-                dbc.Col(html.Button('Start', id="start_button", className="btn btn-success")),
-                dbc.Col(html.Button('Stop', id='stop_button', className="btn btn-danger")),
-            ], style={'margin-bottom': '20px'}),
-
-            # Statusanzeige
-            html.Div(id='status_text', style={'margin-top': '20px', 'font-weight': 'bold'}),
-
-            # Live-Graph
             dcc.Graph(id='live-graph'),
-
-            # Interval für Updates
             dcc.Interval(id='interval-component', interval=int(self.interval * 1000), n_intervals=0)
         ])
+            
+
+            # Dropdown für Mode
+            # dbc.Row([
+            #     dcc.Dropdown(
+            #         id='mode',
+            #         options=[{'label': m, 'value': m} for m in ['mode1', 'mode2', 'mode3', 'mode4', 'mode5', 'mode6', 'mode7']],
+            #         placeholder='Mode auswählen'
+            #     )
+            # ], style={'margin-bottom': '20px'}),
+
+            # # Buttons
+            # dbc.Row([
+            #     dbc.Col(html.Button('Start', id="start_button", className="btn btn-success")),
+            #     dbc.Col(html.Button('Stop', id='stop_button', className="btn btn-danger")),
+            # ], style={'margin-bottom': '20px'}),
+
+            # # Statusanzeige
+            # html.Div(id='status_text', style={'margin-top': '20px', 'font-weight': 'bold'}),
+
+            # Live-Graph
+        #     dcc.Graph(id='live-graph'),
+
+        #     # Interval für Updates
+        #     dcc.Interval(id='interval-component', interval=int(self.interval * 1000), n_intervals=0)
+        # ])
 
         # Callback für den Graph
         self.app.callback(
@@ -81,6 +85,7 @@ class DataCollector:
             Output('speed-gauge', 'value'),
             Output('steering-bar', 'value'),
             Output('knob-result', 'children'),
+            Output('direction-led', 'value'),
             Input('interval-component', 'n_intervals')
         )(self.update_graph)
 
@@ -95,7 +100,8 @@ class DataCollector:
         gauge_value = int(self.sensor1[-1]) if self.sensor1 else 0
         steering_value = int(self.sensor2[-1] - 90) if self.sensor2 else 0
         steering_text = f"Lenkwinkel: {steering_value}"
-        return fig, gauge_value, steering_value, steering_text
+        direction_value = str(self.sensor3[-1]) if self.sensor3 else "--"
+        return fig, gauge_value, steering_value, steering_text, direction_value
 
     def run(self):
         """Endlosschleife: collect_data() alle interval Sekunden aufrufen."""
