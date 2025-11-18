@@ -130,6 +130,7 @@ def main(modus):
             print('BaseCar wird erstellt....')
             try:
                 car = BaseCar(turning_offset, forward_A, forward_B)
+                setup_data_collector(car)
                 print('...Fahrzeug erstellt.')
                 print()
             except Exception as e:

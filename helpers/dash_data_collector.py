@@ -35,7 +35,13 @@ class DataCollector:
             # Bar und Gauge
             dbc.Row([
                 dbc.Col([
-                    daq.Knob(id='steering-bar', label="Lenkwinkel", min = -50, max = 50, value = 0, size=200),
+                    daq.Knob(id='steering-bar', label="Lenkwinkel", min = -50, max = 50, value = 0, size=200,
+                        scale={
+                            'start': -50, # Skala beginnt bei -90
+                            'labelInterval': 20,  # Beschriftung alle 30°
+                            'interval': 10        # Schrittweite
+                        }
+                    ),
                     html.Div(id='knob-result')
                 ], width=6),
 
@@ -74,6 +80,7 @@ class DataCollector:
             Output('live-graph', 'figure'),
             Output('speed-gauge', 'value'),
             Output('steering-bar', 'value'),
+            Output('knob-result', 'children'),
             Input('interval-component', 'n_intervals')
         )(self.update_graph)
 
@@ -86,8 +93,9 @@ class DataCollector:
 
         fig.update_layout(title='Live Vehicle Data', xaxis_title='Time', yaxis_title='Values')
         gauge_value = int(self.sensor1[-1]) if self.sensor1 else 0
-        steering_value = int(90 - self.sensor2[-1]) if self.sensor2 else 0
-        return fig, gauge_value, steering_value
+        steering_value = int(self.sensor2[-1] - 90) if self.sensor2 else 0
+        steering_text = f"Lenkwinkel: {steering_value}"
+        return fig, gauge_value, steering_value, steering_text
 
     def run(self):
         """Endlosschleife: collect_data() alle interval Sekunden aufrufen."""
