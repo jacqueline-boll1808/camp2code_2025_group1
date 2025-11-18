@@ -209,7 +209,7 @@ def main(modus):
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
                 print(e)
                 quit()
-            x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
+            x = input('Fahrzeg bitte auf den Anfang der Linie stellen...!\n Drücken Sie ENTER zum Start.')
             if x == '':
                 try:
                     car.drive_mode_5()
@@ -235,6 +235,14 @@ def main(modus):
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
                 print(e)
                 quit()
+            x = input('Fahrzeg bitte auf den Anfang der Linie stellen...!\n Drücken Sie ENTER zum Start.')
+            if x == '':
+                try:
+                    car.drive_mode_6()
+                except KeyboardInterrupt:
+                    car.stop()
+            else:
+                print('Abbruch.')
             modus = 0
             car.export_log("Mode_6.csv")
         if modus == 7:

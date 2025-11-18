@@ -6,11 +6,20 @@ import numpy as np
 class SensorCar(SonicCar):
     BACKGROUND_THRESHOLD = 0.9
 
-    PATTERN_DICT = {"45": [[1,0,0,0,0]],
+    PATTERN_DICT_5 = {"reverse_l": [[1,1,0,0,0]],
+                    "45": [[1,0,0,0,0]],
                     "60": [[0,1,0,0,0]],
                     "90": [[0,0,1,0,0]],
                     "120": [[0,0,0,1,0]],
                     "135": [[0,0,0,0,1]],
+                    "reverse_r": [[0,0,0,1,1]],
+                    "stop": [[0,0,0,0,0]]}
+
+    PATTERN_DICT_6 = {"reverse_l": [[1,0,0,0,0]],
+                    "45": [[0,1,0,0,0]],
+                    "90": [[0,0,1,0,0]],
+                    "135": [[0,0,0,1,0]],
+                    "reverse_r": [[0,0,0,0,1]],
                     "stop": [[0,0,0,0,0]]}
 
     def __init__(self, turning_offset:int = 0, forward_A:int = 0, forward_B:int = 0, steering_angle:int = 90, references: list = [300, 300, 300, 300, 300]) -> None:
@@ -54,7 +63,7 @@ class SensorCar(SonicCar):
         print(f"{date_time_string}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {self.distance}")
         self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction, self.distance, self.read_digital()]
 
-    def drive_mode_5(self) ->None:
+    def drive_mode_5(self, pattern_dict:dict = PATTERN_DICT_5) ->None:
         """
         Fahrmodus 5 - Linienfahrt:
         Folgen einer Linie bis zum Ende, dann Stopp.
@@ -66,31 +75,25 @@ class SensorCar(SonicCar):
             while background:
                 meas = self.read_digital()
                 print(meas)
-                if meas in SensorCar.PATTERN_DICT["stop"]:
+                if meas in pattern_dict["stop"]:
                         if cnt_background == 5:
                             self.stop()
                             background = False
                         else:
                             cnt_background += 1
+                elif meas in pattern_dict["reverse_l"]:
+                        self.drive(135,-30)
+                        cnt_background = 0
+                elif meas in pattern_dict["reverse_r"]:
+                        self.drive(45,-30)
+                        cnt_background = 0
                 else:
-                    for key in SensorCar.PATTERN_DICT:
-                        if meas in SensorCar.PATTERN_DICT[key]:
+                    for key in pattern_dict:
+                        if meas in pattern_dict[key]:
                             angle = int(key)
                             self.drive(angle,30)
                             cnt_background = 0
                             break
-                # if meas in SensorCar.PATTERN_DICT["90"]:
-                #     self.drive(self.angles_dict["straight"],20)
-                #     print("straight")
-                # elif meas in SensorCar.PATTERN_DICT["45"]:
-                #     self.drive(45, 20)
-                #     print("left")
-                # elif meas in SensorCar.PATTERN_DICT["135"]:
-                #     self.drive(135,20)
-                #     print("right")
-                # if meas in SensorCar.PATTERN_DICT["stop"]:
-                #     self.stop()
-                #     break
                               
         except KeyboardInterrupt:
             self.stop()
@@ -102,11 +105,7 @@ class SensorCar(SonicCar):
         Folgen einer Linie mit Kurvenradius kleiner dem maximalen Radius.
         """
         print("-> drive_mode_6() called")
-        try:
-            while True:
-                pass
-        except KeyboardInterrupt:
-            self.stop()
+        self.drive_mode_5(self.PATTERN_DICT_6)
 
     def drive_mode_7(self) -> None:
         """
