@@ -1,6 +1,6 @@
 import threading
 from src.basecar import BaseCar
-from helpers.dash_datacollector import DataCollector
+from helpers.dash_data_collector import DataCollector
 import time
 
 def main():

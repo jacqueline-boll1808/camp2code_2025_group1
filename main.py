@@ -12,10 +12,12 @@ import time
 import numpy as np
 import math
 import json
+import threading
 
 from src.basecar import *
 from src.soniccar import *
 from src.sensorcar import *
+from helpers.dash_data_collector import DataCollector
 
 # Logger einrichten
 
@@ -24,6 +26,21 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s"
 )
+
+def setup_data_collector(car: BaseCar) -> None:
+    collector = DataCollector(car=car, interval=1.0)
+    time.sleep(1)
+    # Thread für DataCollector.run()
+    collector_thread = threading.Thread(target=collector.run, daemon=True)
+    collector_thread.start()
+    time.sleep(1)
+
+    # Thread für Dash-App
+    #dash_thread = threading.Thread(target=collector.app.run_server, kwargs={"debug": False}, daemon=True)
+    dash_thread = threading.Thread(target=collector.app.run_server, kwargs={"host": "0.0.0.0","debug": False}, daemon=True)
+    dash_thread.start()
+    time.sleep(1)
+
 
 @click.command()
 @click.option('--modus', '--m', type=int, default=None, help="Startet Test für Klasse direkt.")
@@ -84,6 +101,8 @@ def main(modus):
                 car = BaseCar(turning_offset, forward_A, forward_B)
                 print('...Fahrzeug erstellt.')
                 print()
+                setup_data_collector(car)
+
             except Exception as e:
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
                 print(e)
@@ -91,7 +110,10 @@ def main(modus):
 
             x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
             if x == '':
-                car.drive_mode_1()
+                #car.drive_mode_1()
+                drive_mode_thread = threading.Thread(target=car.drive_mode_1, daemon=True)
+                #drive_mode_thread.start()
+                time.sleep(1)
             else:
                 print('Abbruch.')
             modus = 0
