@@ -21,7 +21,6 @@ class BaseCar():
         self.__angles_dict = self.__front_wheels.get_angles()
         self.__speed = speed
         self.driving_dataframe = pd.DataFrame(columns=["timestamp", "speed", "steering_angle", "direction"])
-        self.fahrbereitschaft = False
 
     # Getter steering_angle
     @property
@@ -108,9 +107,9 @@ class BaseCar():
         Sets the speed to 0. via backwheels.stop
         Sets steering_angle to 90
         """
-        self.fahrbereitschaft = False
         self.__back_wheels.stop()
         self.steering_angle = 90
+        self.__speed = 0
         self.collect_data()
     
     def collect_data(self) -> None:
@@ -120,8 +119,6 @@ class BaseCar():
         print(f"{date_time_string}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: n.a.")
         self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction]
 
-        return self.driving_dataframe.iloc[-1].to_numpy()
-
     def drive_mode_1(self) -> None:
         """
         Fahrmodus 1 - Vorwärts und Rückwärts:
@@ -129,36 +126,24 @@ class BaseCar():
         ACHTUNG! Das Auto wird ein Stück fahren!
         """
         try:
-            while self.fahrbereitschaft:
-                print("-> Vorwärts")
-                self.drive(self.angles_dict["straight"], 30)
-                time.sleep(3)
-                self.drive(self.angles_dict["straight"], 0)
-                print("-> Rückwärts")
-                self.drive(self.angles_dict["straight"], -30)
-                time.sleep(3)
-                self.drive(self.angles_dict["straight"], 0)
+            print("-> drive_mode_1() called")
 
-                # if not self.fahrbereitschaft: 
-                #     break
-                # else:
-                #     print("-> Rückwärts")
-                #     self.drive(self.angles_dict["straight"], -30)
-                #     time.sleep(3)
-
+            self.drive(self.angles_dict["straight"], 30)
+            time.sleep(3)
+            self.stop()
+            time.sleep(1)
+            self.drive(self.angles_dict["straight"], -30)
+            time.sleep(3)
+            self.stop()
         except KeyboardInterrupt:
             self.stop()
-            
-    #print("drive_mode_1 beendet")
-
-def drive_mode_2(self) -> None:
-    """
-    Fahrmodus 2 - Kreisfahrt mit maximalem Lenkwinkel:
-    Das Auto fährt 1 Sekunde geradeaus, dann für 8 Sekunden mit maximalen Lenkwinkel im Uhrzeigersinn und stoppt. 
-    Dann soll das Auto diesen Fahrplan in umgekehrter Weise abfahren und an den Ausgangspunkt zurückkehren. 
-    Die Vorgehensweise soll für eine Fahrt im entgegengesetzten Uhrzeigersinn wiederholt werden.
-    """
-    while self.fahrbereitschaft:
+    def drive_mode_2(self) -> None:
+        """
+        Fahrmodus 2 - Kreisfahrt mit maximalem Lenkwinkel:
+        Das Auto fährt 1 Sekunde geradeaus, dann für 8 Sekunden mit maximalen Lenkwinkel im Uhrzeigersinn und stoppt. 
+        Dann soll das Auto diesen Fahrplan in umgekehrter Weise abfahren und an den Ausgangspunkt zurückkehren. 
+        Die Vorgehensweise soll für eine Fahrt im entgegengesetzten Uhrzeigersinn wiederholt werden.
+        """
         try:
             print("-> drive_mode_2() called")
 
