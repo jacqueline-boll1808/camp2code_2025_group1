@@ -6,8 +6,8 @@ import numpy as np
 class SensorCar(SonicCar):
 
     PATTERN_DICT = {"90": [[1,1,1,1,1], [0,1,1,1,0], [0,0,1,0,0]],
-                    "45": [[0,1,1,1,1], [0,0,1,1,1], [0,0,0,1,1], [0,0,0,0,1]],
-                    "135": [[1,1,1,1,0], [1,1,1,0,0], [1,1,0,0,0], [1,0,0,0,0]],
+                    "45": [[0,1,1,1,1], [0,0,1,1,1], [0,0,0,1,1], [0,0,1,1,0], [0,0,0,1,0], [0,0,0,0,1]],
+                    "135": [[1,1,1,1,0], [1,1,1,0,0], [1,1,0,0,0], [0,1,1,0,0], [0,1,0,0,0], [1,0,0,0,0]],
                     "stop": [[0,0,0,0,0]]}
 
     def __init__(self, turning_offset:int = 0, forward_A:int = 0, forward_B:int = 0, steering_angle:int = 90, references: list = [300, 300, 300, 300, 300]) -> None:
@@ -24,7 +24,7 @@ class SensorCar(SonicCar):
         date_time_string = date_time.strftime("%Y-%d-%m %H:%M:%S")
         print()
         print(f"{date_time_string}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {self.distance}")
-        self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction, self.distance, self.__infrared.read_analog()]
+        self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction, self.distance, self.__infrared.read_digital()]
 
     def drive_mode_5(self) ->None:
         """
