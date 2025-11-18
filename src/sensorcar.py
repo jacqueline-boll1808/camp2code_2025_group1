@@ -39,18 +39,23 @@ class SensorCar(SonicCar):
         """
         print("-> drive_mode_5() called")
         background = True
+        cnt_background = 0
         try:
             while background:
                 meas = self.__infrared.read_digital()
                 print(meas)
                 if meas in SensorCar.PATTERN_DICT["stop"]:
-                        self.stop()
-                        background = False
+                        if cnt_background == 5:
+                            self.stop()
+                            background = False
+                        else:
+                            cnt_background += 1
                 else:
                     for key in SensorCar.PATTERN_DICT:
                         if meas in SensorCar.PATTERN_DICT[key]:
                             angle = int(key)
                             self.drive(angle,30)
+                            cnt_background = 0
                             break
                 # if meas in SensorCar.PATTERN_DICT["90"]:
                 #     self.drive(self.angles_dict["straight"],20)
