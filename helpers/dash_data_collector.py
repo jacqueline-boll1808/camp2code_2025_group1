@@ -34,8 +34,8 @@ class DataCollector:
 
             dbc.Row([
                 dbc.Col([
-                    daq.Knob(id='steering-bar', label="Lenkwinkel", min=-50, max=50, value=0, size=200,
-                        scale={'start': -50, 'labelInterval': 20, 'interval': 10}
+                    daq.Knob(id='steering-bar', label="Lenkwinkel", max=180, value=90, size=200,
+                        scale={'start': 0, 'labelInterval': 30, 'interval': 30}
                     ),
                     html.Div(id='knob-result')
                 ], width=4),
@@ -98,7 +98,7 @@ class DataCollector:
 
         fig.update_layout(title='Live Vehicle Data', xaxis_title='Time', yaxis_title='Values')
         gauge_value = int(self.sensor1[-1]) if self.sensor1 else 0
-        steering_value = int(self.sensor2[-1] - 90) if self.sensor2 else 0
+        steering_value = int(self.sensor2[-1]) if self.sensor2 else 0
         steering_text = f"Lenkwinkel: {steering_value}"
         direction_value = str(self.sensor3[-1]) if self.sensor3 else "--"
         return fig, gauge_value, steering_value, steering_text, direction_value

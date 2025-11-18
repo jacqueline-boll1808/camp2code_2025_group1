@@ -28,7 +28,7 @@ logging.basicConfig(
 )
 
 def setup_data_collector(car_instance) -> None:
-    collector = DataCollector(car=car_instance, interval=1.0)
+    collector = DataCollector(car=car_instance, interval=0.5)
     time.sleep(1)
     # Thread für DataCollector.run()
     collector_thread = threading.Thread(target=collector.run, daemon=True)
@@ -123,9 +123,9 @@ def main(modus, dash_app):
 
             x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
             if x == '':
-                #car.drive_mode_1()
-                drive_mode_thread = threading.Thread(target=car.drive_mode_1, daemon=True)
-                drive_mode_thread.start()
+                car.drive_mode_1()
+                # drive_mode_thread = threading.Thread(target=car.drive_mode_1, daemon=True)
+                # drive_mode_thread.start()
                 time.sleep(1)
             else:
                 print('Abbruch.')
