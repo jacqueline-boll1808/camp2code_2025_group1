@@ -5,9 +5,15 @@ import numpy as np
 
 class SensorCar(SonicCar):
 
-    PATTERN_DICT = {"90": [[1,1,1,1,1], [0,1,1,1,0], [0,0,1,0,0]],
-                    "45": [[0,1,1,1,1], [0,0,1,1,1], [0,0,0,1,1], [0,0,1,1,0], [0,0,0,1,0], [0,0,0,0,1]],
-                    "135": [[1,1,1,1,0], [1,1,1,0,0], [1,1,0,0,0], [0,1,1,0,0], [0,1,0,0,0], [1,0,0,0,0]],
+    PATTERN_DICT = {"45": [[1,0,0,0,0]],
+                    "60": [[1,1,0,0,0] , [0,1,0,0,0]],
+                    "70": [[1,1,1,0,0], [0,1,1,0,0]],
+                    "80": [[1,1,1,1,0]],
+                    "90": [[1,1,1,1,1], [0,1,1,1,0], [0,0,1,0,0]],
+                    "100": [[0,1,1,1,1]],
+                    "110": [[0,0,1,1,1], [0,0,1,1,0]],
+                    "120": [[0,0,0,1,1], [0,0,0,1,0]],
+                    "135": [[0,0,0,0,1]],
                     "stop": [[0,0,0,0,0]]}
 
     def __init__(self, turning_offset:int = 0, forward_A:int = 0, forward_B:int = 0, steering_angle:int = 90, references: list = [300, 300, 300, 300, 300]) -> None:
@@ -32,23 +38,32 @@ class SensorCar(SonicCar):
         Folgen einer Linie bis zum Ende, dann Stopp.
         """
         print("-> drive_mode_5() called")
-        
+        background = True
         try:
-            while True:
+            while background:
                 meas = self.__infrared.read_digital()
                 print(meas)
-                if meas in SensorCar.PATTERN_DICT["90"]:
-                    self.drive(self.angles_dict["straight"],20)
-                    print("straight")
-                elif meas in SensorCar.PATTERN_DICT["45"]:
-                    self.drive(45, 20)
-                    print("left")
-                elif meas in SensorCar.PATTERN_DICT["135"]:
-                    self.drive(135,20)
-                    print("right")
                 if meas in SensorCar.PATTERN_DICT["stop"]:
-                    self.stop()
-                    break
+                        self.stop()
+                        background = False
+                else:
+                    for key in SensorCar.PATTERN_DICT:
+                        if meas in SensorCar.PATTERN_DICT[key]:
+                            angle = int(key)
+                            self.drive(angle,30)
+                            break
+                # if meas in SensorCar.PATTERN_DICT["90"]:
+                #     self.drive(self.angles_dict["straight"],20)
+                #     print("straight")
+                # elif meas in SensorCar.PATTERN_DICT["45"]:
+                #     self.drive(45, 20)
+                #     print("left")
+                # elif meas in SensorCar.PATTERN_DICT["135"]:
+                #     self.drive(135,20)
+                #     print("right")
+                # if meas in SensorCar.PATTERN_DICT["stop"]:
+                #     self.stop()
+                #     break
                               
         except KeyboardInterrupt:
             self.stop()
