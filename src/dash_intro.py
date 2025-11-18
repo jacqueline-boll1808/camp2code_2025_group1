@@ -47,7 +47,7 @@ from dash import Dash, html
 from logger import CarLogger
 
 logger = CarLogger()
-kpis = logger.analyze_csv("fahrten.csv")
+kpis = logger.analyze_all_sessions("fahrten.csv")
 
 app = Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
@@ -56,25 +56,25 @@ app.layout = dbc.Container([
     dbc.Row([
         dbc.Col(dbc.Card([
             dbc.CardHeader("Maximale Geschwindigkeit"),
-            dbc.CardBody(html.H4(f"{kpis['v_max']}"))
+            dbc.CardBody(html.H4(f"{kpis['v_max_gesamt']}"))
         ])),
         dbc.Col(dbc.Card([
             dbc.CardHeader("Minimale Geschwindigkeit"),
-            dbc.CardBody(html.H4(f"{kpis['v_min']}"))
+            dbc.CardBody(html.H4(f"{kpis['v_min_gesamt']}"))
         ])),
         dbc.Col(dbc.Card([
             dbc.CardHeader("Durchschnittsgeschwindigkeit"),
-            dbc.CardBody(html.H4(f"{kpis['v_avg']:.2f}"))
+            dbc.CardBody(html.H4(f"{kpis['v_avg_gesamt']:.2f}"))
         ])),
     ]),
     dbc.Row([
         dbc.Col(dbc.Card([
             dbc.CardHeader("Gesamtstrecke"),
-            dbc.CardBody(html.H4(f"{kpis['total_distance']:.2f}"))
+            dbc.CardBody(html.H4(f"{kpis['gesamt_strecke_m']:.2f} Meter"))
         ])),
         dbc.Col(dbc.Card([
             dbc.CardHeader("Gesamtfahrzeit"),
-            dbc.CardBody(html.H4(f"{kpis['total_time']:.2f} Sekunden"))
+            dbc.CardBody(html.H4(f"{kpis['gesamt_fahrzeit']:.2f} Sekunden"))
         ])),
     ])
 ])

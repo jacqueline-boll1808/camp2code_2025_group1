@@ -6,6 +6,8 @@ import pandas as pd
 class CarLogger:
     def __init__(self):
         self.data = []
+        # Session-ID (Jede Fahrt bekommt eine eigene ID)
+        self.session_id = datetime.datetime.now().strftime("%Y-%m-%d_%H:%M:%S")
 
     def log(self, speed=0, angle=0, direction=0, distance=0):
         self.data.append({
@@ -13,7 +15,8 @@ class CarLogger:
             "speed": speed,
             "direction": direction,
             "steering_angle": angle,
-            "distance": distance
+            "distance": distance,
+            "session_id": self.session_id
         })
 
     def save_csv(self, filename="fahrten.csv", append=True):
@@ -32,16 +35,50 @@ class CarLogger:
 
         print(f"Fahrdaten gespeichert in {filename}")
 
-    def analyze_csv(self, filename="fahrten.csv"):
-        df = pd.read_csv("fahrten.csv")
+    def analyze_all_sessions(self, filename="fahrten.csv"):
+        df = pd.read_csv(filename)
+        if df.empty:
+            return {"gesamt_fahrzeit": 0, "gesamt_strecke": 0, "per_session": {}}
+
+        # Timestamps parsen und sortieren
         df["timestamp"] = pd.to_datetime(df["timestamp"])
-        df["time_diff"] = df["timestamp"].diff().dt.total_seconds().fillna(0)
-        df["distance"] = df["speed"].abs() * df["time_diff"]
+        df = df.sort_values(["session_id", "timestamp"]).reset_index(drop=True)
+
+        # Gruppieren nach session_id
+        gruppen = df.groupby("session_id", sort=False)
+
+        # Zeitdifferenzen innerhalb jeder Session berechnen
+        df["time_diff"] = gruppen["timestamp"].diff().dt.total_seconds().fillna(0)
+
+        # Nur Fahrzeit summieren, wenn speed != 0
+        df["active_time"] = df["time_diff"].where(df["speed"] != 0, 0)
+
+        # Faktor für echte Strecke (Meter pro Speed·Sekunde)
+        DISTANCE_FACTOR = 1.33 / (30 * 10)   # ≈ 0.00443
+
+        # Strecke = |speed| * Zeit * Faktor
+        df["distance"] = df["speed"].abs() * df["time_diff"] * DISTANCE_FACTOR
+
+        # KPIs pro Session
+        per_session = pd.DataFrame({
+            "v_max": gruppen["speed"].apply(lambda s: s.abs().max()),
+            "v_min": gruppen["speed"].apply(lambda s: s.abs().min()),
+            "v_avg": gruppen["speed"].apply(lambda s: s.abs().mean()),
+            "total_distance_m": gruppen["distance"].sum(),
+            "total_time": gruppen["active_time"].sum()
+        })
+
+        # Gesamtwerte = Summe über alle Sessions
+        gesamt_fahrzeit = per_session["total_time"].sum()
+        gesamt_strecke = per_session["total_distance_m"].sum()
 
         return {
-            "v_max": df["speed"].max(),
-            "v_min": df["speed"].min(),
-            "v_avg": df["speed"].abs().mean(),
-            "total_distance": df["distance"].sum(),
-            "total_time": df["time_diff"].sum()
+            "gesamt_fahrzeit": gesamt_fahrzeit,
+            "gesamt_strecke_m": gesamt_strecke,
+            "v_max_gesamt": df["speed"].abs().max(),
+            "v_min_gesamt": df["speed"].abs().min(),
+            "v_avg_gesamt": df["speed"].abs().mean(),
+            "per_session": per_session.to_dict(orient="index")  # {session_id: {...}}
         }
+
+
