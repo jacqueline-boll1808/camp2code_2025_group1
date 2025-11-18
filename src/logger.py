@@ -1,6 +1,7 @@
 import os
 import csv
 import datetime
+import pandas as pd
 
 class CarLogger:
     def __init__(self):
@@ -30,3 +31,17 @@ class CarLogger:
             writer.writerows(self.data)
 
         print(f"Fahrdaten gespeichert in {filename}")
+
+    def analyze_csv(self, filename="fahrten.csv"):
+        df = pd.read_csv("fahrten.csv")
+        df["timestamp"] = pd.to_datetime(df["timestamp"])
+        df["time_diff"] = df["timestamp"].diff().dt.total_seconds().fillna(0)
+        df["distance"] = df["speed"].abs() * df["time_diff"]
+
+        return {
+            "v_max": df["speed"].max(),
+            "v_min": df["speed"].min(),
+            "v_avg": df["speed"].abs().mean(),
+            "total_distance": df["distance"].sum(),
+            "total_time": df["time_diff"].sum()
+        }

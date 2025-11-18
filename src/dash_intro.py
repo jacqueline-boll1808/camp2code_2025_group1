@@ -1,4 +1,4 @@
-from dash import Dash, html, dcc, Input, Output, State
+"""from dash import Dash, html, dcc, Input, Output, State
 import basecar as bc
 import pandas as pd
 import dash_bootstrap_components as dbc
@@ -39,5 +39,45 @@ def change_greeting(in1, in2):   # in1, in2, in3...
 
 
 if __name__ == "__main__":                                  # Debug = True --> Blauer Button wird angezeigt (Servererror, etc.) / 
-    app.run(host="0.0.0.0", port=8050, debug=True)          # host="0.0.0.0", jedes Gerät aus WLAN hat zugriff, kann eingeschränkt werden auf IPs
-                                                            
+    app.run(host="0.0.0.0", port=8050, debug=True)          # host="0.0.0.0", jedes Gerät aus WLAN hat zugriff, kann eingeschränkt werden auf IPs"""
+
+
+import dash_bootstrap_components as dbc
+from dash import Dash, html
+from logger import CarLogger
+
+logger = CarLogger()
+kpis = logger.analyze_csv("fahrten.csv")
+
+app = Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
+
+app.layout = dbc.Container([
+    html.H1("Fahrdaten Dashboard"),
+    dbc.Row([
+        dbc.Col(dbc.Card([
+            dbc.CardHeader("Maximale Geschwindigkeit"),
+            dbc.CardBody(html.H4(f"{kpis['v_max']}"))
+        ])),
+        dbc.Col(dbc.Card([
+            dbc.CardHeader("Minimale Geschwindigkeit"),
+            dbc.CardBody(html.H4(f"{kpis['v_min']}"))
+        ])),
+        dbc.Col(dbc.Card([
+            dbc.CardHeader("Durchschnittsgeschwindigkeit"),
+            dbc.CardBody(html.H4(f"{kpis['v_avg']:.2f}"))
+        ])),
+    ]),
+    dbc.Row([
+        dbc.Col(dbc.Card([
+            dbc.CardHeader("Gesamtstrecke"),
+            dbc.CardBody(html.H4(f"{kpis['total_distance']:.2f}"))
+        ])),
+        dbc.Col(dbc.Card([
+            dbc.CardHeader("Gesamtfahrzeit"),
+            dbc.CardBody(html.H4(f"{kpis['total_time']:.2f} Sekunden"))
+        ])),
+    ])
+])
+
+if __name__ == "__main__":
+    app.run_server(host="0.0.0.0", port=8050, debug=True)
