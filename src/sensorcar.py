@@ -72,7 +72,7 @@ class SensorCar(SonicCar):
         input('Place on background:')
         background = self.__infrared.get_average(100)
         print('measured background:', background)
-        # input('Place on line:')
+        input('Place on line:')
         # line = self.__infrared.get_average(100)
         # print('measured line:', line)
         # print('calculated percentages on line:', np.array(line) / np.array(background))
@@ -213,6 +213,7 @@ class SensorCar(SonicCar):
         self.stop_requested = False
         print("-> drive_mode_6() called")
         self.drive_mode_5(True)
+        self.stop(True)
 
     def drive_mode_7(self) -> None:
         """

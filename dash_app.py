@@ -10,6 +10,12 @@ from dash import Dash, dcc, html, Input, Output, State
 from src.sensorcar import SensorCar
 import json
 
+# Globale Variablen für Kalibrierung
+calibration_step = 0
+background_ref = None
+line_ref = None
+needs_calibration = True
+
 try:
     with open("helpers/config.json", "r") as f:
         data = json.load(f)
@@ -77,8 +83,8 @@ app.layout = html.Div([
 
         dbc.Row([
         dbc.Col([html.P('Wählen Sie einen Mode')]),
-        dbc.Col([html.P('Geben Sie für Fahrmodi 3 und 4 eine Distanz ein')])
-            
+        dbc.Col([html.P('Geben Sie für Fahrmodi 3 und 4 eine Distanz ein')]),
+        dbc.Col([html.P('Bestätigungsbutton für Mode 5 und 6')])  
     ]),
 
     dbc.Row([
@@ -87,7 +93,8 @@ app.layout = html.Div([
             options=[{'label': f'Mode {i}', 'value': f'mode{i}'} for i in range(1, 7)],
             placeholder='Mode auswählen'
         )),
-        dbc.Col(dcc.Input(id="input_distance", type="number", placeholder="Distanz [cm]"))
+        dbc.Col(dcc.Input(id="input_distance", type="number", placeholder="Distanz [cm]")),
+        dbc.Col([html.Button('Bestätigen', id='yes_button', n_clicks=0)]) 
     ]),
     dbc.Row([
         dbc.Col(html.Button('Start', id="start_button", n_clicks=0)),
@@ -295,6 +302,57 @@ def stop_car(n):
         sonic_car.stop(True)
         return "Auto gestoppt."
     return "Bereit."
+
+
+# -------------------------------------------
+# BESTÄTIGUNG BUTTON FÜR MODE 5/6
+# -------------------------------------------
+
+@app.callback(
+    Output("status", "children", allow_duplicate=True),
+    Input("yes_button", "n_clicks"),
+    State("mode", "value"),
+    prevent_initial_call=True
+)
+@app.callback(
+    Output("status", "children", allow_duplicate=True),
+    Input("yes_button", "n_clicks"),
+    State("mode", "value"),
+    prevent_initial_call=True
+)
+@app.callback(
+    Output("status", "children", allow_duplicate=True),
+    Input("yes_button", "n_clicks"),
+    State("mode", "value"),
+    prevent_initial_call=True
+)
+def yes_button_pressed(n_clicks, mode):
+    global calibration_step, background_ref, line_ref, selected_mode_after_calibration, running, current_mode
+    
+    if calibration_step == 0:
+        calibration_step = 1
+        selected_mode_after_calibration = mode
+        return "Auto auf Boden stellen und 'Bestätigen' klicken."
+    
+    elif calibration_step == 1:
+        # Boden messen
+        background_ref = sonic_car._SensorCar__infrared.get_average(100)
+        calibration_step = 2
+        return f"Boden gemessen: {background_ref}. Jetzt Auto auf Linie stellen und 'Bestätigen' klicken."
+    
+    elif calibration_step == 2:
+        # Linie messen
+        line_ref = sonic_car._SensorCar__infrared.get_average(100)
+        # Kalibrierung in SensorCar setzen
+        sonic_car._references = np.array(background_ref)  # oder kombiniert mit line_ref, falls nötig
+        calibration_step = 0
+        # Mode starten
+        running = True
+        current_mode = selected_mode_after_calibration
+        return f"Kalibrierung abgeschlossen. Starte {current_mode}..."
+
+
+
 
 
 # -------------------------------------------
