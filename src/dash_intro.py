@@ -1,3 +1,16 @@
+"""
+Dash Dashboard für Fahrdatenanalyse
+
+Dieses Modul erstellt ein interaktives Dashboard mit Dash und Plotly,
+um Fahrdaten aus CSV-Dateien zu visualisieren und wichtige Kennzahlen (KPIs)
+darzustellen. Es dient als Auswertungstool für die Projektarbeit.
+
+Funktionen:
+    - Anzeige von KPIs (Geschwindigkeit, Strecke, Fahrzeit)
+    - Interaktive Auswahl von Fahrdaten (Geschwindigkeit, Lenkwinkel, Richtung, Distanz)
+    - Zeitliche Darstellung pro Session mit relativer Zeitachse
+"""
+
 import dash
 from dash import Dash, dcc, html, Input, Output
 import dash_bootstrap_components as dbc
@@ -9,22 +22,23 @@ from logger import CarLogger
 logger = CarLogger()
 kpis = logger.analyze_all_sessions("fahrten.csv")
 
-# CSV laden
+# CSV laden und vorbereiten
 df = pd.read_csv("fahrten.csv")
 df["timestamp"] = pd.to_datetime(df["timestamp"])
 
-# Relative Zeit pro Session berechnen
+# Relative Zeit pro Session berechnen (Startzeit = 0 Sekunden)
 df["relative_time"] = df.groupby("session_id")["timestamp"].transform(
     lambda s: (s - s.min()).dt.total_seconds()
 )
 
-# Dash App
+# Dash App initialisieren mit Bootstrap-Theme
 app = Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
+# Layout der App
 app.layout = dbc.Container([
     html.H1("Fahrdaten Dashboard"),
 
-    # KPI-Karten
+    # KPI-Karten (Kennzahlen)
     dbc.Row([
         dbc.Col(dbc.Card([
             dbc.CardHeader("Maximale Geschwindigkeit"),
@@ -70,17 +84,27 @@ app.layout = dbc.Container([
     dcc.Graph(id="data-graph")
 ])
 
-# Callback: Diagramm aktualisieren je nach Dropdown-Auswahl
 @app.callback(
     Output("data-graph", "figure"),
     Input("data-dropdown", "value")
 )
-def update_graph(selected_data):
+def update_graph(selected_data: str):
+    """
+    Aktualisiert das Diagramm basierend auf der Auswahl im Dropdown-Menü.
+
+    Args:
+        selected_data (str): Spaltenname der Fahrdaten (z. B. "speed", "steering_angle").
+
+    Returns:
+        plotly.graph_objs.Figure: Liniendiagramm der gewählten Daten pro Session.
+    """
     fig = px.line(
         df, x="relative_time", y=selected_data, color="session_id",
         title=f"{selected_data} pro Session"
     )
     return fig
 
+
 if __name__ == "__main__":
+    # Startet den Dash-Server auf Port 8050
     app.run_server(host="0.0.0.0", port=8050, debug=True)

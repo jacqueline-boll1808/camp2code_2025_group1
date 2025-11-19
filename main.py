@@ -1,11 +1,39 @@
-import json
+"""
+Hauptmenü-Skript für die Fahrzeugsteuerung.
+
+Dieses Modul stellt ein Konsolenmenü bereit, über das verschiedene Fahrmodi
+gestartet werden können. Es dient als Einstiegspunkt für die Projektarbeit
+und ruft die entsprechenden Klassenmethoden der Fahrzeugtypen auf.
+
+Fahrmodi:
+    1: Vorwärts/Rückwärts (BaseCar)
+    2: Kreisfahrt (BaseCar)
+    3: Vorwärts bis Hindernis (SonicCar)
+    4: Erkundungstour (SonicCar, mit Untermenü)
+    5: Linienverfolgung (SensorCar)
+    x: Programm beenden
+"""
 
 from src.basecar import BaseCar
-from src.helpers.basisklassen import *
+from src.helpers.basisklassen import *  # Hilfsklassen (Details siehe Modul)
 from src.soniccar import SonicCar
 from src.sensorcar import SensorCar
 
+
 def main():
+    """
+    Hauptfunktion des Programms.
+
+    Stellt ein Endlos-Menü bereit, über das der Benutzer verschiedene
+    Fahrmodi auswählen kann. Je nach Auswahl wird ein Fahrzeugobjekt
+    instanziiert und der entsprechende Fahrmodus gestartet.
+
+    Ablauf:
+        - Menüausgabe in der Konsole
+        - Benutzereingabe (input)
+        - Start des gewählten Fahrmodus
+        - Fehlerbehandlung bei ungültiger Eingabe
+    """
     while True:
         print("\n~~~ Menü ~~~")
         print("1: Fahrmodus 1 starten", "Vorwärts/Rückwärts")
@@ -21,39 +49,46 @@ def main():
             car = BaseCar()
             print("Starte Fahrmodus 1...")
             car.Fahrmodus1()
+
         elif choice == "2":
             car = BaseCar()
             print("Starte Fahrmodus 2...")
             car.Fahrmodus2()
+
         elif choice == "3":
             car = SonicCar()
             print("Starte Fahrmodus 3...")
             car.Fahrmodus3()
-        
+
         elif choice == "4":
             car = SonicCar()
             print("Starte Fahrmodus 4")
             car.Fahrmodus4()
 
+            # Untermenü für Fahrmodus 4
             while car.running:
-                print("\n--- Fahrmodus 4 Menu ---")
+                print("\n--- Fahrmodus 4 Menü ---")
                 print("s: Fahrzeug stoppen")
-                print("b: Zurück zum Hauptmenu")
+                print("b: Zurück zum Hauptmenü")
                 sub_choice = input("Bitte wählen:")
                 if sub_choice.lower() == "s":
                     car.stop_mode()
                 elif sub_choice.lower() == "b":
                     car.stop_mode()
                     break
+
         elif choice == "5":
             car = SensorCar()
             print("Starte Fahrmodus 5")
             car.Fahrmodus5()
+
         elif choice.lower() == "x":
             print("Programm beendet")
             break
+
         else:
             print("Ungültige Eingabe, bitte erneut versuchen.")
+
 
 if __name__ == "__main__":
     main()

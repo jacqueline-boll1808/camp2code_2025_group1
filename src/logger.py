@@ -1,18 +1,67 @@
+"""
+CarLogger-Modul
+
+Dieses Modul stellt die Klasse CarLogger bereit, die Fahrdaten protokolliert,
+in CSV-Dateien speichert und Kennzahlen (KPIs) über alle Sessions berechnet.
+
+Konfiguration:
+    - distance_factor_m: Basiswert für die Distanzberechnung (aus config.json)
+"""
+
 import os
 import csv
 import datetime
 import pandas as pd
+import json
+
 
 class CarLogger:
-    def __init__(self):
+    """
+    Logger-Klasse für Fahrdaten.
+
+    Aufgaben:
+        - Protokollierung von Geschwindigkeit, Lenkwinkel, Richtung und Distanz
+        - Speicherung der Daten in CSV-Dateien
+        - Analyse aller Sessions zur Berechnung von KPIs
+
+    Attribute:
+        data (list): Gesammelte Fahrdaten als Liste von Dicts.
+        session_id (str): Eindeutige ID pro Fahrt (Zeitstempel).
+        DISTANCE_FACTOR_M (float): Faktor zur Distanzberechnung (Meter pro Speed·Sekunde).
+        last_timestamp (datetime): Zeitpunkt des letzten Log-Eintrags.
+    """
+
+    def __init__(self, config="src/helpers/config.json"):
+        """
+        Initialisiert den Logger und lädt Konfigurationswerte.
+
+        Args:
+            config (str): Pfad zur Konfigurationsdatei.
+        """
         self.data = []
-        # Session-ID (Jede Fahrt bekommt eine eigene ID)
         self.session_id = datetime.datetime.now().strftime("%Y-%m-%d_%H:%M:%S")
-        self.DISTANCE_FACTOR_M = 1.33 / (30 * 10)  # ≈ 0.00443 m pro Speed·Sekunde
         self.last_timestamp = None
 
+        # Konfiguration laden
+        with open(config, "r") as f:
+            cfg = json.load(f)
+
+        # Basiswert aus config.json (z. B. 1.33)
+        base_factor = cfg.get("distance_factor_m", 1.33)
+        # Umrechnung auf Meter pro Speed·Sekunde
+        self.DISTANCE_FACTOR_M = base_factor / (30 * 10)
+
     def log(self, speed=0, angle=0, direction=0):
+        """
+        Protokolliert einen Fahrdatensatz.
+
+        Args:
+            speed (int): Geschwindigkeit (-100 bis 100).
+            angle (int): Lenkwinkel.
+            direction (int): Fahrtrichtung (1 = vorwärts, -1 = rückwärts, 0 = stillstand).
+        """
         now = datetime.datetime.now()
+
         # Zeitdifferenz seit letztem Log
         if self.last_timestamp is None:
             time_diff = 0
@@ -34,13 +83,20 @@ class CarLogger:
         })
 
     def save_csv(self, filename="fahrten.csv", append=True):
+        """
+        Speichert die gesammelten Fahrdaten in einer CSV-Datei.
+
+        Args:
+            filename (str): Name der CSV-Datei.
+            append (bool): True = anhängen, False = überschreiben.
+        """
         if not self.data:
             return
-        
+
         mode = "a" if append else "w"
         file_exists = os.path.isfile(filename)
         file_empty = not file_exists or os.path.getsize(filename) == 0
-        
+
         with open(filename, mode, newline="") as f:
             writer = csv.DictWriter(f, fieldnames=self.data[0].keys())
             if file_empty:
@@ -50,6 +106,15 @@ class CarLogger:
         print(f"Fahrdaten gespeichert in {filename}")
 
     def analyze_all_sessions(self, filename="fahrten.csv"):
+        """
+        Analysiert alle Sessions und berechnet KPIs.
+
+        Args:
+            filename (str): Name der CSV-Datei mit Fahrdaten.
+
+        Returns:
+            dict: Kennzahlen (KPIs) gesamt und pro Session.
+        """
         df = pd.read_csv(filename)
         if df.empty:
             return {"gesamt_fahrzeit": 0, "gesamt_strecke": 0, "per_session": {}}
@@ -67,11 +132,8 @@ class CarLogger:
         # Nur Fahrzeit summieren, wenn speed != 0
         df["active_time"] = df["time_diff"].where(df["speed"] != 0, 0)
 
-        # Faktor für echte Strecke (Meter pro Speed·Sekunde)
-        DISTANCE_FACTOR = 1.33 / (30 * 10)   # ≈ 0.00443
-
         # Strecke = |speed| * Zeit * Faktor
-        df["distance"] = df["speed"].abs() * df["time_diff"] * DISTANCE_FACTOR
+        df["distance"] = df["speed"].abs() * df["time_diff"] * self.DISTANCE_FACTOR_M
 
         # KPIs pro Session
         per_session = pd.DataFrame({
@@ -92,7 +154,5 @@ class CarLogger:
             "v_max_gesamt": df["speed"].abs().max(),
             "v_min_gesamt": df["speed"].abs().min(),
             "v_avg_gesamt": df["speed"].abs().mean(),
-            "per_session": per_session.to_dict(orient="index")  # {session_id: {...}}
+            "per_session": per_session.to_dict(orient="index")
         }
-
-
