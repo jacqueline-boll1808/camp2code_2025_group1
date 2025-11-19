@@ -63,39 +63,48 @@ class SensorCar(BaseCar):
 
     def Fahrmodus5(self):
         """
-        Fahrmodus 5: Linienverfolgung
+        Fahrmodus 5: Linienverfolgung mit Stop am Ende der Linie.
 
         Ablauf:
-            - 
+            - Fahrzeug fährt mit konstanter Geschwindigkeit.
+            - Kleinster IR-Wert bestimmt die Position der Linie.
+            - Je nach Sensorindex wird der Lenkwinkel angepasst.
+            - Stoppt automatisch, wenn kein Sensor mehr die Linie erkennt.
         """
-        data = self.get_line_data()
         Fahrmd_5_speed = 30
-        self.drive(90, Fahrmd_5_speed)          # Geradeausfahrt mit Speed 30
-        self.get_distance()                     # Ultraschallsensor-Abfrage
-        self.get_line_data()                    # Infrarotsensor-Abfrage
-        
+        self.drive(90, Fahrmd_5_speed)
+
+        # Mapping: Sensorindex -> Lenkwinkel + Text
+        steering_map = {
+            0: (45, "stark links"),
+            1: (70, "leicht links"),
+            2: (90, "geradeaus"),
+            3: (110, "leicht rechts"),
+            4: (135, "stark rechts"),
+        }
+
         while True:
             data = self.get_line_data()
-            if data[2] < data[0] and data[2] < data[1] and data[2] < data[3] and data[2] < data[4]:
-                self.drive(90, Fahrmd_5_speed)
-                print(f"Neue Daten: {data}")
-                print(f"Korrekt. geradeaus")  
-            elif data[1] < data[0] and data[1] < data[2] and data[1] < data[3] and data[1] < data[4]:
-                self.drive(60, Fahrmd_5_speed)
-                print(f"Neue Daten: {data}")
-                print(f"Korrekt. leicht links")  
-            elif data[0] < data[1] and data[0] < data[2] and data[0] < data[3] and data[0] < data[4]:
-                self.drive(45, Fahrmd_5_speed)
-                print(f"Neue Daten: {data}")
-                print(f"Korrekt. stark links")  
-            elif data[3] < data[0] and data[3] < data[1] and data[3] < data[2] and data[3] < data[4]:
-                self.drive(120, Fahrmd_5_speed)
-                print(f"Neue Daten: {data}")
-                print(f"Korrekt. leicht rechts")  
-            elif data[4] < data[0] and data[4] < data[1] and data[4] < data[2] and data[4] < data[3]:
-                self.drive(135, Fahrmd_5_speed)
-                print(f"Neue Daten: {data}")
-                print(f"Korrekt. stark rechts")  
-       
-        time.sleep(10)                           # kurze Fahrt
-        self.stop()                              # Fahrzeug stoppen
+            print(f"Neue Daten: {data}")
+
+
+            Fahrmd_5_speed = self.config.get("line_follow_speed", 30)
+            stop_threshold = self.config.get("line_follow_stop_threshold", 70)
+
+            # Stop-Bedingung: alle Sensoren sehen nur Boden (hohe Werte)
+            # Hier Beispiel: wenn alle Werte > stop_threshold -> Linie zu Ende
+            if all(v > stop_threshold for v in data):
+                print("Linie zu Ende -> Stop")
+                self.stop()
+                break
+
+            # Kleinster Wert bestimmt die Richtung
+            min_index = data.index(min(data))
+            angle, text = steering_map[min_index]
+
+            self.drive(angle, Fahrmd_5_speed)
+            print(f"Korrektur: {text}")
+            time.sleep(0.1)
+
+        print("Fahrmodus 5 beendet")
+        self.logger.save_csv("fahrten.csv")
