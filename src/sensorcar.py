@@ -106,7 +106,7 @@ class SensorCar(SonicCar):
                 print(meas)
                 if meas in pattern_dict["stop"]:
                         if cnt_background == 5:
-                            self.stop()
+                            self.stop(True)
                             background = False
                         else:
                             cnt_background += 1
@@ -131,7 +131,7 @@ class SensorCar(SonicCar):
                             break
                               
         except KeyboardInterrupt:
-            self.stop()
+            self.stop(True)
 
 
     def drive_mode_6(self) -> None:
@@ -152,4 +152,4 @@ class SensorCar(SonicCar):
             while True:
                 pass
         except KeyboardInterrupt:
-            self.stop()
+            self.stop(True)
