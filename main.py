@@ -8,17 +8,13 @@
     Usage: call python3 main.py
 '''
 import click
-import time
-import numpy as np
-import math
 import json
 
 from src.basecar import *
 from src.soniccar import *
 from src.sensorcar import *
 
-# Logger einrichten
-
+# Set up Logger
 logging.basicConfig(
     filename="drive_recorder.log",
     level=logging.INFO,
@@ -29,11 +25,11 @@ logging.basicConfig(
 @click.option('--modus', '--m', type=int, default=None, help="Startet Test für Klasse direkt.")
 def main(modus):
     try:
-            with open("helpers/config.json", "r") as f:
-                data = json.load(f)
-                turning_offset = data["turning_offset"]
-                forward_A = data["forward_A"]
-                forward_B = data["forward_B"]
+        with open("helpers/config.json", "r") as f:
+            data = json.load(f)
+            turning_offset = data["turning_offset"]
+            forward_A = data["forward_A"]
+            forward_B = data["forward_B"]
     except:
         print("Keine geeignete Datei config.json gefunden!")
     else:
@@ -73,8 +69,6 @@ def main(modus):
                 print('Getroffene Auswahl nicht möglich.')
                 quit()
 
-    
-
         if modus == 1:
             print('Fahrmodus 1 - Vorwärts und Rückwärts:')
             print('Das Auto fährt mit langsamer Geschwindigkeit etwa 3 Sekunden geradeaus, stoppt für etwa 1 Sekunde und fährt dann etwa 3 Sekunden rückwärts.')
@@ -96,8 +90,6 @@ def main(modus):
                 print('Abbruch.')
             modus = 0
             car.export_log("Mode_1.csv")
-
-            
 
         if modus == 2:
             print('Fahrmodus 2 - Kreisfahrt mit maximalem Lenkwinkel:')
