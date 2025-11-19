@@ -28,6 +28,7 @@ class BaseCar():
             collect_data (): Logs driving data to driving_dataframe
             drive_mode_1 (): Starts drive mode 1
             drive_mode_2 (): Starts drive mode 2
+            export_log (output_path: str): Exports driving_dataframe for postprocessing
             
         Properties:
             steering_angle (int): Set/Get steering_angle of Frontwheels
@@ -153,7 +154,7 @@ class BaseCar():
         """
         return self.stop_requested
 
-    def safe_sleep(self, duration: int):
+    def safe_sleep(self, duration: int) -> None:
         """Sets sleep timer for duration while checking for stop requests
 
         Args:
@@ -262,7 +263,12 @@ class BaseCar():
             self.stop(True)
 
 
-    def export_log(self, output_path):
+    def export_log(self, output_path: str) -> None:
+        """Writes driving_dataframe to log file and csv file for postprocessing. 
+
+        Args:
+            output_path (str): Path to save csv file to
+        """
         print(self.driving_dataframe)
         logging.info("\n" + self.driving_dataframe.to_string(index=False))
         self.driving_dataframe.to_csv(output_path, mode='a', na_rep='0', index=False, header=not os.path.exists(output_path))
