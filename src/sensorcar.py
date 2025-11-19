@@ -4,7 +4,8 @@ import pandas as pd
 import numpy as np
 
 class SensorCar(SonicCar):
-    BACKGROUND_THRESHOLD = 0.9
+    BACKGROUND_THRESHOLD = 0.9  #percentage above a sensor value is considered as background (and not a line)
+    SUBINDEX_FACTOR = 1.2       #factor to be used while calculating the subindex to get a smooth transition between indexes
 
     PATTERN_DICT_5 = {"reverse_l": [[1,1,0,0,0]],
                     "45": [[1,0,0,0,0]],
@@ -54,6 +55,34 @@ class SensorCar(SonicCar):
             digital[min_index] = 1
         return digital
 
+    def calculate_steering_angle(self) -> int:
+        """Reads the value of the infrared and calcluates a smooth steering angle
+
+        Returns:
+            [int]: integer of the desired steering angle
+        """
+        percentages = np.array(self.__infrared.read_analog() / self._references)
+        index = percentages.argmin()    #get index of sensor with minimum value
+        sub_index = 0                   #offset to add or substract from index
+        if 0 < index < 4:               #only calculate sub-index, if none of the corner sensors is the index
+            if percentages[index-1] < percentages[index+1]:
+                sub_index = -(1-percentages[index-1])*self.SUBINDEX_FACTOR
+            elif percentages[index-1] > percentages[index+1]:
+                sub_index = (1-percentages[index+1])*self.SUBINDEX_FACTOR
+
+        analog_index = sub_index+index
+        steering_angle = int((analog_index/4)*90 + 45)
+
+        #make sure, we don't exeed the boundaries of 45° min, 135° max
+        if steering_angle < 45:
+            steering_angle = 45
+        elif steering_angle > 135:
+            steering_angle = 135
+        
+        print(index, sub_index+index, steering_angle, percentages)
+
+        return steering_angle
+
     def collect_data(self) ->None:
         """Write collected data to DataFrame for postprocessing
         """
@@ -61,7 +90,7 @@ class SensorCar(SonicCar):
         date_time_string = date_time.strftime("%Y-%d-%m %H:%M:%S")
         print()
         print(f"{date_time_string}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {self.distance}")
-        self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction, self.distance, self.read_digital()]
+        self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction, self.distance, self.calculate_steering_angle()]
 
     def drive_mode_5(self, pattern_dict:dict = PATTERN_DICT_5) ->None:
         """
@@ -82,15 +111,21 @@ class SensorCar(SonicCar):
                         else:
                             cnt_background += 1
                 elif meas in pattern_dict["reverse_l"]:
+                        self.drive(45,30)
+                        time.sleep(1)
                         self.drive(135,-30)
+                        time.sleep(1)
                         cnt_background = 0
                 elif meas in pattern_dict["reverse_r"]:
+                        self.drive(135,30)
+                        time.sleep(1)
                         self.drive(45,-30)
+                        time.sleep(1)
                         cnt_background = 0
                 else:
                     for key in pattern_dict:
                         if meas in pattern_dict[key]:
-                            angle = int(key)
+                            angle = self.calculate_steering_angle()
                             self.drive(angle,30)
                             cnt_background = 0
                             break
