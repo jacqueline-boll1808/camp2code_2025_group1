@@ -65,20 +65,66 @@ class SensorCar(SonicCar):
         self.__infrared = Infrared()
         self._references = np.array(references)
 
-    def cali_references(self) -> None:
-        """
-        Recording the reference for infrared sensors
-        """
-        input('Place on background:')
-        background = self.__infrared.get_average(100)
-        print('measured background:', background)
-        input('Place on line:')
-        # line = self.__infrared.get_average(100)
-        # print('measured line:', line)
-        # print('calculated percentages on line:', np.array(line) / np.array(background))
-        self._references = np.array(background)
-        print('Reference:', self._references)
+        # ---- Neue Attribute für Kalibrierung ----
+        self._cali_in_progress = False
+        self._cali_step = 0
+        self._background_ref = None
+        self._line_ref = None
+
+    # def cali_references(self) -> None:
+    #     """
+    #     Recording the reference for infrared sensors
+    #     """
+    #     input('Place on background:')
+    #     background = self.__infrared.get_average(100)
+    #     print('measured background:', background)
+    #     input('Place on line:')
+    #     # line = self.__infrared.get_average(100)
+    #     # print('measured line:', line)
+    #     # print('calculated percentages on line:', np.array(line) / np.array(background))
+    #     self._references = np.array(background)
+    #     print('Reference:', self._references)
     
+
+    def cali_references(self, mode_after=None):
+        """
+        Kalibrierung der IR-Sensoren über Dash-Bestätigungsbutton.
+        Jeder Aufruf entspricht einem Klick auf 'Bestätigen'.
+        """
+        if not self._cali_in_progress:
+            # Kalibrierung starten
+            self._cali_in_progress = True
+            self._cali_step = 0
+            return "Auto auf Boden stellen und 'Bestätigen' klicken."
+
+        if self._cali_step == 0:
+            # Boden messen
+            self._background_ref = self.__infrared.get_average(100)
+            self._cali_step = 1
+            return f"Boden gemessen: {self._background_ref}. Auto auf Linie stellen und 'Bestätigen' klicken."
+
+        elif self._cali_step == 1:
+            # Linie messen (optional)
+            self._line_ref = self.__infrared.get_average(100)
+            # Referenzen setzen (hier nehmen wir nur Boden)
+            self._references = np.array(self._background_ref)
+            self._cali_in_progress = False
+            self._cali_step = 0
+
+            msg = "Kalibrierung abgeschlossen."
+            if mode_after:
+                # Direkt Mode starten
+                threading.Thread(target=self._run_mode_after_calibration, args=(mode_after,), daemon=True).start()
+                msg += f" Starte {mode_after}."
+            return msg
+
+
+    def _run_mode_after_calibration(self, mode):
+        if mode == 'mode5':
+            self.drive_mode_5(turn=False)
+        elif mode == 'mode6':
+            self.drive_mode_6()
+
     @property
     def references(self):
         return self._references.tolist()
@@ -149,61 +195,106 @@ class SensorCar(SonicCar):
         print(f"{date_time_string}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {self.distance}")
         self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction, self.distance, self.steering_angle]
 
-    def drive_mode_5(self, turn:bool = False) ->None:
-        """
-        Fahrmodus 5 - Linienfahrt:
-        Folgen einer Linie bis zum Ende, dann Stopp.
-        """
+    # def drive_mode_5(self, turn:bool = False) ->None:
+    #     """
+    #     Fahrmodus 5 - Linienfahrt:
+    #     Folgen einer Linie bis zum Ende, dann Stopp.
+    #     """
+    #     print("-> drive_mode_5() called")
+    #     print(f"turn={turn}")
+    #     self.stop_requested = False
+    #     cnt_background = 0
+    #     if self.has_default_references():
+    #             self.cali_references()
+    #             #calibrated_references = self.references
+    #     try:
+    #         while not self.should_stop():
+    #             angle = self.calculate_steering_angle()
+
+    #             if angle == -1:
+    #                     if cnt_background == 5:
+    #                         self.stop(True)
+    #                         break
+    #                     else:
+    #                         cnt_background += 1
+    #             elif angle < 46 and turn == True:
+    #                     #do a 3-point left turn
+    #                     self.drive(90,30)
+    #                     time.sleep(0.7)
+
+    #                     self.drive(45,30)
+    #                     time.sleep(0.7)
+
+    #                     self.drive(135,-30)
+    #                     time.sleep(1.5)
+                        
+    #                     self.stop(True)
+    #                     cnt_background = 0
+    #             elif angle > 134 and turn == True:
+    #                     #do a 3-point right turn
+    #                     self.drive(90,30)
+    #                     time.sleep(0.7)
+
+    #                     self.drive(135,30)
+    #                     time.sleep(0.7)
+
+    #                     self.drive(45,-30)
+    #                     time.sleep(1.5)
+
+    #                     self.stop(True)
+    #                     cnt_background = 0
+    #             else:
+    #                 self.drive(angle,30)
+    #                 cnt_background = 0
+                              
+    #     except KeyboardInterrupt:
+    #         self.stop(True)
+
+    def drive_mode_5(self, turn: bool = False) -> None:
         print("-> drive_mode_5() called")
-        print(f"turn={turn}")
         self.stop_requested = False
         cnt_background = 0
+
         if self.has_default_references():
-                self.cali_references()
-                #calibrated_references = self.references
+            # Kalibrierung noch nicht durchgeführt → Abbruch und Dash-Button-Kalibrierung starten
+            print("Kalibrierung erforderlich! Bitte über Dash-Button durchführen.")
+            return
+
         try:
             while not self.should_stop():
                 angle = self.calculate_steering_angle()
-
                 if angle == -1:
-                        if cnt_background == 5:
-                            self.stop(True)
-                            break
-                        else:
-                            cnt_background += 1
-                elif angle < 46 and turn == True:
-                        #do a 3-point left turn
-                        self.drive(90,30)
-                        time.sleep(0.7)
-
-                        self.drive(45,30)
-                        time.sleep(0.7)
-
-                        self.drive(135,-30)
-                        time.sleep(1.5)
-                        
+                    if cnt_background == 5:
                         self.stop(True)
-                        cnt_background = 0
-                elif angle > 134 and turn == True:
-                        #do a 3-point right turn
-                        self.drive(90,30)
-                        time.sleep(0.7)
-
-                        self.drive(135,30)
-                        time.sleep(0.7)
-
-                        self.drive(45,-30)
-                        time.sleep(1.5)
-
-                        self.stop(True)
-                        cnt_background = 0
+                        break
+                    else:
+                        cnt_background += 1
+                elif angle < 46 and turn:
+                    # 3-Punkt Links
+                    self.drive(90,30)
+                    time.sleep(0.7)
+                    self.drive(45,30)
+                    time.sleep(0.7)
+                    self.drive(135,-30)
+                    time.sleep(1.5)
+                    self.stop(True)
+                    cnt_background = 0
+                elif angle > 134 and turn:
+                    # 3-Punkt Rechts
+                    self.drive(90,30)
+                    time.sleep(0.7)
+                    self.drive(135,30)
+                    time.sleep(0.7)
+                    self.drive(45,-30)
+                    time.sleep(1.5)
+                    self.stop(True)
+                    cnt_background = 0
                 else:
                     self.drive(angle,30)
                     cnt_background = 0
-                              
+
         except KeyboardInterrupt:
             self.stop(True)
-
 
     def drive_mode_6(self) -> None:
         """
