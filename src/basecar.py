@@ -41,7 +41,8 @@ class BaseCar():
     MIN_SPEED = -100
 
     def __init__(self, turning_offset:int = 0, forward_A:int = 0, forward_B:int = 0, steering_angle:int = 90, speed: int = 0) -> None:
-        """Constructs attributes for BaseCar
+        """
+        Constructs attributes for BaseCar
 
         Args:
             turning_offset (int, optional): Turning offset as angle for steering angle. Defaults to 0.
@@ -55,14 +56,15 @@ class BaseCar():
         self.steering_angle = steering_angle
         self.__angles_dict = self.__front_wheels.get_angles()
         self.__speed = speed
-        self.driving_dataframe = pd.DataFrame(columns=["timestamp","speed","steering_angle","direction","distance"])
+        self.driving_dataframe = pd.DataFrame(columns=["timestamp","speed","steering_angle","direction"])
         self.stop_requested = False
         #self.__ultrasonic = None  # wird in SonicCar gesetzt
 
     # Getter steering_angle
     @property
     def steering_angle(self) -> int:
-        """returns current steering angle of front wheels
+        """
+        returns current steering angle of front wheels
  
         Returns:
             int: current steering angle of car, values between [45, 135]
@@ -72,8 +74,10 @@ class BaseCar():
     # Setter steering_angle
     @steering_angle.setter
     def steering_angle(self, angle: int) -> None:
-        """min 45° / max 135° angle is set in basisklassen.py
-           if angle exceeds boundaries, steering angle is set to min/max value
+        """
+        min 45° / max 135° angle is set in basisklassen.py
+        if angle exceeds boundaries, steering angle is set to min/max value
+
         Args:
             angle (int): steering_angle for turning
         """
@@ -83,7 +87,8 @@ class BaseCar():
     # Getter speed
     @property
     def speed(self) -> int:
-        """returns current speed
+        """
+        returns current speed
 
         Returns:
             int: current speed of backwheels, values between [-100,100]
@@ -93,7 +98,8 @@ class BaseCar():
     # Setter speed
     @speed.setter
     def speed(self, speed:int) -> None:
-        """Sets speed for backwheels
+        """
+        Sets speed for backwheels
 
         Args:
             speed (int): new speed value for backwheels
@@ -115,7 +121,8 @@ class BaseCar():
 
     @property
     def direction(self) -> int:
-        """Returns direction of Backwheels. 1 is forward, -1 is backward, 0 is stop
+        """
+        Returns direction of Backwheels. 1 is forward, -1 is backward, 0 is stop
 
         Returns:
             int: turning direction of backwheels
@@ -126,7 +133,8 @@ class BaseCar():
 
     @property
     def angles_dict(self) -> dict:
-        """Returns dictionary of angles for left, right and straight driving. 
+        """
+        Returns dictionary of angles for left, right and straight driving. 
 
         Returns:
             dict: dictionary with keys 'left', 'right' and 'straight' for steering angles
@@ -134,7 +142,8 @@ class BaseCar():
         return self.__angles_dict
 
     def drive(self, angle: int = None, speed: int = None) -> None:
-        """Method to set steering angle and/or speed of car
+        """
+        Method to set steering angle and/or speed of car
 
         Args:
             angle (int, optional): steering angle to be set. Values between [45, 135]. Defaults to None.
@@ -147,7 +156,8 @@ class BaseCar():
         self.collect_data()
         
     def should_stop(self) ->bool:
-        """Returns attribute stop_requested
+        """
+        Returns attribute stop_requested
 
         Returns:
             bool: stop_requested 
@@ -155,7 +165,8 @@ class BaseCar():
         return self.stop_requested
 
     def safe_sleep(self, duration: int) -> None:
-        """Sets sleep timer for duration while checking for stop requests
+        """
+        Sets sleep timer for duration while checking for stop requests
 
         Args:
             duration (int): sleep duration 
@@ -166,7 +177,8 @@ class BaseCar():
             time.sleep(0.05)
     
     def stop(self, end: bool) -> None:
-        """Sets backwheel speed to 0 and steering angle to 90, sets stop_requested to end
+        """
+        Sets backwheel speed to 0 and steering angle to 90, sets stop_requested to end
 
         Args:
             end (bool): True if is end stop, False if it is short stop
@@ -182,7 +194,8 @@ class BaseCar():
         self.collect_data()
     
     def collect_data(self) -> None:
-        """Logging of driving data to driving_dataframe
+        """
+        Logging of driving data to driving_dataframe
         """
         date_time = datetime.now()
         date_time_string = date_time.strftime("%Y-%d-%m %H:%M:%S")
@@ -264,7 +277,8 @@ class BaseCar():
 
 
     def export_log(self, output_path: str) -> None:
-        """Writes driving_dataframe to log file and csv file for postprocessing. 
+        """
+        Writes driving_dataframe to log file and csv file for postprocessing. 
 
         Args:
             output_path (str): Path to save csv file to

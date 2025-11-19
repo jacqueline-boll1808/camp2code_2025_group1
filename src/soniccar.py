@@ -44,7 +44,8 @@ class SonicCar(BaseCar):
     SENSOR_SLEEP = 0.06
 
     def __init__(self, turning_offset:int = 0, forward_A:int = 0, forward_B:int = 0, steering_angle:int = 90, speed: int = 0) -> None:
-        """Constructs attributes for SonicCar. Uses __init__() of BaseCar.
+        """
+        Constructs attributes for SonicCar. Uses __init__() of BaseCar.
 
         Args:
             turning_offset (int, optional): Turning offset as angle for steering angle. Defaults to 0.
@@ -59,12 +60,13 @@ class SonicCar(BaseCar):
 
     @property
     def distance(self) -> int:
-        """Returns distance measured by ultrasonic sensors in cm
-            Error types:
-            -1: Low signal and timeout reached
-            -2: High signal and timeout reached
-            -3: Negative distance
-            -4: Error in time measurement
+        """
+        Returns distance measured by ultrasonic sensors in cm
+        Error types:
+        -1: Low signal and timeout reached
+        -2: High signal and timeout reached
+        -3: Negative distance
+        -4: Error in time measurement
 
         Returns:
             int: distance measured by ultrasonic sensors in cm
@@ -74,7 +76,8 @@ class SonicCar(BaseCar):
         return self.__distance
     
     def collect_data(self) -> None:
-        """Writes driving data to driving_dataframe
+        """
+        Writes driving data to driving_dataframe
         """
         date_time = datetime.now()
         date_time_string = date_time.strftime("%Y-%d-%m %H:%M:%S")
@@ -85,8 +88,8 @@ class SonicCar(BaseCar):
 
     def drive_mode_3(self, min_distance, angle:int=90, speed:int=30, stop = True) -> None:
         """
-         Fahrmodus 3 - Vorwärtsfahrt bis Hindernis:
-         Fahren bis ein Hindernis im Weg ist und dann stoppen.
+        Fahrmodus 3 - Vorwärtsfahrt bis Hindernis:
+        Fahren bis ein Hindernis im Weg ist und dann stoppen.
         """
 
         self.stop_requested = False
