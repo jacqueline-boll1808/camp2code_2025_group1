@@ -45,11 +45,11 @@ class SensorCar(SonicCar):
             angles_dict (dict): Get dictionary with angles for driving left, right and straight
             distance (int): Get distance measured by ultrasonic sensors in cm
     """
-    BACKGROUND_THRESHOLD = 0.9  #percentage above a sensor value is considered as background (and not a line)
+    #BACKGROUND_THRESHOLD = 0.9  #percentage above a sensor value is considered as background (and not a line)
     SUBINDEX_FACTOR = 1.2       #factor to be used while calculating the subindex to get a smooth transition between indexes
-    STEERING_MULTIPLIER = 1.3      #steering angle (realtive to straigt ride) will be powered by this number
+    #STEERING_MULTIPLIER = 1.3      #steering angle (realtive to straigt ride) will be powered by this number
 
-    def __init__(self, turning_offset:int = 0, forward_A:int = 0, forward_B:int = 0, steering_angle:int = 90, speed: int = 0, references: list = [300, 300, 300, 300, 300]) -> None:
+    def __init__(self, turning_offset:int = 0, forward_A:int = 0, forward_B:int = 0, steering_angle:int = 90, speed: int = 0, references: list = [300, 300, 300, 300, 300], background_threshold: float = 0.9, steering_multiplier:float = 1.3) -> None:
         """
         Constructs attributes for SensorCar. Uses __init__() of SonicCar.
 
@@ -64,6 +64,8 @@ class SensorCar(SonicCar):
         self.driving_dataframe = pd.DataFrame(columns=["timestamp", "speed", "steering_angle", "direction", "distance", "references"])
         self.__infrared = Infrared()
         self._references = np.array(references)
+        self.__background_threshold = background_threshold
+        self.__steering_multiplier = steering_multiplier
 
     def cali_references(self) -> None:
         """
@@ -123,7 +125,7 @@ class SensorCar(SonicCar):
         analog_index = sub_index+index
 
         steering_angle_tmp = (analog_index/4)*90 - 45       #angles between 0° - 90° possible; substract -45 to get angles between -45° and +45°
-        steering_angle_multiplied = steering_angle_tmp*self.STEERING_MULTIPLIER + 90 #multiplied by STEERING_MULTIPLIER, added 90° as this is a stright ride
+        steering_angle_multiplied = steering_angle_tmp*self.__steering_multiplier + 90 #multiplied by STEERING_MULTIPLIER, added 90° as this is a stright ride
         steering_angle = round(steering_angle_multiplied)
 
         #make sure, we don't exeed the boundaries of 45° min, 135° max
@@ -135,7 +137,7 @@ class SensorCar(SonicCar):
         
         # print(index, sub_index+index, steering_angle, percentages)
 
-        if percentages[index] > self.BACKGROUND_THRESHOLD:
+        if percentages[index] > self.__background_threshold:
             steering_angle = -1
 
         return steering_angle
