@@ -71,6 +71,20 @@ class SensorCar(SonicCar):
         self._background_ref = None
         self._line_ref = None
     
+    def cali_references(self) -> None:
+        """
+        Recording the reference for infrared sensors
+        """
+        input('Place on background:')
+        background = self.__infrared.get_average(100)
+        print('measured background:', background)
+        #input('Place on line:')
+        # line = self.__infrared.get_average(100)
+        # print('measured line:', line)
+        # print('calculated percentages on line:', np.array(line) / np.array(background))
+        self._references = np.array(background)
+        print('Reference:', self._references)
+    
 
     def _run_mode_after_calibration(self, mode):
         if mode == 'mode5':
