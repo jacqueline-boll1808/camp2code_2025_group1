@@ -9,22 +9,6 @@ class SensorCar(SonicCar):
     SUBINDEX_FACTOR = 1.2       #factor to be used while calculating the subindex to get a smooth transition between indexes
     STEERING_MULTIPLIER = 1.3      #steering angle (realtive to straigt ride) will be powered by this number
 
-    PATTERN_DICT_5 = {"turn_l": [[1,1,0,0,0]],
-                    "45": [[1,0,0,0,0]],
-                    "60": [[0,1,0,0,0]],
-                    "90": [[0,0,1,0,0]],
-                    "120": [[0,0,0,1,0]],
-                    "135": [[0,0,0,0,1]],
-                    "turn_r": [[0,0,0,1,1]],
-                    "stop": [[0,0,0,0,0]]}
-
-    PATTERN_DICT_6 = {"turn_l": [[1,0,0,0,0]],
-                    "45": [[0,1,0,0,0]],
-                    "90": [[0,0,1,0,0]],
-                    "135": [[0,0,0,1,0]],
-                    "turn_r": [[0,0,0,0,1]],
-                    "stop": [[0,0,0,0,0]]}
-
     def __init__(self, turning_offset:int = 0, forward_A:int = 0, forward_B:int = 0, steering_angle:int = 90, references: list = [300, 300, 300, 300, 300]) -> None:
         super().__init__(turning_offset, forward_A, forward_B, steering_angle)
         self.driving_dataframe = pd.DataFrame(columns=["timestamp", "speed", "steering_angle", "direction", "distance", "references"])
@@ -104,7 +88,7 @@ class SensorCar(SonicCar):
         print(f"{date_time_string}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {self.distance}")
         self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction, self.distance, self.steering_angle]
 
-    def drive_mode_5(self, pattern_dict:dict = PATTERN_DICT_5) ->None:
+    def drive_mode_5(self, turn:bool = False) ->None:
         """
         Fahrmodus 5 - Linienfahrt:
         Folgen einer Linie bis zum Ende, dann Stopp.
@@ -122,7 +106,7 @@ class SensorCar(SonicCar):
                             background = False
                         else:
                             cnt_background += 1
-                elif angle < 46:
+                elif angle < 46 and turn == True:
                         #do a 3-point left turn
                         self.drive(90,30)
                         time.sleep(0.7)
@@ -135,7 +119,7 @@ class SensorCar(SonicCar):
                         
                         self.stop(True)
                         cnt_background = 0
-                elif angle > 134:
+                elif angle > 134 and turn == True:
                         #do a 3-point right turn
                         self.drive(90,30)
                         time.sleep(0.7)
@@ -162,7 +146,7 @@ class SensorCar(SonicCar):
         Folgen einer Linie mit Kurvenradius kleiner dem maximalen Radius.
         """
         print("-> drive_mode_6() called")
-        self.drive_mode_5(self.PATTERN_DICT_6)
+        self.drive_mode_5(True)
 
     def drive_mode_7(self) -> None:
         """
