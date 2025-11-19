@@ -189,7 +189,7 @@ class SensorCar(SonicCar):
                     time.sleep(0.7)
                     self.drive(135,-30)
                     time.sleep(1.5)
-                    self.stop(True)
+                    self.stop(False)
                     cnt_background = 0
                 elif angle > 134 and turn:
                     # 3-Punkt Rechts
@@ -199,7 +199,7 @@ class SensorCar(SonicCar):
                     time.sleep(0.7)
                     self.drive(45,-30)
                     time.sleep(1.5)
-                    self.stop(True)
+                    self.stop(False)
                     cnt_background = 0
                 else:
                     self.drive(angle,30)
