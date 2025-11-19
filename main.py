@@ -83,7 +83,9 @@ def main():
             car.Fahrmodus5()
 
         elif choice.lower() == "x":
+            car = BaseCar()
             print("Programm beendet")
+            car.stop()
             break
 
         else:

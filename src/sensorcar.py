@@ -73,15 +73,29 @@ class SensorCar(BaseCar):
         self.drive(90, Fahrmd_5_speed)          # Geradeausfahrt mit Speed 30
         self.get_distance()                     # Ultraschallsensor-Abfrage
         self.get_line_data()                    # Infrarotsensor-Abfrage
-        if data[2] < data[0] and data[2] < data[1] and data[2] < data[3] and data[2] < data[4]:
-            self.drive(90, Fahrmd_5_speed)  
-        elif data[1] < data[0] and data[1] < data[2] and data[1] < data[3] and data[1] < data[4]:
-            self.drive(60, Fahrmd_5_speed)
-        elif data[0] < data[1] and data[0] < data[2] and data[0] < data[3] and data[0] < data[4]:
-            self.drive(45, Fahrmd_5_speed)
-        elif data[3] < data[0] and data[3] < data[1] and data[3] < data[2] and data[3] < data[4]:
-            self.drive(120, Fahrmd_5_speed)
-        elif data[4] < data[0] and data[4] < data[1] and data[4] < data[2] and data[4] < data[3]:
-            self.drive(135, Fahrmd_5_speed)
+        
+        while True:
+            data = self.get_line_data()
+            if data[2] < data[0] and data[2] < data[1] and data[2] < data[3] and data[2] < data[4]:
+                self.drive(90, Fahrmd_5_speed)
+                print(f"Neue Daten: {data}")
+                print(f"Korrekt. geradeaus")  
+            elif data[1] < data[0] and data[1] < data[2] and data[1] < data[3] and data[1] < data[4]:
+                self.drive(60, Fahrmd_5_speed)
+                print(f"Neue Daten: {data}")
+                print(f"Korrekt. leicht links")  
+            elif data[0] < data[1] and data[0] < data[2] and data[0] < data[3] and data[0] < data[4]:
+                self.drive(45, Fahrmd_5_speed)
+                print(f"Neue Daten: {data}")
+                print(f"Korrekt. stark links")  
+            elif data[3] < data[0] and data[3] < data[1] and data[3] < data[2] and data[3] < data[4]:
+                self.drive(120, Fahrmd_5_speed)
+                print(f"Neue Daten: {data}")
+                print(f"Korrekt. leicht rechts")  
+            elif data[4] < data[0] and data[4] < data[1] and data[4] < data[2] and data[4] < data[3]:
+                self.drive(135, Fahrmd_5_speed)
+                print(f"Neue Daten: {data}")
+                print(f"Korrekt. stark rechts")  
+       
         time.sleep(10)                           # kurze Fahrt
         self.stop()                              # Fahrzeug stoppen
