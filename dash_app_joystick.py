@@ -14,7 +14,7 @@ log = logging.getLogger('werkzeug')
 log.setLevel(logging.ERROR)
 
 # SonicCar-Instanz
-sonic_car = SonicCar()
+car = SonicCar()
 
 # Globale Variablen
 stop_event = threading.Event()
@@ -98,36 +98,36 @@ app.layout = html.Div([
 # def run_mode(mode):
 #     global mode_status_flag
 #     if mode == 'mode1':
-#         sonic_car.drive_mode_1()
+#         car.drive_mode_1()
 #     elif mode == 'mode2':
-#         sonic_car.drive_mode_2()
+#         car.drive_mode_2()
 #     elif mode == 'mode3':
-#         sonic_car.drive_mode_3(10)
+#         car.drive_mode_3(10)
 #     elif mode == 'mode4':
-#         sonic_car.drive_mode_4(10)
+#         car.drive_mode_4(10)
 #     elif mode == 'manuell':
-#         sonic_car.manuelles_fahren(90, 0)
+#         car.manuelles_fahren(90, 0)
     #mode_status_flag = 'finished'
 def run_mode(mode, distance):
     global mode_status_flag
     mode_status_flag = 'running'
     try:
         if mode == 'mode1':
-            sonic_car.drive_mode_1(stop_event)
+            car.drive_mode_1(stop_event)
         elif mode == 'mode2':
-            sonic_car.drive_mode_2(stop_event)
+            car.drive_mode_2(stop_event)
         elif mode == 'mode3':
-            sonic_car.drive_mode_3(stop_event, distance)
+            car.drive_mode_3(stop_event, distance)
         elif mode == 'mode4':
-            sonic_car.drive_mode_4(stop_event, distance)
+            car.drive_mode_4(stop_event, distance)
         elif mode == 'manuell':
             # Für manuelles Fahren ggf. andere Logik
-            sonic_car.manuelles_fahren()
+            car.manuelles_fahren()
     except Exception as e:
         print(f"Fehler in run_mode: {e}")
     finally:
         mode_status_flag = 'finished'
-        sonic_car.stop()
+        car.stop()
 
 
 # # @app.callback(Output('speed-gauge', 'value'), 
@@ -147,11 +147,11 @@ def update_output(angle, force):
     if angle is None or force is None:
         return "Warte auf Joystick-Daten..."
     try:
-        #sonic_car.fahrbereitschaft = True
-        #sonic_car.drive(max(180-angle, 135), force*50)
+        #car.fahrbereitschaft = True
+        #car.drive(max(180-angle, 135), force*50)
         gauge_value = int(force * 50)
-        #sonic_car.manuelles_fahren(int(max(min(180-angle, 135), 45)), gauge_value)
-        Thread(target=sonic_car.manuelles_fahren, args=(int(max(min(180-angle, 135), 45)),gauge_value,), daemon=True).start()
+        #car.manuelles_fahren(int(max(min(180-angle, 135), 45)), gauge_value)
+        Thread(target=car.manuelles_fahren, args=(int(max(min(180-angle, 135), 45)),gauge_value,), daemon=True).start()
         # Gauge-Wert berechnen (z. B. force * 100)
         
     except Exception as e:
@@ -177,14 +177,14 @@ def handle_buttons(start_clicks, stop_clicks, mode, distance):
     triggered_id = ctx.triggered[0]['prop_id'].split('.')[0]
 
     if triggered_id == 'stop_button':
-        #sonic_car.fahrbereitschaft = False
+        #car.fahrbereitschaft = False
         stop_event.set()
-        sonic_car.stop()
+        car.stop()
         mode_status_flag = 'stopped'
         return "Status: Gestoppt"
 
     if triggered_id == 'start_button' and mode:
-        #sonic_car.fahrbereitschaft = True
+        #car.fahrbereitschaft = True
         stop_event.clear()
         mode_status_flag = 'running'
         distance = int(distance) if distance else 10  # Fallback auf 10 cm
@@ -224,8 +224,8 @@ def update_graph(n):
     global x_data, y_data, y2_data
 
     try:
-        #latest = sonic_car.get_log()  # Direkt sonic_car.get_log()
-        latest = sonic_car.collect_data()
+        #latest = car.get_log()  # Direkt car.get_log()
+        latest = car.collect_data()
         print("DEBUG get_log():", latest)  # Debug-Ausgabe
         gauge_value = int(latest[1])
 
