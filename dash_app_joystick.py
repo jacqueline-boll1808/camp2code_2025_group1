@@ -1,4 +1,5 @@
 import dash
+import threading
 import dash_bootstrap_components as dbc
 from dash import Dash, dcc, html, Input, Output, State
 import plotly.graph_objs as go
@@ -16,6 +17,7 @@ log.setLevel(logging.ERROR)
 sonic_car = SonicCar()
 
 # Globale Variablen
+stop_event = threading.Event()
 mode_status_flag = 'idle'
 x_data = []
 y_data = []
@@ -79,19 +81,40 @@ app.layout = html.Div([
 ])
 
 # Fahrmodus ausführen
+# def run_mode(mode):
+#     global mode_status_flag
+#     if mode == 'mode1':
+#         sonic_car.drive_mode_1()
+#     elif mode == 'mode2':
+#         sonic_car.drive_mode_2()
+#     elif mode == 'mode3':
+#         sonic_car.drive_mode_3(10)
+#     elif mode == 'mode4':
+#         sonic_car.drive_mode_4(10)
+#     elif mode == 'manuell':
+#         sonic_car.manuelles_fahren(90, 0)
+    #mode_status_flag = 'finished'
 def run_mode(mode):
     global mode_status_flag
-    if mode == 'mode1':
-        sonic_car.drive_mode_1()
-    elif mode == 'mode2':
-        sonic_car.drive_mode_2()
-    elif mode == 'mode3':
-        sonic_car.drive_mode_3(10)
-    elif mode == 'mode4':
-        sonic_car.drive_mode_4(10)
-    elif mode == 'manuell':
-        sonic_car.manuelles_fahren(90, 0)
-    #mode_status_flag = 'finished'
+    mode_status_flag = 'running'
+    try:
+        if mode == 'mode1':
+            sonic_car.drive_mode_1(stop_event)
+        elif mode == 'mode2':
+            sonic_car.drive_mode_2(stop_event)
+        elif mode == 'mode3':
+            sonic_car.drive_mode_3(stop_event, 10)
+        elif mode == 'mode4':
+            sonic_car.drive_mode_4(stop_event, 10)
+        elif mode == 'manuell':
+            # Für manuelles Fahren ggf. andere Logik
+            sonic_car.manuelles_fahren()
+    except Exception as e:
+        print(f"Fehler in run_mode: {e}")
+    finally:
+        mode_status_flag = 'finished'
+        sonic_car.stop()
+
 
 # # @app.callback(Output('speed-gauge', 'value'), 
 # #               Input('interval-component', 'n_intervals'))
@@ -139,13 +162,15 @@ def handle_buttons(start_clicks, stop_clicks, mode):
     triggered_id = ctx.triggered[0]['prop_id'].split('.')[0]
 
     if triggered_id == 'stop_button':
-        sonic_car.fahrbereitschaft = False
+        #sonic_car.fahrbereitschaft = False
+        stop_event.set()
         sonic_car.stop()
         mode_status_flag = 'stopped'
         return "Status: Gestoppt"
 
     if triggered_id == 'start_button' and mode:
-        sonic_car.fahrbereitschaft = True
+        #sonic_car.fahrbereitschaft = True
+        stop_event.clear()  # Stop-Signal zurücksetze
         mode_status_flag = 'running'
         Thread(target=run_mode, args=(mode,), daemon=True).start()
         return f"Status: Fährt ({mode})"
@@ -186,7 +211,6 @@ def update_graph(n):
         latest = sonic_car.collect_data()
         print("DEBUG get_log():", latest)  # Debug-Ausgabe
         gauge_value = int(latest[1])
-
 
         x_data.append(latest[0])
         y_data.append(latest[1])

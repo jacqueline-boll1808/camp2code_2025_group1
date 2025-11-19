@@ -124,61 +124,123 @@ class BaseCar():
     def manuelles_fahren(self, steering_sp, speed_sp) -> None:
         self.drive(steering_sp, speed_sp)
 
-    def drive_mode_1(self) -> None:
-        """
-        Fahrmodus 1 - Vorwärts und Rückwärts:
-        Das Auto fährt mit langsamer Geschwindigkeit etwa 3 Sekunden geradeaus, stoppt für etwa 1 Sekunde und fährt dann etwa 3 Sekunden rückwärts.
-        ACHTUNG! Das Auto wird ein Stück fahren!
-        """
-        try:
-            print("-> drive_mode_1() called")
+    # def drive_mode_1(self) -> None:
+    #     """
+    #     Fahrmodus 1 - Vorwärts und Rückwärts:
+    #     Das Auto fährt mit langsamer Geschwindigkeit etwa 3 Sekunden geradeaus, stoppt für etwa 1 Sekunde und fährt dann etwa 3 Sekunden rückwärts.
+    #     ACHTUNG! Das Auto wird ein Stück fahren!
+    #     """
+    #     try:
+    #         print("-> drive_mode_1() called")
 
+    #         self.drive(self.angles_dict["straight"], 30)
+    #         time.sleep(3)
+    #         self.stop()
+    #         time.sleep(1)
+    #         self.drive(self.angles_dict["straight"], -30)
+    #         time.sleep(3)
+    #         self.stop()
+    #     except KeyboardInterrupt:
+    #         self.stop()
+    def drive_mode_1(self, stop_event=None):
+        # Vorwärts für 3 Sekunden
+        start_time = time.time()
+        while time.time() - start_time < 3:
+            if stop_event and stop_event.is_set():
+                self.stop()
+                return
             self.drive(self.angles_dict["straight"], 30)
-            time.sleep(3)
-            self.stop()
-            time.sleep(1)
-            self.drive(self.angles_dict["straight"], -30)
-            time.sleep(3)
-            self.stop()
-        except KeyboardInterrupt:
-            self.stop()
-    def drive_mode_2(self) -> None:
+            #time.sleep(0.1)
+
+        # Stop für 1 Sekunde
+        self.stop()
+        time.sleep(1)
+
+        # Rückwärts für 3 Sekunden
+        start_time = time.time()
+        while time.time() - start_time < 3:
+            if stop_event and stop_event.is_set():
+                self.stop()
+                return
+            self.drive(self.angles_dict["straight"], -20)
+            #time.sleep(0.1)
+
+        self.stop()
+
+    def drive_mode_2(self, stop_event=None) -> None:
         """
         Fahrmodus 2 - Kreisfahrt mit maximalem Lenkwinkel:
-        Das Auto fährt 1 Sekunde geradeaus, dann für 8 Sekunden mit maximalen Lenkwinkel im Uhrzeigersinn und stoppt. 
-        Dann soll das Auto diesen Fahrplan in umgekehrter Weise abfahren und an den Ausgangspunkt zurückkehren. 
-        Die Vorgehensweise soll für eine Fahrt im entgegengesetzten Uhrzeigersinn wiederholt werden.
         """
         try:
             print("-> drive_mode_2() called")
 
-            self.drive(self.angles_dict["straight"], 30)
-            time.sleep(1)
-            self.drive(self.angles_dict["right"], 30)
-            time.sleep(8)
+            # Hilfsfunktion für sicheres Fahren mit Stop-Check
+            def safe_drive(angle, speed, duration):
+                self.drive(angle, speed)
+                for _ in range(int(duration * 10)):  # 10 Checks pro Sekunde
+                    if stop_event.is_set():
+                        self.stop()
+                        return False
+                    time.sleep(0.1)
+                return True
+
+            # Sequenz: Uhrzeigersinn
+            if not safe_drive(self.angles_dict["straight"], 30, 1): return
+            if not safe_drive(self.angles_dict["right"], 30, 8): return
             self.stop()
-            time.sleep(1)
-            self.drive(self.angles_dict["right"], -30)
-            time.sleep(8)
-            self.drive(self.angles_dict["straight"], -30)
-            time.sleep(1)
+            if not safe_drive(self.angles_dict["right"], -30, 8): return
+            if not safe_drive(self.angles_dict["straight"], -30, 1): return
             self.stop()
 
-            time.sleep(1)
+            # Sequenz: Gegenuhrzeigersinn
+            if not safe_drive(self.angles_dict["straight"], 30, 1): return
+            if not safe_drive(self.angles_dict["left"], 30, 8): return
+            self.stop()
+            if not safe_drive(self.angles_dict["left"], -30, 8): return
+            if not safe_drive(self.angles_dict["straight"], -30, 1): return
+            self.stop()
 
-            self.drive(self.angles_dict["straight"], 30)
-            time.sleep(1)
-            self.drive(self.angles_dict["left"], 30)
-            time.sleep(8)
+        except Exception as e:
+            print(f"Fehler in drive_mode_2: {e}")
             self.stop()
-            time.sleep(1)
-            self.drive(self.angles_dict["left"], -30)
-            time.sleep(8)
-            self.drive(self.angles_dict["straight"], -30)
-            time.sleep(1)
-            self.stop()
-        except KeyboardInterrupt:
-            self.stop()
+
+    # def drive_mode_2(self, stop_event=None) -> None:
+    #     """
+    #     Fahrmodus 2 - Kreisfahrt mit maximalem Lenkwinkel:
+    #     Das Auto fährt 1 Sekunde geradeaus, dann für 8 Sekunden mit maximalen Lenkwinkel im Uhrzeigersinn und stoppt. 
+    #     Dann soll das Auto diesen Fahrplan in umgekehrter Weise abfahren und an den Ausgangspunkt zurückkehren. 
+    #     Die Vorgehensweise soll für eine Fahrt im entgegengesetzten Uhrzeigersinn wiederholt werden.
+    #     """
+    #     try:
+    #         print("-> drive_mode_2() called")
+    #         while not stop_event.is_set():
+    #             self.drive(self.angles_dict["straight"], 30)
+    #             time.sleep(1)
+    #             self.drive(self.angles_dict["right"], 30)
+    #             time.sleep(8)
+    #             self.stop()
+    #             time.sleep(1)
+    #             self.drive(self.angles_dict["right"], -30)
+    #             time.sleep(8)
+    #             self.drive(self.angles_dict["straight"], -30)
+    #             time.sleep(1)
+    #             self.stop()
+
+    #             time.sleep(1)
+
+    #             self.drive(self.angles_dict["straight"], 30)
+    #             time.sleep(1)
+    #             self.drive(self.angles_dict["left"], 30)
+    #             time.sleep(8)
+    #             self.stop()
+    #             time.sleep(1)
+    #             self.drive(self.angles_dict["left"], -30)
+    #             time.sleep(8)
+    #             self.drive(self.angles_dict["straight"], -30)
+    #             time.sleep(1)
+    #             self.stop()
+    #     except KeyboardInterrupt:
+    #         self.stop()
 
     def export_log(self, output_path):
         print(self.driving_dataframe)
