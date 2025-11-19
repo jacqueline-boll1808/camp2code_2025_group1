@@ -42,6 +42,7 @@ def main():
         print("4: Fahrmodus 4 starten", "Erkundungstour")
         print("5: Fahrmodus 5 starten", "Linienverfolgung bis STOP")
         print("6: Fahrmodus 6 starten", "erweiterte Linieverfolgung")
+        print("7: Fahrmodus 7 starten", "erweiterte Linieverfolgung mit Hindernisserkennung")
         print("x: Beenden")
 
         choice = input("Bitte wählen:")
@@ -87,6 +88,11 @@ def main():
             car = SensorCar()
             print("Starte Fahrmodus 6")
             car.Fahrmodus6()
+
+        elif choice == "7":
+            car = SensorCar()
+            print("Starte Fahrmodus 7")
+            car.Fahrmodus7()
 
         elif choice.lower() == "x":
             car = BaseCar()

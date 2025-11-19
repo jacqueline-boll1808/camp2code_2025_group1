@@ -12,7 +12,7 @@ Fahrmodi:
 import time
 from src.basecar import BaseCar
 from src.helpers.basisklassen import Ultrasonic, Infrared
-
+from src.soniccar import SonicCar
 
 class SensorCar(BaseCar):
     """
@@ -128,7 +128,7 @@ class SensorCar(BaseCar):
 
             Fahrmd_5_speed = self.config.get("line_follow_speed", 30)
             stop_threshold = self.config.get("line_follow_stop_threshold", 70)
-        
+            
           
 
             # Stop-Bedingung: alle Sensoren sehen nur Boden (hohe Werte)
@@ -137,8 +137,8 @@ class SensorCar(BaseCar):
                 print("Linie zu Ende -> Stop")
                 self.stop()
                 self.drive(backward_angle, -30)
-                time.sleep(2)
-                self.drive(90, 30)
+                time.sleep(1)
+                self.drive(reminder_angle, 30)
 
 
 
@@ -157,3 +157,58 @@ class SensorCar(BaseCar):
 
         print("Fahrmodus 6 beendet")
         self.logger.save_csv("fahrten.csv")
+
+
+
+    def Fahrmodus7(self):
+
+        steering_map = {
+            0: (45, "stark links"),
+            1: (70, "leicht links"),
+            2: (90, "geradeaus"),
+            3: (110, "leicht rechts"),
+            4: (135, "stark rechts"),
+        }
+
+        while True:
+            data = self.get_line_data()
+            print(f"Neue Daten: {data}")
+
+
+            Fahrmd_5_speed = self.config.get("line_follow_speed", 30)
+            stop_threshold = self.config.get("line_follow_stop_threshold", 70)
+            dist = self.get_distance()
+            
+            if dist > 0 and dist < 20:
+                print("Hindernis erkannt, Fahrzeug wird gestoppt.")
+                self.stop()
+                break
+            time.sleep(0.1)
+          
+
+            # Stop-Bedingung: alle Sensoren sehen nur Boden (hohe Werte)
+            # Hier Beispiel: wenn alle Werte > stop_threshold -> Linie zu Ende
+            if all(v > stop_threshold for v in data):
+                print("Linie zu Ende -> Stop")
+                self.stop()
+                self.drive(backward_angle, -30)
+                time.sleep(1)
+                self.drive(reminder_angle, 30)
+
+
+
+            # Kleinster Wert bestimmt die Richtung
+            min_index = data.index(min(data))
+            angle, text = steering_map[min_index]
+            reminder_angle = angle 
+            self.drive(angle, Fahrmd_5_speed)
+            print(f"Korrektur: {text}")
+            time.sleep(0.1)
+
+            if reminder_angle == 45:
+                backward_angle = 135
+            elif reminder_angle == 135:
+                backward_angle = 45
+
+        print("Fahrmodus 7 beendet")
+        self.logger.save_csv("fahrten.csv")  
