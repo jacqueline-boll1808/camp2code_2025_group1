@@ -5,6 +5,7 @@ from datetime import datetime
 import pandas as pd
 from src.basecar import BaseCar
 from helpers.basisklassen import Ultrasonic
+stop3 = False
 
 class SonicCar(BaseCar):
     SENSOR_SLEEP = 0.06
@@ -33,7 +34,7 @@ class SonicCar(BaseCar):
          Fahrmodus 3 - Vorwärtsfahrt bis Hindernis:
          Fahren bis ein Hindernis im Weg ist und dann stoppen.
         """
-
+        Stop3 = False
         self.stop_requested = False
         if min_distance == None:
             min_distance=20
@@ -51,7 +52,10 @@ class SonicCar(BaseCar):
                     sys.stdout.flush()
                     seperator_needed = True
                     self.drive(angle,speed)
-                    if self.should_stop(): break
+                    if self.should_stop(): 
+                        Stop3 = True
+                        stop = True
+                        break
                     self.drive(angle, speed) 
                 elif d <0:
                     # distance < 0 could mean an error or distance is to long to measure
@@ -61,10 +65,16 @@ class SonicCar(BaseCar):
                     sys.stdout.write("-")
                     sys.stdout.flush()
                     seperator_needed = False
-                    if self.should_stop(): break
+                    if self.should_stop(): 
+                        Stop3 = True
+                        stop = True
+                        break
                     #self.drive(angle, speed) 
                 else:
-                    if self.should_stop(): break
+                    if self.should_stop(): 
+                        stop3 = True
+                        stop = True
+                        break
                     print()
                     print(f"*** STOP *** Abstand: {d}cm *** STOP ***")
                     print()
@@ -72,6 +82,7 @@ class SonicCar(BaseCar):
                 time.sleep(0.05)
             self.stop(stop)
         except KeyboardInterrupt:
+            stop3 = True
             self.stop(True)
 
 
@@ -85,12 +96,13 @@ class SonicCar(BaseCar):
         fahren. Als Ergebnis soll das Auto den hindernsfreien Raum “erkunden”.
         """
         
+        stop3 = False
         self.stop_requested = False
         angels_dict = super().angles_dict
 
         print("-> drive_mode_4() called")
 
-        while not self.should_stop():
+        while not self.should_stop() and not stop3:
             angle_rand = random.randint(angels_dict["left"], angels_dict["right"])
             spd_rand = random.randint(10, 100)
             self.drive_mode_3(min_distance, angle_rand, spd_rand, stop=False)
