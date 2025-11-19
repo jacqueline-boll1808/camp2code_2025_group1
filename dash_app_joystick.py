@@ -54,14 +54,28 @@ app.layout = html.Div([
         ], width=6)
     ], style={'margin-bottom': '20px'}),
 
-    # Dropdown für Mode
+    # Dropdown + Distance Input nebeneinander
     dbc.Row([
-        dcc.Dropdown(
-            id='mode',
-            options=[{'label': m, 'value': m} for m in ['mode1', 'mode2', 'mode3', 'mode4', 'manuell']],
-            placeholder='Mode auswählen'
-        )
-    ], style={'margin-bottom': '20px'}),
+        dbc.Col([
+            dcc.Dropdown(
+                id='mode',
+                options=[{'label': m, 'value': m} for m in ['mode1', 'mode2', 'mode3', 'mode4', 'manuell']],
+                placeholder='Mode auswählen'
+            )
+        ], width=6),
+
+        dbc.Col([
+            dcc.Input(
+                id='distance_input',
+                type='number',
+                placeholder='Distanz (cm)',
+                min=1,
+                step=1,
+                style={'width': '100%'}
+            )
+        ], width=6)
+    ]),
+
 
     # Buttons
     dbc.Row([
@@ -94,7 +108,7 @@ app.layout = html.Div([
 #     elif mode == 'manuell':
 #         sonic_car.manuelles_fahren(90, 0)
     #mode_status_flag = 'finished'
-def run_mode(mode):
+def run_mode(mode, distance):
     global mode_status_flag
     mode_status_flag = 'running'
     try:
@@ -103,9 +117,9 @@ def run_mode(mode):
         elif mode == 'mode2':
             sonic_car.drive_mode_2(stop_event)
         elif mode == 'mode3':
-            sonic_car.drive_mode_3(stop_event, 10)
+            sonic_car.drive_mode_3(stop_event, distance)
         elif mode == 'mode4':
-            sonic_car.drive_mode_4(stop_event, 10)
+            sonic_car.drive_mode_4(stop_event, distance)
         elif mode == 'manuell':
             # Für manuelles Fahren ggf. andere Logik
             sonic_car.manuelles_fahren()
@@ -151,9 +165,10 @@ def update_output(angle, force):
     Input('start_button', 'n_clicks'),
     Input('stop_button', 'n_clicks'),
     State('mode', 'value'),
+    State('distance_input', 'value'),
     prevent_initial_call=True
 )
-def handle_buttons(start_clicks, stop_clicks, mode):
+def handle_buttons(start_clicks, stop_clicks, mode, distance):
     global mode_status_flag
     ctx = dash.callback_context
     if not ctx.triggered:
@@ -170,10 +185,12 @@ def handle_buttons(start_clicks, stop_clicks, mode):
 
     if triggered_id == 'start_button' and mode:
         #sonic_car.fahrbereitschaft = True
-        stop_event.clear()  # Stop-Signal zurücksetze
+        stop_event.clear()
         mode_status_flag = 'running'
-        Thread(target=run_mode, args=(mode,), daemon=True).start()
-        return f"Status: Fährt ({mode})"
+        distance = int(distance) if distance else 10  # Fallback auf 10 cm
+        Thread(target=run_mode, args=(mode, distance), daemon=True).start()
+        return f"Status: Fährt ({mode}) für {distance} m"
+
 
     return "Bitte Mode auswählen!"
 
