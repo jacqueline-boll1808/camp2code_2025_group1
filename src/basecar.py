@@ -120,6 +120,9 @@ class BaseCar():
         self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction]
 
         return self.driving_dataframe.iloc[-1].to_numpy()
+    
+    def manuelles_fahren(self, steering_sp, speed_sp) -> None:
+        self.drive(steering_sp, speed_sp)
 
     def drive_mode_1(self) -> None:
         """

@@ -89,8 +89,8 @@ def run_mode(mode):
         sonic_car.drive_mode_3(10)
     elif mode == 'mode4':
         sonic_car.drive_mode_4(10)
-    else:
-        sonic_car.manuell(90, 0)
+    elif mode == 'manuell':
+        sonic_car.manuelles_fahren(90, 0)
     #mode_status_flag = 'finished'
 
 # # @app.callback(Output('speed-gauge', 'value'), 
@@ -113,7 +113,8 @@ def update_output(angle, force):
         #sonic_car.fahrbereitschaft = True
         #sonic_car.drive(max(180-angle, 135), force*50)
         gauge_value = int(force * 50)
-        sonic_car.manuelles_fahren(int(max(min(180-angle, 135), 45)), gauge_value)
+        #sonic_car.manuelles_fahren(int(max(min(180-angle, 135), 45)), gauge_value)
+        Thread(target=sonic_car.manuelles_fahren, args=(int(max(min(180-angle, 135), 45)),gauge_value,), daemon=True).start()
         # Gauge-Wert berechnen (z. B. force * 100)
         
     except Exception as e:
@@ -181,7 +182,8 @@ def update_graph(n):
     global x_data, y_data, y2_data
 
     try:
-        latest = sonic_car.get_log()  # Direkt sonic_car.get_log()
+        #latest = sonic_car.get_log()  # Direkt sonic_car.get_log()
+        latest = sonic_car.collect_data()
         print("DEBUG get_log():", latest)  # Debug-Ausgabe
         gauge_value = int(latest[1])
 
