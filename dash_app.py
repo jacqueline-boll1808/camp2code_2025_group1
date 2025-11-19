@@ -242,6 +242,10 @@ def update_csv_stats(n, filename):
             times = pd.to_datetime(df_sorted["timestamp"])
             diffs = times.diff().dt.total_seconds().fillna(0)
             diffs = pd.concat([diffs.iloc[1:], diffs.iloc[:1]]).reset_index(drop=True)
+            ## Alternativ ##
+            # for i in df.index:
+            #     if i + 1 < len(df):
+            #      way = way + diffs[i+1] * abs(df.loc[i, 'speed']) 
             way = (df_sorted["speed"].abs() * diffs).sum()
             full_time = (times.iloc[-1] - times.iloc[0]).total_seconds()
 
