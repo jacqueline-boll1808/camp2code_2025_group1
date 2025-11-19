@@ -24,6 +24,7 @@ logging.basicConfig(
 @click.command()
 @click.option('--modus', '--m', type=int, default=None, help="Startet Test für Klasse direkt.")
 def main(modus):
+    references = [300, 300, 300, 300, 300]
     try:
         with open("helpers/config.json", "r") as f:
             data = json.load(f)
@@ -194,13 +195,16 @@ def main(modus):
 
             print('SensorCar wird erstellt....')
             try:
-                car = SensorCar(turning_offset, forward_A, forward_B)
+                car = SensorCar(turning_offset, forward_A, forward_B, 90, references)
                 print('...Fahrzeug erstellt.')
                 print()
             except Exception as e:
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
                 print(e)
                 quit()
+            if car.has_default_references():
+                car.cali_references()
+                references = car.references
             x = input('Fahrzeg bitte auf den Anfang der Linie stellen...!\n Drücken Sie ENTER zum Start.')
             if x == '':
                 try:
@@ -220,13 +224,16 @@ def main(modus):
 
             print('SensorCar wird erstellt....')
             try:
-                car = SensorCar(turning_offset, forward_A, forward_B)
+                car = SensorCar(turning_offset, forward_A, forward_B, 90, references)
                 print('...Fahrzeug erstellt.')
                 print()
             except Exception as e:
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
                 print(e)
                 quit()
+            if car.has_default_references():
+                car.cali_references()
+                references = car.references
             x = input('Fahrzeg bitte auf den Anfang der Linie stellen...!\n Drücken Sie ENTER zum Start.')
             if x == '':
                 try:
