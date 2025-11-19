@@ -13,7 +13,7 @@ class SensorCar(SonicCar):
         super().__init__(turning_offset, forward_A, forward_B, steering_angle)
         self.driving_dataframe = pd.DataFrame(columns=["timestamp", "speed", "steering_angle", "direction", "distance", "references"])
         self.__infrared = Infrared()
-        self.cali_references()
+        self._references = np.array(references)
 
     def cali_references(self) -> None:
         """Recording the reference
@@ -27,6 +27,14 @@ class SensorCar(SonicCar):
         # print('calculated percentages on line:', np.array(line) / np.array(background))
         self._references = np.array(background)
         print('Reference:', self._references)
+    
+    @property
+    def references(self):
+        return self._references.tolist()
+    
+    def has_default_references(self):
+        return self._references.tolist() == [300, 300, 300, 300, 300]
+
     
     def read_digital(self) -> list:
         """Reads the value of the infrared module as digital.
@@ -94,6 +102,7 @@ class SensorCar(SonicCar):
         Folgen einer Linie bis zum Ende, dann Stopp.
         """
         print("-> drive_mode_5() called")
+        print(f"turn={turn}")
         background = True
         cnt_background = 0
         try:
