@@ -23,7 +23,8 @@ app.layout = html.Div([
         dbc.Col(dcc.Input(id="csv_input", type="text", placeholder="Dateiname z.B. Mode_1.csv")),
         dbc.Col(html.Button('Laden', id='load_button', n_clicks=0))
     ]),
-    dbc.Row([dcc.Graph(id='plot')]),
+
+    dbc.Row([dcc.Graph(id='plot_csv')]),
     dbc.Row([
         dbc.Col([html.P('Speed-Max')]),
         dbc.Col([html.P('Speed-Min')]),
@@ -39,11 +40,29 @@ app.layout = html.Div([
         dbc.Col([html.Div(id='full_time')])
     ]),   
 
-    dbc.Row([dcc.Graph(id='plot_csv')]),
+    
+    dbc.Row([dcc.Graph(id='plot')]),
     dbc.Row([
+        dbc.Col([html.P('Live Speed-Max')]),
+        dbc.Col([html.P('Live Speed-Min')]),
+        dbc.Col([html.P('Live Average-Speed')]),
+        dbc.Col([html.P('Live Strecke')]),
+        dbc.Col([html.P('Live Fahrzeit')])
+    ]),
+    dbc.Row([
+        dbc.Col([html.Div(id='live_spd_max')]),
+        dbc.Col([html.Div(id='live_spd_min')]),
+        dbc.Col([html.Div(id='live_spd_aver')]),
+        dbc.Col([html.Div(id='live_way')]),
+        dbc.Col([html.Div(id='live_full_time')])
+    ]),   
+
+        dbc.Row([
         dbc.Col([html.P('Wählen Sie einen Mode')]),
         dbc.Col([html.P('Geben Sie für Fahrmodi 3 und 4 eine Distanz ein')])
+            
     ]),
+
     dbc.Row([
         dbc.Col(dcc.Dropdown(
             id='mode',
@@ -61,7 +80,7 @@ app.layout = html.Div([
         dbc.Col(html.Button('Speichern', id='save_button', n_clicks=0))
     ]),
     dbc.Row([html.Div(id="status", style={"marginTop": "15px", "fontWeight": "bold"})]),
-    dbc.Row([dcc.Interval(id="interval-update", interval=2000, n_intervals=0)])
+    dbc.Row([dcc.Interval(id="interval-update", interval=500, n_intervals=0)])
 ])
 
 
@@ -109,6 +128,48 @@ def update_live_graph(n):
 
 
 # -------------------------------------------
+# LIVE-STATISTIK-ANZEIGE
+# -------------------------------------------
+@app.callback(
+    Output("live_spd_max", "children"),
+    Output("live_spd_min", "children"),
+    Output("live_spd_aver", "children"),
+    Output("live_way", "children"),
+    Output("live_full_time", "children"),
+    Input("interval-update", "n_intervals")
+)
+
+def update_stats(n):
+    df = sonic_car.driving_dataframe
+    if df.empty:
+        # IMMER 5 Werte zurückgeben
+        return "-", "-", "-", "-", "-"
+
+    live_spd_max = df["speed"].max()
+    live_spd_min = df["speed"].min()
+    live_spd_aver = round(df["speed"].mean(), 2)
+
+    df_sorted = df.sort_values("timestamp")
+    #df_sorted = df
+    live_way = 0
+    live_full_time = 0
+    if len(df_sorted) > 1:
+        times = pd.to_datetime(df_sorted["timestamp"])
+        diffs = (times.diff().dt.total_seconds().fillna(0))
+        diffs = pd.concat([diffs.iloc[1:], diffs.iloc[:1]]).reset_index(drop=True)
+        live_way = sum(df_sorted["speed"].abs() * diffs)
+        live_full_time = (times.iloc[-1] - times.iloc[0]).total_seconds()
+
+    return (
+        f"{live_spd_max} cm/s",
+        f"{live_spd_min} cm/s",
+        f"{live_spd_aver} cm/s",
+        f"{int(live_way)} cm",
+        f"{int(live_full_time)} s"
+    )
+
+
+# -------------------------------------------
 # CSV LADEN
 # -------------------------------------------
 @app.callback(Output("plot_csv", "figure"), Input("load_button", "n_clicks"),
@@ -132,6 +193,52 @@ def load_csv(n, filename):
     except Exception as e:
         return go.Figure(layout=go.Layout(title=f"Fehler: {e}"))
 
+
+# -------------------------------------------
+# STATISTIKEN FÜR CSV-DATEI
+# -------------------------------------------
+@app.callback(
+    Output("spd_max", "children", allow_duplicate=True),
+    Output("spd_min", "children", allow_duplicate=True),
+    Output("spd_aver", "children", allow_duplicate=True),
+    Output("way", "children", allow_duplicate=True),
+    Output("full_time", "children", allow_duplicate=True),
+    Input("load_button", "n_clicks"),
+    State("csv_input", "value"),
+    prevent_initial_call=True
+)
+def update_csv_stats(n, filename):
+    if not filename:
+        return "-", "-", "-", "-", "-"
+    try:
+        df = pd.read_csv(filename)
+        if df.empty:
+            return "-", "-", "-", "-", "-"
+
+        spd_max = df["speed"].max()
+        spd_min = df["speed"].min()
+        spd_aver = round(df["speed"].mean(), 2)
+
+        df_sorted = df.sort_values("timestamp")
+        #df_sorted = df
+        way = 0
+        full_time = 0
+        if len(df_sorted) > 1:
+            times = pd.to_datetime(df_sorted["timestamp"])
+            diffs = times.diff().dt.total_seconds().fillna(0)
+            diffs = pd.concat([diffs.iloc[1:], diffs.iloc[:1]]).reset_index(drop=True)
+            way = (df_sorted["speed"].abs() * diffs).sum()
+            full_time = (times.iloc[-1] - times.iloc[0]).total_seconds()
+
+        return (
+            f"{spd_max} cm/s",
+            f"{spd_min} cm/s",
+            f"{spd_aver} cm/s",
+            f"{int(way)} cm",
+            f"{int(full_time)} s"
+        )
+    except Exception as e:
+        return f"Fehler: {e}", "-", "-", "-", "-"
 
 # -------------------------------------------
 # START BUTTON
