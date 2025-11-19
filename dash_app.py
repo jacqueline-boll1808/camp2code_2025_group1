@@ -6,7 +6,8 @@ import threading
 import time
 from datetime import datetime
 from dash import Dash, dcc, html, Input, Output, State
-from src.soniccar import SonicCar
+#from src.soniccar import SonicCar
+from src.sensorcar import SensorCar
 import json
 
 try:
@@ -15,15 +16,17 @@ try:
         turning_offset = data["turning_offset"]
         forward_A = data["forward_A"]
         forward_B = data["forward_B"]
+        calibrated_references = data["calibrated_references"]
 except:
     print("Keine geeignete Datei config.json gefunden, Verwendung von Default-Werten!")
     turning_offset = 0
     forward_A = 0
     forward_B = 0
+    calibrated_references = [300, 300, 300, 300, 300]
 else:
     print("config.json geladen...")
 
-sonic_car = SonicCar(turning_offset, forward_A, forward_B)
+sonic_car = SensorCar(turning_offset, forward_A, forward_B, references = calibrated_references)
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
 # Globale Zustände
@@ -81,7 +84,7 @@ app.layout = html.Div([
     dbc.Row([
         dbc.Col(dcc.Dropdown(
             id='mode',
-            options=[{'label': f'Mode {i}', 'value': f'mode{i}'} for i in range(1, 5)],
+            options=[{'label': f'Mode {i}', 'value': f'mode{i}'} for i in range(1, 7)],
             placeholder='Mode auswählen'
         )),
         dbc.Col(dcc.Input(id="input_distance", type="number", placeholder="Distanz [cm]"))
@@ -112,6 +115,8 @@ def drive_thread_loop():
             elif current_mode == 'mode2': sonic_car.drive_mode_2()
             elif current_mode == 'mode3': sonic_car.drive_mode_3(min_distance=input_distance)
             elif current_mode == 'mode4': sonic_car.drive_mode_4(min_distance=input_distance)
+            elif current_mode == 'mode5': sonic_car.drive_mode_5(turn = False)
+            elif current_mode == 'mode6': sonic_car.drive_mode_6()
 
             # ---- AUTOMATISCHES ENDE NACH KOMPLETTEM DURCHLAUF ----
             drive_finished_message = f"{current_mode} beendet."

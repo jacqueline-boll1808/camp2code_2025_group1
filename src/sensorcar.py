@@ -156,16 +156,19 @@ class SensorCar(SonicCar):
         """
         print("-> drive_mode_5() called")
         print(f"turn={turn}")
-        background = True
+        self.stop_requested = False
         cnt_background = 0
+        if self.has_default_references():
+                self.cali_references()
+                #calibrated_references = self.references
         try:
-            while background:
+            while not self.should_stop():
                 angle = self.calculate_steering_angle()
 
                 if angle == -1:
                         if cnt_background == 5:
                             self.stop(True)
-                            background = False
+                            break
                         else:
                             cnt_background += 1
                 elif angle < 46 and turn == True:
@@ -207,6 +210,7 @@ class SensorCar(SonicCar):
         Fahrmodus 6 - Erweiterete Linienfahrt:
         Folgen einer Linie mit Kurvenradius kleiner dem maximalen Radius.
         """
+        self.stop_requested = False
         print("-> drive_mode_6() called")
         self.drive_mode_5(True)
 
