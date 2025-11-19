@@ -57,7 +57,7 @@ class SensorCar(BaseCar):
         Returns:
             list[int]: Digitale Sensordaten (z. B. 0/1 für Linienerkennung).
         """
-        data = self._infrared.read_digital()
+        data = self._infrared.read_analog()
         print(f"Infrarot-Daten: {data}")
         return data
 
@@ -68,8 +68,20 @@ class SensorCar(BaseCar):
         Ablauf:
             - 
         """
-        self.drive(90, 30)          # Geradeausfahrt mit Speed 30
-        self.get_distance()         # Ultraschallsensor-Abfrage
-        self.get_line_data()        # Infrarotsensor-Abfrage
-        time.sleep(3)               # kurze Fahrt
-        self.stop()                 # Fahrzeug stoppen
+        data = self.get_line_data()
+        Fahrmd_5_speed = 30
+        self.drive(90, Fahrmd_5_speed)          # Geradeausfahrt mit Speed 30
+        self.get_distance()                     # Ultraschallsensor-Abfrage
+        self.get_line_data()                    # Infrarotsensor-Abfrage
+        if data[2] < data[0] and data[2] < data[1] and data[2] < data[3] and data[2] < data[4]:
+            self.drive(90, Fahrmd_5_speed)  
+        elif data[1] < data[0] and data[1] < data[2] and data[1] < data[3] and data[1] < data[4]:
+            self.drive(60, Fahrmd_5_speed)
+        elif data[0] < data[1] and data[0] < data[2] and data[0] < data[3] and data[0] < data[4]:
+            self.drive(45, Fahrmd_5_speed)
+        elif data[3] < data[0] and data[3] < data[1] and data[3] < data[2] and data[3] < data[4]:
+            self.drive(120, Fahrmd_5_speed)
+        elif data[4] < data[0] and data[4] < data[1] and data[4] < data[2] and data[4] < data[3]:
+            self.drive(135, Fahrmd_5_speed)
+        time.sleep(10)                           # kurze Fahrt
+        self.stop()                              # Fahrzeug stoppen
