@@ -1,11 +1,12 @@
 import dash
 import threading
 import dash_bootstrap_components as dbc
-from dash import Dash, dcc, html, Input, Output, State
+from dash import Dash, dcc, html, Input, Output, State, dash_table
 import plotly.graph_objs as go
 from threading import Thread
 import logging
 import dash_daq as daq
+import pandas as pd
 
 from src.soniccar import SonicCar
 
@@ -88,6 +89,8 @@ app.layout = html.Div([
 
     # Live-Graph
     dcc.Graph(id='live-graph'),
+
+    html.Div(id='driving_stats', style={'margin-top': '20px', 'font-weight': 'bold'}),
 
     # Interval für Updates
     dcc.Interval(id='interval', interval=1000, n_intervals=0),
@@ -249,6 +252,53 @@ def update_graph(n):
         fig.add_trace(go.Scatter(x=x_data, y=y2_data, mode='lines+markers', name=legende_dash_plot[1]))
     fig.update_layout(title="Live-Daten von SonicCar", xaxis_title="Zeit", yaxis_title="Messwert")
     return fig, gauge_value
+
+
+from dash import dash_table
+
+from dash import html
+from dash import dash_table
+
+@app.callback(
+    Output('driving_stats', 'children'),
+    Input('interval-component', 'n_intervals')
+)
+def update_driving_stats(n):
+    try:
+        # Konvertiere alle Spalten in numerisch
+        df_numeric = car.driving_dataframe.apply(pd.to_numeric, errors='coerce')
+
+        # Entferne die erste Spalte 'timestamp', falls vorhanden
+        if 'timestamp' in df_numeric.columns:
+            df_numeric = df_numeric.drop(columns=['timestamp'])
+
+        # Berechne min, mean, max, std für jede Spalte
+        stats = pd.DataFrame({
+            'Min': df_numeric.min(),
+            'Mean': df_numeric.mean(),
+            'Max': df_numeric.max(),
+            'Std': df_numeric.std()
+        })
+
+        # Transponieren, damit Spaltennamen als erste Spalte erscheinen
+        stats = stats.T.reset_index().rename(columns={'index': 'Metric'})
+
+        # Erstelle Dash DataTable mit fester Spaltenbreite
+        table = dash_table.DataTable(
+            columns=[{"name": col, "id": col} for col in stats.columns],
+            data=stats.to_dict('records'),
+            style_table={'overflowX': 'auto'},
+            style_cell={
+                'textAlign': 'center',
+                'minWidth': '100px', 'width': '100px', 'maxWidth': '100px'
+            },
+            style_header={'fontWeight': 'bold'}
+        )
+
+        return html.Div([table], style={'margin-top': '20px'})
+
+    except Exception as e:
+        return f"Keine Daten verfügbar: {e}"
 
 
 
