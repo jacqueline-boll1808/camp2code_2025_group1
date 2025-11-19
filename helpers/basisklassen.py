@@ -54,6 +54,7 @@ class Ultrasonic(object):
         """
         pulse_end = 0
         pulse_start = 0
+
         GPIO.setup(self.CHANNEL, GPIO.OUT)
         GPIO.output(self.CHANNEL, False)
         time.sleep(self.preparation_time)

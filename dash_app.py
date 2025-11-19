@@ -24,6 +24,21 @@ app.layout = html.Div([
         dbc.Col(html.Button('Laden', id='load_button', n_clicks=0))
     ]),
     dbc.Row([dcc.Graph(id='plot')]),
+    dbc.Row([
+        dbc.Col([html.P('Speed-Max')]),
+        dbc.Col([html.P('Speed-Min')]),
+        dbc.Col([html.P('Average-Speed')]),
+        dbc.Col([html.P('Strecke')]),
+        dbc.Col([html.P('Fahrzeit')])
+    ]),
+    dbc.Row([
+        dbc.Col([html.Div(id='spd_max')]),
+        dbc.Col([html.Div(id='spd_min')]),
+        dbc.Col([html.Div(id='spd_aver')]),
+        dbc.Col([html.Div(id='way')]),
+        dbc.Col([html.Div(id='full_time')])
+    ]),   
+
     dbc.Row([dcc.Graph(id='plot_csv')]),
     dbc.Row([
         dbc.Col([html.P('Wählen Sie einen Mode')]),
