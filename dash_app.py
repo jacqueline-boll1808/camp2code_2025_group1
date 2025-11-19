@@ -15,7 +15,7 @@ app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 running = False
 current_mode = None
 drive_finished_message = "" 
-input_distance = 20  
+input_distance = 20 
 
 app.layout = html.Div([
     dbc.Row([html.H1('Fahren mit dem Raspberry PI')]),
@@ -123,8 +123,8 @@ def load_csv(n, filename):
 # -------------------------------------------
 @app.callback(Output("status", "children"), Input("start_button", "n_clicks"),
               State("mode", "value"), State("input_distance", "value"))
-def start_drive(n, mode, input_distance):
-    global running, current_mode #input distance
+def start_drive(n, mode, min_dist):
+    global running, current_mode, input_distance
     if n > 0:
         if not mode:
             return "Bitte Mode wählen!"
@@ -132,7 +132,7 @@ def start_drive(n, mode, input_distance):
             return "Fahrt läuft bereits!"
         current_mode = mode
         running = True
-        #input_distance = distance_input if input_distance is not None else 10
+        input_distance = min_dist if input_distance is not None else 20
         return f"Starte {mode}..."
     return "Bereit."
 
