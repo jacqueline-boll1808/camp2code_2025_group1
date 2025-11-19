@@ -10,11 +10,16 @@ class SonicCar(BaseCar):
         super().__init__(turning_offset, forward_A, forward_B, steering_angle)
         self.driving_dataframe = pd.DataFrame(columns=["timestamp", "speed", "steering_angle", "direction", "distance"])
         self.__ultrasonic = Ultrasonic()
+        self.__distance = None
 
     @property
     def distance(self):
         time.sleep(self.SENSOR_SLEEP)
-        self.__distance = self.__ultrasonic.distance()
+        try:
+            self.__distance = self.__ultrasonic.distance()
+        except RuntimeError:
+            self.__distance = None
+
         return self.__distance
     
     def collect_data(self):

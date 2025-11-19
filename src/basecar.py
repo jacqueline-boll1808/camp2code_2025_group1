@@ -110,7 +110,7 @@ class BaseCar():
         self.__back_wheels.stop()
         self.steering_angle = 90
         self.__speed = 0
-        self.collect_data()
+        #self.collect_data()
     
     def collect_data(self) -> None:
         date_time = datetime.now()

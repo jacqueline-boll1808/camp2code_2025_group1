@@ -40,6 +40,7 @@ class Ultrasonic(object):
         self.implus_length = impuls_length
         self.timeout = timeout
         GPIO.setmode(GPIO.BCM)
+        GPIO.setup(self.CHANNEL, GPIO.OUT)
 
     def distance(self) -> int:
         """Returns distance in cm or an error.

@@ -59,7 +59,7 @@ app.layout = html.Div([
         dbc.Col([
             dcc.Dropdown(
                 id='mode',
-                options=[{'label': m, 'value': m} for m in ['mode1', 'mode2', 'mode3', 'mode4', 'manuell']],
+                options=[{'label': m, 'value': m} for m in ['mode1', 'mode2', 'mode3', 'mode4', 'mode5', 'mode6', 'mode7']],
                 placeholder='Mode auswählen'
             )
         ], width=6),
@@ -120,9 +120,9 @@ def run_mode(mode, distance):
             car.drive_mode_3(stop_event, distance)
         elif mode == 'mode4':
             car.drive_mode_4(stop_event, distance)
-        elif mode == 'manuell':
-            # Für manuelles Fahren ggf. andere Logik
-            car.manuelles_fahren()
+        # elif mode == 'manuell':
+        #     # Für manuelles Fahren ggf. andere Logik
+        #     car.manuelles_fahren()
     except Exception as e:
         print(f"Fehler in run_mode: {e}")
     finally:
@@ -189,7 +189,7 @@ def handle_buttons(start_clicks, stop_clicks, mode, distance):
         mode_status_flag = 'running'
         distance = int(distance) if distance else 10  # Fallback auf 10 cm
         Thread(target=run_mode, args=(mode, distance), daemon=True).start()
-        return f"Status: Fährt ({mode}) für {distance} m"
+        return f"Status: Fährt ({mode})"
 
 
     return "Bitte Mode auswählen!"
@@ -222,7 +222,7 @@ def update_buttons(n):
 )
 def update_graph(n):
     global x_data, y_data, y2_data
-
+    gauge_value = 0
     try:
         #latest = car.get_log()  # Direkt car.get_log()
         latest = car.collect_data()
