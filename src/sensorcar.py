@@ -3,7 +3,47 @@ from helpers.basisklassen import Infrared
 import pandas as pd
 import numpy as np
 
+"""
+Class to implement driving functions with ultrasonic sensors and infrared sensors
+"""
 class SensorCar(SonicCar):
+    """
+        Class to set up driving functions with ultrasonic sensor and logging. Subclass of SonicCar
+
+        Attributes:
+            __front_wheels (FrontWheels): Object to set steering angle of Frontwheels
+            __back_wheels (BackWheels): Object to set speed of Backwheels
+            __angles_dict (dict): Dictionary with steering angles for left, right and straight driving
+            __speed (int): Speed for Backwheels
+            driving_dataframe (DataFrame): DataFrame to write logged data to
+            stop_requested (bool): Bool to decide if stop is end of driving mode or stop is part of driving mode
+            _SonicCar__ultrasonic (Ultrasonic): Object to access ultrasonic sensors
+            __infrared (Infrared): Object to access infrared sensors
+
+        Methods:
+            drive (angle: int = None, speed: int = None): Sets steering angle and speed to angle and speed
+            stop (end: bool): Sets wheel speed to 0 and steering angle to 90, sets stop_requested to end
+            should_stop (): Returns stop_requested
+            safe_sleep (duration): sleep for duration while listening to the state of stop_requested
+            collect_data (): Logs driving data to driving_dataframe
+            cali_references (): Sets reference for infrared sensors
+            read_digital (): returns list of 0 and 1 for each sensor depending on if line was recognized
+            drive_mode_1 (): Starts drive mode 1
+            drive_mode_2 (): Starts drive mode 2
+            drive_mode_3 (): Starts drive mode 3
+            drive_mode_4 (): Starts drive mode 4
+            drive_mode_5 (): Starts drive mode 5
+            drive_mode_6 (): Starts drive mode 6
+            drive_mode_7 (): Starts drive mode 7
+            export_log (output_path: str): Exports driving_dataframe for postprocessing
+            
+        Properties:
+            steering_angle (int): Set/Get steering_angle of Frontwheels
+            speed (int): Set/Get speed of Backwheels
+            direction (int): Get direction of Backwheels 
+            angles_dict (dict): Get dictionary with angles for driving left, right and straight
+            distance (int): Get distance measured by ultrasonic sensors in cm
+    """
     BACKGROUND_THRESHOLD = 0.9
 
     PATTERN_DICT_5 = {"reverse_l": [[1,1,0,0,0]],
@@ -22,14 +62,25 @@ class SensorCar(SonicCar):
                     "reverse_r": [[0,0,0,0,1]],
                     "stop": [[0,0,0,0,0]]}
 
-    def __init__(self, turning_offset:int = 0, forward_A:int = 0, forward_B:int = 0, steering_angle:int = 90, references: list = [300, 300, 300, 300, 300]) -> None:
-        super().__init__(turning_offset, forward_A, forward_B, steering_angle)
+    def __init__(self, turning_offset:int = 0, forward_A:int = 0, forward_B:int = 0, steering_angle:int = 90, speed: int = 0, references: list = [300, 300, 300, 300, 300]) -> None:
+        """
+        Constructs attributes for SensorCar. Uses __init__() of SonicCar.
+
+        Args:
+            turning_offset (int, optional): Turning offset as angle for steering angle. Defaults to 0.
+            forward_A (int, optional): Sets direction of left backwheel. Defaults to 0.
+            forward_B (int, optional): Sets direction of right backwheel. Defaults to 0.
+            steering_angle (int, optional): Sets initial steering angle for frontwheels. Defaults to 90.
+            speed (int, optional): Sets initial speed for backwheels. Defaults to 0.
+        """
+        super().__init__(turning_offset, forward_A, forward_B, steering_angle, speed)
         self.driving_dataframe = pd.DataFrame(columns=["timestamp", "speed", "steering_angle", "direction", "distance", "references"])
-        self.__infrared = Infrared()
+        self.__infrared = Infrared(references=references)
         self.cali_references()
 
     def cali_references(self) -> None:
-        """Recording the reference
+        """
+        Recording the reference for infrared sensors
         """
         input('Place on background:')
         background = self.__infrared.get_average(100)
@@ -42,10 +93,11 @@ class SensorCar(SonicCar):
         print('Reference:', self._references)
     
     def read_digital(self) -> list:
-        """Reads the value of the infrared module as digital.
+        """
+        Reads the value of the infrared module as digital.
 
         Returns:
-            [list]: List of digitized measurement of the sensors using the reference as threshold.
+            list: List of digitized measurement of the sensors using the reference as threshold.
         """
         percentages = np.array(self.__infrared.read_analog() / self._references)
         min_index = percentages.argmin()
@@ -55,7 +107,8 @@ class SensorCar(SonicCar):
         return digital
 
     def collect_data(self) ->None:
-        """Write collected data to DataFrame for postprocessing
+        """
+        Write collected data to DataFrame for postprocessing
         """
         date_time = datetime.now()
         date_time_string = date_time.strftime("%Y-%d-%m %H:%M:%S")
@@ -112,7 +165,7 @@ class SensorCar(SonicCar):
         Fahrmodus 7 - Erweiterte Linienfahrt bis Hindernis:
         Folgen einer Linie bis ein Hindernis erkannt wird.
         """
-        print("-> drive_mode_6() called")
+        print("-> drive_mode_7() called")
         try:
             while True:
                 pass
