@@ -6,6 +6,7 @@ import threading
 import time
 from datetime import datetime
 from dash import Dash, dcc, html, Input, Output, State
+import numpy as np
 #from src.soniccar import SonicCar
 from src.sensorcar import SensorCar
 import json
