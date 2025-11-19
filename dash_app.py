@@ -24,16 +24,20 @@ try:
         forward_A = data["forward_A"]
         forward_B = data["forward_B"]
         calibrated_references = data["calibrated_references"]
+        background_threshold = data["background_threshold"]
+        steering_multiplier = data["steering_multiplier"]
 except:
     print("Keine geeignete Datei config.json gefunden, Verwendung von Default-Werten!")
     turning_offset = 0
     forward_A = 0
     forward_B = 0
     calibrated_references = [300, 300, 300, 300, 300]
+    background_threshold = 0.9
+    steering_multiplier = 1.3
 else:
     print("config.json geladen...")
 
-sonic_car = SensorCar(turning_offset, forward_A, forward_B, references = calibrated_references)
+sonic_car = SensorCar(turning_offset, forward_A, forward_B, references = calibrated_references, background_threshold=background_threshold, steering_multiplier=steering_multiplier)
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
 # Globale Zustände
