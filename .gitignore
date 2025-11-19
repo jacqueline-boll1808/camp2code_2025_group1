@@ -212,3 +212,6 @@ config.json
 
 #logs
 *.csv
+
+#python packages
+__init__.py

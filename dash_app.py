@@ -7,8 +7,23 @@ import time
 from datetime import datetime
 from dash import Dash, dcc, html, Input, Output, State
 from src.soniccar import SonicCar
+import json
 
-sonic_car = SonicCar()
+try:
+    with open("helpers/config.json", "r") as f:
+        data = json.load(f)
+        turning_offset = data["turning_offset"]
+        forward_A = data["forward_A"]
+        forward_B = data["forward_B"]
+except:
+    print("Keine geeignete Datei config.json gefunden, Verwendung von Default-Werten!")
+    turning_offset = 0
+    forward_A = 0
+    forward_B = 0
+else:
+    print("config.json geladen...")
+
+sonic_car = SonicCar(turning_offset, forward_A, forward_B)
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
 # Globale Zustände
