@@ -36,7 +36,7 @@ def setup_data_collector(car_instance) -> None:
 
     
     if collector is None:
-        collector = DataCollector(car=car_instance, interval=0.5)
+        collector = DataCollector(car=car_instance, interval=0.5, max_points=100)
     else:
         collector.car = car_instance  # Fahrzeug aktualisieren
 

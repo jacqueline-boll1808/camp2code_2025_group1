@@ -6,6 +6,7 @@ import dash_bootstrap_components as dbc
 import plotly.graph_objs as go
 import time
 import pandas as pd
+import datetime
 from datetime import timedelta
 
 class DataCollector:
@@ -15,7 +16,7 @@ class DataCollector:
     [timestamp, sensor1, sensor2, sensor3]
     """
 
-    def __init__(self, car, interval=0.5, max_points=50):
+    def __init__(self, car, interval=0.5, max_points=100):
         self.car = car
         self.interval = interval
         self.max_points = max_points
@@ -56,32 +57,6 @@ class DataCollector:
         ])
             
 
-            # Dropdown für Mode
-            # dbc.Row([
-            #     dcc.Dropdown(
-            #         id='mode',
-            #         options=[{'label': m, 'value': m} for m in ['mode1', 'mode2', 'mode3', 'mode4', 'mode5', 'mode6', 'mode7']],
-            #         placeholder='Mode auswählen'
-            #     )
-            # ], style={'margin-bottom': '20px'}),
-
-            # # Buttons
-            # dbc.Row([
-            #     dbc.Col(html.Button('Start', id="start_button", className="btn btn-success")),
-            #     dbc.Col(html.Button('Stop', id='stop_button', className="btn btn-danger")),
-            # ], style={'margin-bottom': '20px'}),
-
-            # # Statusanzeige
-            # html.Div(id='status_text', style={'margin-top': '20px', 'font-weight': 'bold'}),
-
-            # Live-Graph
-        #     dcc.Graph(id='live-graph'),
-
-        #     # Interval für Updates
-        #     dcc.Interval(id='interval-component', interval=int(self.interval * 1000), n_intervals=0)
-        # ])
-
-        # Callback für den Graph
         self.app.callback(
             Output('live-graph', 'figure'),
             Output('speed-gauge', 'value'),
@@ -96,6 +71,7 @@ class DataCollector:
         )(self.update_driving_stats)
 
     def update_graph(self, n):
+        zeitfenster = 30 #Zeitfenster für Graph -> Letzte x Sekunden werden angezeigt
         # Erzeugt die Plotly-Grafik aus den gespeicherten Daten
         fig = go.Figure()
         # fig.add_trace(go.Scatter(x=list(self.timestamps), y=list(self.sensor1), mode='lines+markers', name='Speed'))
@@ -105,30 +81,19 @@ class DataCollector:
         fig.add_trace(go.Scatter(x=list(self.timestamps), y=list(self.sensor2), mode='lines', name='Steering'))
         fig.add_trace(go.Scatter(x=list(self.timestamps), y=list(self.sensor3), mode='lines', name='Direction'))
         #fig.update_layout(title='Live Vehicle Data', xaxis_title='Time', yaxis_title='Values')
-        
-
-        # Dynamisches Fenster von 10 Sekunden (mit datetime)
-        if self.timestamps:
-            max_time = self.timestamps[-1]
-            min_time = max_time - timedelta(seconds=10)
-        else:
-            # Fallback, wenn keine Daten vorhanden
-            min_time, max_time = 0, 10
-
 
         # Feste Achsenbereiche definieren
         fig.update_layout(
             #title='Live Vehicle Data',
             xaxis_title='Zeit',
             yaxis_title='Messwerte',
-            xaxis=dict(range=[min_time, max_time]),  
             yaxis=dict(range=[-50, 140], fixedrange=True)    # Y-Achse fix
         )
 
         gauge_value = int(self.sensor1[-1]) if self.sensor1 else 0
         steering_value = int(self.sensor2[-1]) if self.sensor2 else 0
         direction_value = str(self.sensor3[-1]) if self.sensor3 else "--"
-        
+
         return fig, gauge_value, steering_value, direction_value
 
 
