@@ -496,43 +496,50 @@ def stop_car(n):
 def yes_button_pressed(n_clicks, mode):
     global calibration_step, background_ref, line_ref, selected_mode_after_calibration, running, current_mode
     
-    if calibration_step == 0:
-        calibration_step = 1
-        selected_mode_after_calibration = mode
+    if mode != None:
+        if calibration_step == 0:
+            calibration_step = 1
+            selected_mode_after_calibration = mode
+            return (
+                "Fahrzeug auf Boden stellen",
+                "Boden messen",
+                25
+            )
+        
+        elif calibration_step == 1:
+            background_ref = car._SensorCar__infrared.get_average(100)
+            calibration_step = 2
+            return (
+                f"Boden gemessen: {background_ref}. Auto auf Linie stellen.",
+                "Linie messen",
+                50
+            )
+        
+        elif calibration_step == 2:
+            line_ref = car._SensorCar__infrared.get_average(100)
+            car._references = np.array(background_ref)
+            calibration_step = 3
+            return (
+                f"Linie gemessen: {line_ref}.",
+                "Kalibrierung beenden",
+                75
+            )
+        
+        elif calibration_step == 3:
+            calibration_step = 0
+            running = True
+            current_mode = selected_mode_after_calibration
+            return (
+                f"Kalibrierung abgeschlossen. Starte {current_mode}...",
+                "Bereits kalibriert",
+                100
+            )
+    else:
         return (
-            "Fahrzeug auf Boden stellen",
-            "Boden messen",
-            25
-        )
-    
-    elif calibration_step == 1:
-        background_ref = car._SensorCar__infrared.get_average(100)
-        calibration_step = 2
-        return (
-            f"Boden gemessen: {background_ref}. Auto auf Linie stellen.",
-            "Linie messen",
-            50
-        )
-    
-    elif calibration_step == 2:
-        line_ref = car._SensorCar__infrared.get_average(100)
-        car._references = np.array(background_ref)
-        calibration_step = 3
-        return (
-            f"Linie gemessen: {line_ref}.",
-            "Kalibrierung beenden",
-            75
-        )
-    
-    elif calibration_step == 3:
-        calibration_step = 0
-        running = True
-        current_mode = selected_mode_after_calibration
-        return (
-            f"Kalibrierung abgeschlossen. Starte {current_mode}...",
-            "Bereits kalibriert",
-            100
-        )
+                f"Kein Mode gewählt. Kalibrierung in Mode 5/6/7 möglich.",
+                "KALIBRIEREN",
+                0
+            )
 
 
 # -------------------------------------------
