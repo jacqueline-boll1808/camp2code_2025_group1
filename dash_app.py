@@ -331,12 +331,14 @@ def update_live_graph(n) -> go.Figure:
     fig = go.Figure()
     if not df_live.empty:
         for col in df_live.columns:
+            template = f"<b>{col}: %{{y}}</b><br>%{{x|%Y/%m/%d<br>%H:%M:%S.%L}}"
             if col != "timestamp":
                 fig.add_trace(go.Scatter(
                     x=pd.to_datetime(df_live["timestamp"]),
                     y=df_live[col],
                     mode="lines+markers",
-                    name=col
+                    name=col,
+                    hovertemplate=template
                 ))
     fig.update_layout(title="Live-Daten", xaxis_title="Zeit")
     return fig
