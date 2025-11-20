@@ -7,7 +7,6 @@ import time
 from datetime import datetime
 from dash import Dash, dcc, html, Input, Output, State
 import numpy as np
-#from src.soniccar import SonicCar
 from src.sensorcar import SensorCar
 import json
 import numpy as np
@@ -50,8 +49,45 @@ input_distance = 20
 app.layout = html.Div([
     dbc.Row([html.H1('Fahren mit dem Raspberry PI')]),
     dbc.Row([
-        dbc.Col(dcc.Input(id="csv_input", type="text", placeholder="Dateiname z.B. Mode_1.csv")),
-        dbc.Col(html.Button('Laden', id='load_button', n_clicks=0))
+        dbc.Col(dcc.Input(id="csv_input", type="text", placeholder="Dateiname z.B. Mode_1.csv",
+            style={
+                "height": "50px",     
+                "fontSize": "18px",
+                "padding": "10px",
+                "borderRadius": "12px",
+                "border": "1px solid #aaa",
+                "width": "100%"         
+            }
+        )),
+
+        dbc.Col(
+            html.Button(
+                html.Div(
+                    [
+                        html.Div(
+                            "⏳",  # Sanduhr-Symbol
+                            style={
+                                "fontSize": "20px",
+                                "marginRight": "10px"
+                            }
+                        ),
+                        html.Span("LADEN", style={"fontSize": "18px", "fontWeight": "bold"})
+                    ],
+                    style={"display": "flex", "alignItems": "center", "justifyContent": "center"}
+                ),
+                id="load_button",
+                n_clicks=0,
+                style={
+                    "display": "flex",
+                    "alignItems": "center",
+                    "justifyContent": "center",
+                    "width": "180px",
+                    "borderRadius": "12px",
+                    "padding": "10px",
+                    "cursor": "pointer"
+                }
+            )
+        )
     ]),
 
     dbc.Row([dcc.Graph(id='plot_csv')]),
@@ -90,7 +126,7 @@ app.layout = html.Div([
         dbc.Row([
         dbc.Col([html.P('Wählen Sie einen Mode')]),
         dbc.Col([html.P('Geben Sie für Fahrmodi 3 und 4 eine Distanz ein')]),
-        dbc.Col([html.P('Kalibrierbutton')])  
+        dbc.Col([html.P('Kalibrierbutton und Kalibrierfortschritt')])  
     ]),
 
     dbc.Row([
@@ -100,15 +136,142 @@ app.layout = html.Div([
             placeholder='Mode auswählen'
         )),
         dbc.Col(dcc.Input(id="input_distance", type="number", placeholder="Distanz [cm]")),
-        dbc.Col([html.Button('Kalibrierung starten', id='yes_button', n_clicks=0)]) 
+        dbc.Col(dbc.Progress(id="calib_progress", value=0, striped=True, animated=True,
+            style={
+                "width": "60%",           
+                "borderRadius": "12px",
+            })) 
+    ]),
+
+    dbc.Row([
+        # START Button
+        dbc.Col(
+            html.Button(
+                html.Div(
+                    [
+                        html.Div(
+                            "",
+                            style={
+                                "width": "22px",
+                                "height": "22px",
+                                "borderRadius": "50%",
+                                "backgroundColor": "green",
+                                "marginRight": "10px"
+                            }
+                        ),
+                        html.Span("START", style={"fontSize": "18px", "fontWeight": "bold"})
+                    ],
+                    style={"display": "flex", "alignItems": "center", "justifyContent": "center"}
+                ),
+                id="start_button",
+                n_clicks=0,
+                style={
+                    "width": "180px",
+                    "borderRadius": "12px",
+                    "padding": "10px",
+                    "cursor": "pointer"
+                }
+            )
+        ),
+
+        # STOP Button
+        dbc.Col(
+            html.Button(
+                [
+                    html.Div(
+                        "",
+                        style={
+                            "width": "22px",
+                            "height": "22px",
+                            "borderRadius": "50%",
+                            "backgroundColor": "red",
+                            "marginRight": "10px"
+                        }
+                    ),
+                    html.Span("STOP", style={"fontSize": "18px", "fontWeight": "bold"})
+                ],
+                id="stop_button",
+                style={
+                    "display": "flex",
+                    "alignItems": "center",
+                    "justifyContent": "center",
+                    "width": "180px",
+                    "borderRadius": "12px",
+                    "padding": "10px",
+                    "cursor": "pointer"
+                }
+            )
+        ),
+
+        
+        dbc.Col(
+        html.Button(
+            html.Div(
+                [
+                    html.Div("⚙️", style={
+                        "fontSize": "20px",
+                        "marginRight": "10px"
+                    }),
+                    html.Span(id="calib_button_text", children="KALIBRIEREN", 
+                            style={"fontSize": "18px", "fontWeight": "bold"})
+                ],
+                style={"display": "flex", "alignItems": "center", "justifyContent": "center"}
+            ),
+            id="yes_button",
+            n_clicks=0,
+            style={
+                "display": "flex",
+                "alignItems": "center",
+                "justifyContent": "center",
+                "width": "280px",
+                "borderRadius": "12px",
+                "padding": "10px",
+                "cursor": "pointer"
+                }
+            )
+        )
+
+
     ]),
     dbc.Row([
-        dbc.Col(html.Button('Start', id="start_button", n_clicks=0)),
-        dbc.Col(html.Button('Stop', id='stop_button', n_clicks=0))
-    ]),
-    dbc.Row([
-        dbc.Col(dcc.Input(id="csv_save", type="text", placeholder="Dateiname z.B. Mode_1.csv")),
-        dbc.Col(html.Button('Speichern', id='save_button', n_clicks=0))
+        dbc.Col(dcc.Input(id="csv_save", type="text", placeholder="Dateiname z.B. Mode_1.csv",
+            style={
+                "height": "50px",     
+                "fontSize": "18px",
+                "padding": "10px",
+                "borderRadius": "12px",
+                "border": "1px solid #aaa",
+                "width": "100%"         
+            }
+        )),
+        dbc.Col(
+            html.Button(
+                html.Div(
+                    [
+                        html.Div(
+                            "💾",  # Disketten-Symbol
+                            style={
+                                "fontSize": "20px",
+                                "marginRight": "10px"
+                            }
+                        ),
+                        html.Span("SPEICHERN", style={"fontSize": "18px", "fontWeight": "bold"})
+                    ],
+                    style={"display": "flex", "alignItems": "center", "justifyContent": "center"}
+                ),
+                id="save_button",
+                n_clicks=0,
+                style={
+                    "display": "flex",
+                    "alignItems": "center",
+                    "justifyContent": "center",
+                    "width": "200px",
+                    "borderRadius": "12px",
+                    "padding": "10px",
+                    "cursor": "pointer",
+                }
+            )
+        )
     ]),
     dbc.Row([html.Div(id="status", style={"marginTop": "15px", "fontWeight": "bold"})]),
     dbc.Row([dcc.Interval(id="interval-update", interval=500, n_intervals=0)])
@@ -255,7 +418,6 @@ def update_csv_stats(n, filename):
         spd_aver = round(df["speed"].mean(), 2)
 
         df_sorted = df.sort_values("timestamp")
-        #df_sorted = df
         way = 0
         full_time = 0
         if len(df_sorted) > 1:
@@ -320,12 +482,13 @@ def stop_car(n):
 
 
 # -------------------------------------------
-# Kalibrierbutton (Mode5/6/7)
+# Kalibrierbutton und Kalibrierfortschritt (Mode5/6/7)
 # -------------------------------------------
 
 @app.callback(
     Output("status", "children", allow_duplicate=True),
-    Output("yes_button", "children", allow_duplicate=True),
+    Output("calib_button_text", "children"),
+    Output("calib_progress", "value"),
     Input("yes_button", "n_clicks"),
     State("mode", "value"),
     prevent_initial_call=True
@@ -336,24 +499,41 @@ def yes_button_pressed(n_clicks, mode):
     if calibration_step == 0:
         calibration_step = 1
         selected_mode_after_calibration = mode
-        return "Fahrzeug auf Boden stellen", "Boden messen"
+        return (
+            "Fahrzeug auf Boden stellen",
+            "Boden messen",
+            25
+        )
     
     elif calibration_step == 1:
         background_ref = car._SensorCar__infrared.get_average(100)
         calibration_step = 2
-        return f"Boden gemessen: {background_ref}. Auto auf Linie stellen.", "Linie messen"
+        return (
+            f"Boden gemessen: {background_ref}. Auto auf Linie stellen.",
+            "Linie messen",
+            50
+        )
     
     elif calibration_step == 2:
         line_ref = car._SensorCar__infrared.get_average(100)
         car._references = np.array(background_ref)
         calibration_step = 3
-        return f"Linie gemessen: {line_ref}.", "Kalibrierung beenden"
+        return (
+            f"Linie gemessen: {line_ref}.",
+            "Kalibrierung beenden",
+            75
+        )
     
     elif calibration_step == 3:
         calibration_step = 0
         running = True
         current_mode = selected_mode_after_calibration
-        return f"Kalibrierung abgeschlossen. Starte {current_mode}...", "Bereits kalibriert"
+        return (
+            f"Kalibrierung abgeschlossen. Starte {current_mode}...",
+            "Bereits kalibriert",
+            100
+        )
+
 
 # -------------------------------------------
 # CSV SPEICHERN
