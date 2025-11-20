@@ -270,11 +270,10 @@ class SensorCar(SonicCar):
         self.drive_mode_5(True)
         self.stop(True)
 
-    def drive_mode_7(self) -> None:
+    def drive_mode_7(self,  min_distance) -> None:
         """
         Fahrmodus 7 - Erweiterte Linienfahrt bis Hindernis:
         Folgen einer Linie bis ein Hindernis erkannt wird.
         """
         print("-> drive_mode_7() called")
-        self.drive_mode_5(True,40)
-        self.stop(True)
+        self.drive_mode_5(True, min_distance)
