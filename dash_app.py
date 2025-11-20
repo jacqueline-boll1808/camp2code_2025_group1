@@ -33,7 +33,7 @@ except:
 else:
     print("config.json geladen...")
 
-sonic_car = SensorCar(turning_offset, forward_A, forward_B, references = calibrated_references)
+car = SensorCar(turning_offset, forward_A, forward_B, references = calibrated_references)
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
 # Globale Zustände
@@ -119,12 +119,12 @@ def drive_thread_loop():
     while True:
         if running and current_mode:
             # Drive-Mode starten
-            if current_mode == 'mode1': sonic_car.drive_mode_1()
-            elif current_mode == 'mode2': sonic_car.drive_mode_2()
-            elif current_mode == 'mode3': sonic_car.drive_mode_3(min_distance=input_distance)
-            elif current_mode == 'mode4': sonic_car.drive_mode_4(min_distance=input_distance)
-            elif current_mode == 'mode5': sonic_car.drive_mode_5(turn = False)
-            elif current_mode == 'mode6': sonic_car.drive_mode_6()
+            if current_mode == 'mode1': car.drive_mode_1()
+            elif current_mode == 'mode2': car.drive_mode_2()
+            elif current_mode == 'mode3': car.drive_mode_3(min_distance=input_distance)
+            elif current_mode == 'mode4': car.drive_mode_4(min_distance=input_distance)
+            elif current_mode == 'mode5': car.drive_mode_5(turn = False)
+            elif current_mode == 'mode6': car.drive_mode_6()
 
             # ---- AUTOMATISCHES ENDE NACH KOMPLETTEM DURCHLAUF ----
             drive_finished_message = f"{current_mode} beendet."
@@ -140,7 +140,7 @@ def drive_thread_loop():
 # -------------------------------------------
 @app.callback(Output("plot", "figure"), Input("interval-update", "n_intervals"))
 def update_live_graph(n):
-    df_live = sonic_car.driving_dataframe
+    df_live = car.driving_dataframe
     fig = go.Figure()
     if not df_live.empty:
         for col in df_live.columns:
@@ -168,7 +168,7 @@ def update_live_graph(n):
 )
 
 def update_stats(n):
-    df = sonic_car.driving_dataframe
+    df = car.driving_dataframe
     if df.empty:
         # IMMER 5 Werte zurückgeben
         return "-", "-", "-", "-", "-"
@@ -286,7 +286,7 @@ def start_drive(n, mode, min_dist):
             return "Fahrt läuft bereits!"
     
         # Prüfen, ob Mode 5 oder 6 und Kalibrierung erforderlich
-        if mode in ['mode5', 'mode6'] and sonic_car.has_default_references():
+        if mode in ['mode5', 'mode6'] and car.has_default_references():
             current_mode = mode
             return "Kalibrierung erforderlich! Bitte über Kalibrier-Button durchführen."
         
@@ -307,7 +307,7 @@ def stop_car(n):
     global running
     if n > 0:
         running = False
-        sonic_car.stop(True)
+        car.stop(True)
         return "Auto gestoppt."
     return "Bereit."
 
@@ -332,13 +332,13 @@ def yes_button_pressed(n_clicks, mode):
         return "Fahrzeug auf Boden stellen", "Boden messen"
     
     elif calibration_step == 1:
-        background_ref = sonic_car._SensorCar__infrared.get_average(100)
+        background_ref = car._SensorCar__infrared.get_average(100)
         calibration_step = 2
         return f"Boden gemessen: {background_ref}. Auto auf Linie stellen.", "Linie messen"
     
     elif calibration_step == 2:
-        line_ref = sonic_car._SensorCar__infrared.get_average(100)
-        sonic_car._references = np.array(background_ref)
+        line_ref = car._SensorCar__infrared.get_average(100)
+        car._references = np.array(background_ref)
         calibration_step = 3
         return f"Linie gemessen: {line_ref}.", "Kalibrierung beenden"
     
@@ -359,7 +359,7 @@ def save_data(n, filename):
         if not filename:
             return "Bitte Dateiname eingeben!"
         try:
-            sonic_car.export_log(filename)
+            car.export_log(filename)
             return f"Daten in '{filename}' gespeichert."
         except Exception as e:
             return f"Fehler beim Speichern: {e}"
