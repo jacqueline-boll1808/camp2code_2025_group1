@@ -31,6 +31,9 @@ def main(modus):
             turning_offset = data["turning_offset"]
             forward_A = data["forward_A"]
             forward_B = data["forward_B"]
+            calibrated_references = data["calibrated_references"]
+            background_threshold = data["background_threshold"]
+            steering_multiplier = data["steering_multiplier"]
     except:
         print("Keine geeignete Datei config.json gefunden!")
     else:
@@ -195,7 +198,7 @@ def main(modus):
 
             print('SensorCar wird erstellt....')
             try:
-                car = SensorCar(turning_offset, forward_A, forward_B, references=calibrated_references)
+                car = SensorCar(turning_offset, forward_A, forward_B, references=calibrated_references, background_threshold = background_threshold, steering_multiplier=steering_multiplier)
                 print('...Fahrzeug erstellt.')
                 print()
             except Exception as e:
@@ -224,7 +227,7 @@ def main(modus):
 
             print('SensorCar wird erstellt....')
             try:
-                car = SensorCar(turning_offset, forward_A, forward_B, references=calibrated_references)
+                car = SensorCar(turning_offset, forward_A, forward_B, references=calibrated_references, background_threshold=background_threshold, steering_multiplier=steering_multiplier)
                 print('...Fahrzeug erstellt.')
                 print()
             except Exception as e:
@@ -252,13 +255,24 @@ def main(modus):
 
             print('SensorCar wird erstellt....')
             try:
-                car = SensorCar(turning_offset, forward_A, forward_B)
+                car = SensorCar(turning_offset, forward_A, forward_B, references=calibrated_references, background_threshold=background_threshold, steering_multiplier=steering_multiplier)
                 print('...Fahrzeug erstellt.')
                 print()
             except Exception as e:
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
                 print(e)
                 quit()
+            if car.has_default_references():
+                car.cali_references()
+                calibrated_references = car.references
+            x = input('Fahrzeg bitte auf den Anfang der Linie stellen...!\n Drücken Sie ENTER zum Start.')
+            if x == '':
+                try:
+                    car.drive_mode_7()
+                except KeyboardInterrupt:
+                    car.stop()
+            else:
+                print('Abbruch.')
             modus = 0
             car.export_log("Mode_7.csv")
 
