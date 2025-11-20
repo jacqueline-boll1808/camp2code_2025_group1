@@ -99,7 +99,7 @@ class BaseCar():
                 self.steering_angle = angle
             if speed is not None:
                 self.speed = speed
-            self.collect_data()
+            #self.collect_data()
         
 
     def stop(self) -> None:
@@ -203,44 +203,6 @@ class BaseCar():
         except Exception as e:
             print(f"Fehler in drive_mode_2: {e}")
             self.stop()
-
-    # def drive_mode_2(self, stop_event=None) -> None:
-    #     """
-    #     Fahrmodus 2 - Kreisfahrt mit maximalem Lenkwinkel:
-    #     Das Auto fährt 1 Sekunde geradeaus, dann für 8 Sekunden mit maximalen Lenkwinkel im Uhrzeigersinn und stoppt. 
-    #     Dann soll das Auto diesen Fahrplan in umgekehrter Weise abfahren und an den Ausgangspunkt zurückkehren. 
-    #     Die Vorgehensweise soll für eine Fahrt im entgegengesetzten Uhrzeigersinn wiederholt werden.
-    #     """
-    #     try:
-    #         print("-> drive_mode_2() called")
-    #         while not stop_event.is_set():
-    #             self.drive(self.angles_dict["straight"], 30)
-    #             time.sleep(1)
-    #             self.drive(self.angles_dict["right"], 30)
-    #             time.sleep(8)
-    #             self.stop()
-    #             time.sleep(1)
-    #             self.drive(self.angles_dict["right"], -30)
-    #             time.sleep(8)
-    #             self.drive(self.angles_dict["straight"], -30)
-    #             time.sleep(1)
-    #             self.stop()
-
-    #             time.sleep(1)
-
-    #             self.drive(self.angles_dict["straight"], 30)
-    #             time.sleep(1)
-    #             self.drive(self.angles_dict["left"], 30)
-    #             time.sleep(8)
-    #             self.stop()
-    #             time.sleep(1)
-    #             self.drive(self.angles_dict["left"], -30)
-    #             time.sleep(8)
-    #             self.drive(self.angles_dict["straight"], -30)
-    #             time.sleep(1)
-    #             self.stop()
-    #     except KeyboardInterrupt:
-    #         self.stop()
 
     def export_log(self, output_path):
         print(self.driving_dataframe)

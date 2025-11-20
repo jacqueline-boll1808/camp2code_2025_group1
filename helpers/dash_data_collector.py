@@ -1,10 +1,12 @@
 from collections import deque
-from dash import Dash, html, dcc
+from dash import Dash, html, dcc, dash_table
 from dash.dependencies import Input, Output
 import dash_daq as daq
 import dash_bootstrap_components as dbc
 import plotly.graph_objs as go
 import time
+import pandas as pd
+from datetime import timedelta
 
 class DataCollector:
     """
@@ -30,14 +32,14 @@ class DataCollector:
 
         # Layout definieren
         self.app.layout = html.Div([
-            html.H1('Raspberry PI Car Live'),
+            html.H1('Raspberry PI Car - Live Data'),
+            dcc.Graph(id='live-graph', style={'margin-top': '0px'}),         
 
             dbc.Row([
                 dbc.Col([
                     daq.Knob(id='steering-bar', label="Lenkwinkel", max=180, value=90, size=200,
                         scale={'start': 0, 'labelInterval': 30, 'interval': 30}
                     ),
-                    html.Div(id='knob-result')
                 ], width=4),
 
                 dbc.Col([
@@ -47,9 +49,9 @@ class DataCollector:
                 dbc.Col([
                     daq.LEDDisplay(id='direction-led', label="Richtung", value="---", size=50)
                 ], width=4)
-            ], style={'margin-bottom': '20px'}),
+            ],style={'margin-bottom': '0px'}),
 
-            dcc.Graph(id='live-graph'),
+            html.Div(id='driving_stats', style={'margin-top': '20px', 'font-weight': 'bold'}),
             dcc.Interval(id='interval-component', interval=int(self.interval * 1000), n_intervals=0)
         ])
             
@@ -84,39 +86,100 @@ class DataCollector:
             Output('live-graph', 'figure'),
             Output('speed-gauge', 'value'),
             Output('steering-bar', 'value'),
-            Output('knob-result', 'children'),
             Output('direction-led', 'value'),
             Input('interval-component', 'n_intervals')
         )(self.update_graph)
 
+        self.app.callback(
+        Output('driving_stats', 'children'),
+        Input('interval-component', 'n_intervals')
+        )(self.update_driving_stats)
+
     def update_graph(self, n):
         # Erzeugt die Plotly-Grafik aus den gespeicherten Daten
         fig = go.Figure()
+        # fig.add_trace(go.Scatter(x=list(self.timestamps), y=list(self.sensor1), mode='lines+markers', name='Speed'))
+        # fig.add_trace(go.Scatter(x=list(self.timestamps), y=list(self.sensor2), mode='lines+markers', name='Steering'))
+        # fig.add_trace(go.Scatter(x=list(self.timestamps), y=list(self.sensor3), mode='lines+markers', name='Direction'))
         fig.add_trace(go.Scatter(x=list(self.timestamps), y=list(self.sensor1), mode='lines', name='Speed'))
         fig.add_trace(go.Scatter(x=list(self.timestamps), y=list(self.sensor2), mode='lines', name='Steering'))
         fig.add_trace(go.Scatter(x=list(self.timestamps), y=list(self.sensor3), mode='lines', name='Direction'))
+        #fig.update_layout(title='Live Vehicle Data', xaxis_title='Time', yaxis_title='Values')
+        
 
-        fig.update_layout(title='Live Vehicle Data', xaxis_title='Time', yaxis_title='Values')
+        # Dynamisches Fenster von 10 Sekunden (mit datetime)
+        if self.timestamps:
+            max_time = self.timestamps[-1]
+            min_time = max_time - timedelta(seconds=10)
+        else:
+            # Fallback, wenn keine Daten vorhanden
+            min_time, max_time = 0, 10
+
+
+        # Feste Achsenbereiche definieren
+        fig.update_layout(
+            #title='Live Vehicle Data',
+            xaxis_title='Zeit',
+            yaxis_title='Messwerte',
+            xaxis=dict(range=[min_time, max_time]),  
+            yaxis=dict(range=[-50, 140], fixedrange=True)    # Y-Achse fix
+        )
+
         gauge_value = int(self.sensor1[-1]) if self.sensor1 else 0
         steering_value = int(self.sensor2[-1]) if self.sensor2 else 0
-        steering_text = f"Lenkwinkel: {steering_value}"
         direction_value = str(self.sensor3[-1]) if self.sensor3 else "--"
-        return fig, gauge_value, steering_value, steering_text, direction_value
+        
+        return fig, gauge_value, steering_value, direction_value
+
+
+    def update_driving_stats(self,n):
+        try:
+            # Konvertiere alle Spalten in numerisch
+            df_numeric = self.car.driving_dataframe.apply(pd.to_numeric, errors='coerce')
+
+            # Entferne die erste Spalte 'timestamp', falls vorhanden
+            if 'timestamp' in df_numeric.columns:
+                df_numeric = df_numeric.drop(columns=['timestamp'])
+
+            # Berechne min, mean, max, std für jede Spalte
+            stats = pd.DataFrame({
+                'Min': df_numeric.min(),
+                'Mean': df_numeric.mean(),
+                'Max': df_numeric.max(),
+                'Std': df_numeric.std()
+            })
+
+            # Transponieren, damit Spaltennamen als erste Spalte erscheinen
+            stats = stats.T.reset_index().rename(columns={'index': 'Metric'})
+            stats = stats.round(2)
+
+            # Erstelle Dash DataTable mit fester Spaltenbreite
+            table = dash_table.DataTable(
+                columns=[{"name": col, "id": col} for col in stats.columns],
+                data=stats.to_dict('records'),
+                style_table={'overflowX': 'auto'},
+                style_cell={
+                    'textAlign': 'center',
+                    'minWidth': '100px', 'width': '100px', 'maxWidth': '100px'
+                },
+                style_header={'fontWeight': 'bold'}
+            )
+
+            return html.Div([table], style={'margin-top': '20px'})
+        except Exception as e:
+            return f"Keine Daten verfügbar: {e}"
 
     def run(self):
-        """Endlosschleife: collect_data() alle interval Sekunden aufrufen."""
-        print("[DataCollector] Starte Datensammlung …")
-        try:
-            while True:
-                latest_measure = self.car.collect_data()  # Holt die aktuelle Messung direkt
-                # Erwartet: [timestamp, speed, steering_angle, direction]
+        """Endlosschleife: collect_data() """
 
-                if latest_measure.any():
-                    self.timestamps.append(latest_measure[0])
-                    self.sensor1.append(latest_measure[1])
-                    self.sensor2.append(latest_measure[2])
-                    self.sensor3.append(latest_measure[3])
+        while True:
+            latest_measure = self.car.collect_data()  # Holt die aktuelle Messung direkt
+            # Erwartet: [timestamp, speed, steering_angle, direction]
 
-                time.sleep(self.interval)
-        except KeyboardInterrupt:
-            print("[DataCollector] Datensammlung gestoppt.")
+            if latest_measure.any():
+                self.timestamps.append(latest_measure[0])
+                self.sensor1.append(latest_measure[1])
+                self.sensor2.append(latest_measure[2])
+                self.sensor3.append(latest_measure[3])
+
+            time.sleep(self.interval)

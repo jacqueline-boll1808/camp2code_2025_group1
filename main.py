@@ -19,33 +19,50 @@ from src.soniccar import *
 from src.sensorcar import *
 from helpers.dash_data_collector import DataCollector
 
-# Logger einrichten
 
+dash_app_started = False
+collector = None
+
+# Logger einrichten
 logging.basicConfig(
     filename="drive_recorder.log",
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s"
 )
 
+
 def setup_data_collector(car_instance) -> None:
-    collector = DataCollector(car=car_instance, interval=0.5)
-    time.sleep(1)
-    # Thread für DataCollector.run()
+    global collector, dash_app_started
+
+    
+    if collector is None:
+        collector = DataCollector(car=car_instance, interval=0.5)
+    else:
+        collector.car = car_instance  # Fahrzeug aktualisieren
+
+
+    #collector = DataCollector(car_instance, interval=0.5)
+    # Daten-Thread starten
     collector_thread = threading.Thread(target=collector.run, daemon=True)
     collector_thread.start()
     time.sleep(1)
 
-    # Thread für Dash-App
-    #dash_thread = threading.Thread(target=collector.app.run_server, kwargs={"debug": False}, daemon=True)
-    dash_thread = threading.Thread(target=collector.app.run_server, kwargs={"host": "0.0.0.0","debug": False, "use_reloader": False}, daemon=True)
-    dash_thread.start()
-    time.sleep(1)
+    # Dash-App nur einmal starten
+    if not dash_app_started:
+        dash_thread = threading.Thread(
+            target=collector.app.run_server,
+            kwargs={"host": "0.0.0.0", "port": 8050, "debug": False, "use_reloader": False},
+            daemon=True
+        )
+        dash_thread.start()
+        dash_app_started = True
 
 
 @click.command()
 @click.option('--modus', '--m', type=int, default=None, help="Startet Test für Klasse direkt.")
 @click.option('--dash-app', type=bool, default=None, help="Startet die Dash-App.")
 def main(modus, dash_app):
+    stop_event = threading.Event()
     try:
             with open("helpers/config.json", "r") as f:
                 data = json.load(f)
@@ -57,12 +74,19 @@ def main(modus, dash_app):
     else:
         print("config.json geladen...")
 
-
     while True:
         """Function to select the drive modes
         Args:
             modus (int): The mode that can be choosen by the user
         """
+        # >>> Dash-App einmalig abfragen <<<
+        if dash_app is None:
+            try:
+                dash_app = input('dash-app anzeigen? (1 = Ja, 0 = Nein): ').strip() == '1'
+            except:
+                print('Getroffene Auswahl nicht möglich.')
+                quit()
+
         print('-- FAHRMODI ----------------------------')
         modi = {
             1: 'Vorwärts und Rückwärts',
@@ -81,6 +105,7 @@ def main(modus, dash_app):
                 print('{i} - {name}'.format(i=m, name=modi[m]))
             print('--' * 20)
 
+    
         while modus == None or modus == 0:
             try:
                 modus_list = list(modi.keys())
@@ -91,13 +116,13 @@ def main(modus, dash_app):
                 print('Getroffene Auswahl nicht möglich.')
                 quit()
 
-        while dash_app == None:
-            try:
-                dash_app = input('dash-app starten? (0 = Nein, 1 = Ja): ').strip() == '1'
-                break
-            except:
-                print('Getroffene Auswahl nicht möglich.')
-                quit()
+        # while dash_app == None:
+        #     try:
+        #         dash_app = input('dash-app starten? (0 = Nein, 1 = Ja): ').strip() == '1'
+        #         break
+        #     except:
+        #         print('Getroffene Auswahl nicht möglich.')
+        #         quit()
 
     
 
@@ -108,14 +133,13 @@ def main(modus, dash_app):
             print('BaseCar wird erstellt....')
             try:
                 car = BaseCar(turning_offset, forward_A, forward_B)
+
                 print('...Fahrzeug erstellt.')
                 print()
                 if dash_app:
-                    print(f"dash_app: {dash_app}")
                     setup_data_collector(car)
-
-                
-
+                    print(f"dash_app: {dash_app}")
+                    time.sleep(1)
             except Exception as e:
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
                 print(e)
@@ -123,14 +147,13 @@ def main(modus, dash_app):
 
             x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
             if x == '':
-                car.drive_mode_1()
+                car.drive_mode_1(stop_event=stop_event)
                 # drive_mode_thread = threading.Thread(target=car.drive_mode_1, daemon=True)
                 # drive_mode_thread.start()
                 time.sleep(1)
             else:
                 print('Abbruch.')
-            modus = 0
-            #dash_app = None
+            modus = None
             car.export_log("Mode_1.csv")
 
             
@@ -148,8 +171,9 @@ def main(modus, dash_app):
                 print('...Fahrzeug erstellt.')
                 print()
                 if dash_app:
-                    print(f"dash_app: {dash_app}")
                     setup_data_collector(car)
+                    print(f"dash_app: {dash_app}")
+                    time.sleep(1)
             except Exception as e:
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
                 print(e)
@@ -157,10 +181,10 @@ def main(modus, dash_app):
 
             x = input('ACHTUNG! Das Auto wird ein Stück fahren!\n Drücken Sie ENTER zum Start.')
             if x == '':
-                car.drive_mode_2()
+                car.drive_mode_2(stop_event=stop_event)
             else:
                 print('Abbruch.')
-            modus = 0
+            modus = None
             car.export_log("Mode_2.csv")
 
         if modus == 3:
