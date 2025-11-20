@@ -37,7 +37,7 @@ except:
 else:
     print("config.json geladen...")
 
-sonic_car = SensorCar(turning_offset, forward_A, forward_B, references = calibrated_references, background_threshold=background_threshold, steering_multiplier=steering_multiplier)
+sonic_car = SensorCar(turning_offset, forward_A, forward_B, references_high = calibrated_references, background_threshold=background_threshold, steering_multiplier=steering_multiplier)
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
 # Globale Zustände
@@ -349,7 +349,7 @@ def yes_button_pressed(n_clicks, mode):
         # Linie messen
         line_ref = sonic_car._SensorCar__infrared.get_average(100)
         # Kalibrierung in SensorCar setzen
-        sonic_car._references = np.array(background_ref)  # oder kombiniert mit line_ref, falls nötig
+        sonic_car.__references_high = np.array(background_ref)  # oder kombiniert mit line_ref, falls nötig
         calibration_step = 0
         # Mode starten
         running = True

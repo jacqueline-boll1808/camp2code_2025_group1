@@ -51,7 +51,16 @@ class SensorCar(SonicCar):
     SUBINDEX_FACTOR = 1.2       #factor to be used while calculating the subindex to get a smooth transition between indexes
     #STEERING_MULTIPLIER = 1.3      #steering angle (realtive to straigt ride) will be powered by this number
 
-    def __init__(self, turning_offset:int = 0, forward_A:int = 0, forward_B:int = 0, steering_angle:int = 90, speed: int = 0, references: list = [300, 300, 300, 300, 300], background_threshold: float = 0.9, steering_multiplier:float = 1.3) -> None:
+    def __init__(self,
+                 turning_offset:int = 0,
+                 forward_A:int = 0, 
+                 forward_B:int = 0, 
+                 steering_angle:int = 90, 
+                 speed: int = 0, 
+                 references_high: list = [300, 300, 300, 300, 300], 
+                 references_low: list = [0, 0, 0, 0, 0], 
+                 background_threshold: float = 0.85, 
+                 steering_multiplier:float = 1.2) -> None:
         """
         Constructs attributes for SensorCar. Uses __init__() of SonicCar.
 
@@ -65,7 +74,8 @@ class SensorCar(SonicCar):
         super().__init__(turning_offset, forward_A, forward_B, steering_angle, speed)
         self.driving_dataframe = pd.DataFrame(columns=["timestamp", "speed", "steering_angle", "direction", "distance", "references"])
         self.__infrared = Infrared()
-        self._references = np.array(references)
+        self.__references_high = np.array(references_high)
+        self.__references_low = np.array(references_low)
         self.__background_threshold = background_threshold
         self.__steering_multiplier = steering_multiplier
 
@@ -73,22 +83,21 @@ class SensorCar(SonicCar):
         """
         Recording the reference for infrared sensors
         """
-        input('Place on background:')
+        input('Place on bright background:')
         background = self.__infrared.get_average(100)
-        # print('measured background:', background)
-        # input('Place on line:')
-        # line = self.__infrared.get_average(100)
-        # print('measured line:', line)
-        # print('calculated percentages on line:', np.array(line) / np.array(background))
-        self._references = np.array(background)
-        print('Reference:', self._references)
+        self.__references_high = np.array(background)
+        input('Place on a solid black area:')
+        black_area = self.__infrared.get_average(100)
+        self.__references_low = np.array(black_area)
+        print('Reference high:', self.__references_high)
+        print('Reference low:', self.__references_low)
     
     @property
     def references(self) ->list:
-        return self._references.tolist()
+        return self.__references_high.tolist()
     
     def has_default_references(self) -> bool:
-        return self._references.tolist() == [300, 300, 300, 300, 300]
+        return self.__references_high.tolist() == [300, 300, 300, 300, 300]
 
 
     def calculate_steering_angle(self) -> int:
@@ -97,7 +106,8 @@ class SensorCar(SonicCar):
         Returns:
             [int]: integer of the desired steering angle
         """
-        self.__percentages = np.array(self.__infrared.read_analog() / self._references)
+        self.__percentages = np.array((self.__infrared.read_analog() - self.__references_low) /
+                                      (self.__references_high - self.__references_low))
         index = self.__percentages.argmin()    #get index of sensor with minimum value
         sub_index = 0                   #offset to add or substract from index
         if 0 < index < 4:               #only calculate sub-index, if none of the corner sensors is the index
@@ -123,7 +133,7 @@ class SensorCar(SonicCar):
             steering_angle = 135
         
         
-        # print(index, sub_index+index, steering_angle, percentages)
+        # print(index, sub_index+index, steering_angle, self.__percentages)
 
         if self.__percentages[index] > self.__background_threshold:
             steering_angle = -1
@@ -187,7 +197,7 @@ class SensorCar(SonicCar):
                             i += 1
 
                         self.drive(90,-30)
-                        time.sleep(0.7)                  
+                        time.sleep(1)                  
 
                         self.stop(False)
                         cnt_background = 0
@@ -210,7 +220,7 @@ class SensorCar(SonicCar):
                             i += 1
 
                         self.drive(90,-30)
-                        time.sleep(0.7)
+                        time.sleep(1)
                     
                         self.stop(False)
                         cnt_background = 0
