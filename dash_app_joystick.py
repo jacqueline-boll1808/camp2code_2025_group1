@@ -7,6 +7,7 @@ from threading import Thread
 import logging
 import dash_daq as daq
 import pandas as pd
+from collections import deque
 
 from src.soniccar import SonicCar
 
@@ -20,9 +21,14 @@ car = SonicCar()
 # Globale Variablen
 stop_event = threading.Event()
 mode_status_flag = 'idle'
-x_data = []
-y_data = []
-y2_data = []
+# x_data = []
+# y_data = []
+# y2_data = []
+
+x_data = deque(maxlen=500)
+y_data = deque(maxlen=500)
+y2_data = deque(maxlen=500)
+
 legende_dash_plot = ["speed", "steering_angle", "direction"]
 #return [datetime.now(), self.speed, self.steering_angle, self.direction]  
 
@@ -147,8 +153,15 @@ def run_mode(mode, distance):
     Input('my-joystick-1', 'force')
 )
 def update_output(angle, force):
+    global mode_status_flag
+
     if angle is None or force is None:
         return "Warte auf Joystick-Daten..."
+    else:
+        if force > 0.1:
+            mode_status_flag = 'manuell'
+        else:
+            mode_status_flag = 'idle'
     try:
         #car.fahrbereitschaft = True
         #car.drive(max(180-angle, 135), force*50)
@@ -205,16 +218,20 @@ def handle_buttons(start_clicks, stop_clicks, mode, distance):
 )
 def update_buttons(n):
     global mode_status_flag
+    print(f'Aktueller status: {mode_status_flag}')
     if mode_status_flag == 'running':
         return True, False
     elif mode_status_flag == 'stopped':
-        print("stopped run_mode")
+        #print("stopped run_mode")
         #mode_status_flag = 'idle'
         return False, True
     elif mode_status_flag == 'finished':
-        print("finished run_mode")
+        #print("finished run_mode")
         mode_status_flag = 'idle'
         return False, True
+    elif mode_status_flag == 'manuell':
+        #print('manual mode')
+        return True, True
     return False, True
 
 # Live-Graph aktualisieren
@@ -229,7 +246,7 @@ def update_graph(n):
     try:
         #latest = car.get_log()  # Direkt car.get_log()
         latest = car.collect_data()
-        print("DEBUG get_log():", latest)  # Debug-Ausgabe
+        #print("DEBUG Letzte Messwerte:", latest)  # Debug-Ausgabe
         gauge_value = int(latest[1])
 
         x_data.append(latest[0])
@@ -248,8 +265,10 @@ def update_graph(n):
     # Immer eine Figur zurückgeben
     fig = go.Figure()
     if x_data and y_data:
-        fig.add_trace(go.Scatter(x=x_data, y=y_data, mode='lines+markers', name=legende_dash_plot[0]))
-        fig.add_trace(go.Scatter(x=x_data, y=y2_data, mode='lines+markers', name=legende_dash_plot[1]))
+        # fig.add_trace(go.Scatter(x=x_data, y=y_data, mode='lines+markers', name=legende_dash_plot[0]))
+        # fig.add_trace(go.Scatter(x=x_data, y=y2_data, mode='lines+markers', name=legende_dash_plot[1]))
+        fig.add_trace(go.Scatter(x=list(x_data), y=list(y_data), mode='lines+markers', name=legende_dash_plot[0]))
+        fig.add_trace(go.Scatter(x=list(x_data), y=list(y2_data), mode='lines+markers', name=legende_dash_plot[1]))
     fig.update_layout(title="Live-Daten von SonicCar", xaxis_title="Zeit", yaxis_title="Messwert")
     return fig, gauge_value
 
