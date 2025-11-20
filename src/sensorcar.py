@@ -71,9 +71,6 @@ class SensorCar(BaseCar):
             - Je nach Sensorindex wird der Lenkwinkel angepasst.
             - Stoppt automatisch, wenn kein Sensor mehr die Linie erkennt.
         """
-        #Fahrmd_5_speed = 30                #LÖSCHEN?
-        #self.drive(90, Fahrmd_5_speed)     #LÖSCHEN?
-
         # Mapping: Sensorindex -> Lenkwinkel + Text
         steering_map = {
             0: (45, "stark links"),
