@@ -69,6 +69,12 @@ class SensorCar(SonicCar):
         self.__background_threshold = background_threshold
         self.__steering_multiplier = steering_multiplier
 
+        # ---- Neue Attribute für Kalibrierung ----
+        self._cali_in_progress = False
+        self._cali_step = 0
+        self._background_ref = None
+        self._line_ref = None
+    
     def cali_references(self) -> None:
         """
         Recording the reference for infrared sensors
@@ -76,13 +82,20 @@ class SensorCar(SonicCar):
         input('Place on background:')
         background = self.__infrared.get_average(100)
         print('measured background:', background)
-        input('Place on line:')
+        #input('Place on line:')
         # line = self.__infrared.get_average(100)
         # print('measured line:', line)
         # print('calculated percentages on line:', np.array(line) / np.array(background))
         self._references = np.array(background)
         print('Reference:', self._references)
     
+
+    def _run_mode_after_calibration(self, mode):
+        if mode == 'mode5':
+            self.drive_mode_5(turn=False)
+        elif mode == 'mode6':
+            self.drive_mode_6()
+
     @property
     def references(self) ->list:
         return self._references.tolist()
@@ -152,9 +165,12 @@ class SensorCar(SonicCar):
         print(f"turn: {turn} stop_distance: {stop_distance}cm")
         self.stop_requested = False
         cnt_background = 0
+
         if self.has_default_references():
-                self.cali_references()
-                #calibrated_references = self.references
+            # Kalibrierung noch nicht durchgeführt → Abbruch und Dash-Button-Kalibrierung starten
+            print("Kalibrierung erforderlich! Bitte über Dash-Button durchführen.")
+            return
+
         try:
             while not self.should_stop():
                 angle = self.calculate_steering_angle()
@@ -196,10 +212,9 @@ class SensorCar(SonicCar):
                 else:
                     self.drive(angle,30)
                     cnt_background = 0
-                              
+
         except KeyboardInterrupt:
             self.stop(True)
-
 
     def drive_mode_6(self) -> None:
         """
@@ -209,7 +224,6 @@ class SensorCar(SonicCar):
         self.stop_requested = False
         print("-> drive_mode_6() called")
         self.drive_mode_5(True)
-        self.stop(True)
 
     def drive_mode_7(self) -> None:
         """

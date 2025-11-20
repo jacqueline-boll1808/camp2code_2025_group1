@@ -10,6 +10,7 @@ import numpy as np
 #from src.soniccar import SonicCar
 from src.sensorcar import SensorCar
 import json
+import numpy as np
 
 # Globale Variablen für Kalibrierung
 calibration_step = 0
@@ -37,7 +38,7 @@ except:
 else:
     print("config.json geladen...")
 
-sonic_car = SensorCar(turning_offset, forward_A, forward_B, references = calibrated_references, background_threshold=background_threshold, steering_multiplier=steering_multiplier)
+car = SensorCar(turning_offset, forward_A, forward_B, references = calibrated_references, background_threshold=background_threshold, steering_multiplier=steering_multiplier)
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
 # Globale Zustände
@@ -89,7 +90,7 @@ app.layout = html.Div([
         dbc.Row([
         dbc.Col([html.P('Wählen Sie einen Mode')]),
         dbc.Col([html.P('Geben Sie für Fahrmodi 3 und 4 eine Distanz ein')]),
-        dbc.Col([html.P('Bestätigungsbutton für Mode 5 und 6')])  
+        dbc.Col([html.P('Kalibrierbutton')])  
     ]),
 
     dbc.Row([
@@ -99,7 +100,7 @@ app.layout = html.Div([
             placeholder='Mode auswählen'
         )),
         dbc.Col(dcc.Input(id="input_distance", type="number", placeholder="Distanz [cm]")),
-        dbc.Col([html.Button('Bestätigen', id='yes_button', n_clicks=0)]) 
+        dbc.Col([html.Button('Kalibrierung starten', id='yes_button', n_clicks=0)]) 
     ]),
     dbc.Row([
         dbc.Col(html.Button('Start', id="start_button", n_clicks=0)),
@@ -123,12 +124,12 @@ def drive_thread_loop():
     while True:
         if running and current_mode:
             # Drive-Mode starten
-            if current_mode == 'mode1': sonic_car.drive_mode_1()
-            elif current_mode == 'mode2': sonic_car.drive_mode_2()
-            elif current_mode == 'mode3': sonic_car.drive_mode_3(min_distance=input_distance)
-            elif current_mode == 'mode4': sonic_car.drive_mode_4(min_distance=input_distance)
-            elif current_mode == 'mode5': sonic_car.drive_mode_5(turn = False)
-            elif current_mode == 'mode6': sonic_car.drive_mode_6()
+            if current_mode == 'mode1': car.drive_mode_1()
+            elif current_mode == 'mode2': car.drive_mode_2()
+            elif current_mode == 'mode3': car.drive_mode_3(min_distance=input_distance)
+            elif current_mode == 'mode4': car.drive_mode_4(min_distance=input_distance)
+            elif current_mode == 'mode5': car.drive_mode_5(turn = False)
+            elif current_mode == 'mode6': car.drive_mode_6()
 
             # ---- AUTOMATISCHES ENDE NACH KOMPLETTEM DURCHLAUF ----
             drive_finished_message = f"{current_mode} beendet."
@@ -144,7 +145,7 @@ def drive_thread_loop():
 # -------------------------------------------
 @app.callback(Output("plot", "figure"), Input("interval-update", "n_intervals"))
 def update_live_graph(n):
-    df_live = sonic_car.driving_dataframe
+    df_live = car.driving_dataframe
     fig = go.Figure()
     if not df_live.empty:
         for col in df_live.columns:
@@ -172,7 +173,7 @@ def update_live_graph(n):
 )
 
 def update_stats(n):
-    df = sonic_car.driving_dataframe
+    df = car.driving_dataframe
     if df.empty:
         # IMMER 5 Werte zurückgeben
         return "-", "-", "-", "-", "-"
@@ -189,7 +190,8 @@ def update_stats(n):
         times = pd.to_datetime(df_sorted["timestamp"])
         diffs = (times.diff().dt.total_seconds().fillna(0))
         diffs = pd.concat([diffs.iloc[1:], diffs.iloc[:1]]).reset_index(drop=True)
-        live_way = sum(df_sorted["speed"].abs() * diffs)
+        live_way = (df_sorted["speed"].abs() * diffs).sum()
+        #live_way = sum(df_sorted["speed"].abs() * diffs)
         live_full_time = (times.iloc[-1] - times.iloc[0]).total_seconds()
 
     return (
@@ -288,6 +290,13 @@ def start_drive(n, mode, min_dist):
             return "Bitte Mode wählen!"
         if running:
             return "Fahrt läuft bereits!"
+    
+        # Prüfen, ob Mode 5 oder 6 und Kalibrierung erforderlich
+        if mode in ['mode5', 'mode6'] and car.has_default_references():
+            current_mode = mode
+            return "Kalibrierung erforderlich! Bitte über Kalibrier-Button durchführen."
+        
+        # Normales Starten
         current_mode = mode
         running = True
         input_distance = min_dist if input_distance is not None else 20
@@ -304,29 +313,18 @@ def stop_car(n):
     global running
     if n > 0:
         running = False
-        sonic_car.stop(True)
+        car.stop(True)
         return "Auto gestoppt."
     return "Bereit."
 
 
 # -------------------------------------------
-# BESTÄTIGUNG BUTTON FÜR MODE 5/6
+# Kalibrierbutton (Mode5/6)
 # -------------------------------------------
 
 @app.callback(
     Output("status", "children", allow_duplicate=True),
-    Input("yes_button", "n_clicks"),
-    State("mode", "value"),
-    prevent_initial_call=True
-)
-@app.callback(
-    Output("status", "children", allow_duplicate=True),
-    Input("yes_button", "n_clicks"),
-    State("mode", "value"),
-    prevent_initial_call=True
-)
-@app.callback(
-    Output("status", "children", allow_duplicate=True),
+    Output("yes_button", "children", allow_duplicate=True),
     Input("yes_button", "n_clicks"),
     State("mode", "value"),
     prevent_initial_call=True
@@ -337,28 +335,24 @@ def yes_button_pressed(n_clicks, mode):
     if calibration_step == 0:
         calibration_step = 1
         selected_mode_after_calibration = mode
-        return "Auto auf Boden stellen und 'Bestätigen' klicken."
+        return "Fahrzeug auf Boden stellen", "Boden messen"
     
     elif calibration_step == 1:
-        # Boden messen
-        background_ref = sonic_car._SensorCar__infrared.get_average(100)
+        background_ref = car._SensorCar__infrared.get_average(100)
         calibration_step = 2
-        return f"Boden gemessen: {background_ref}. Jetzt Auto auf Linie stellen und 'Bestätigen' klicken."
+        return f"Boden gemessen: {background_ref}. Auto auf Linie stellen.", "Linie messen"
     
     elif calibration_step == 2:
-        # Linie messen
-        line_ref = sonic_car._SensorCar__infrared.get_average(100)
-        # Kalibrierung in SensorCar setzen
-        sonic_car._references = np.array(background_ref)  # oder kombiniert mit line_ref, falls nötig
+        line_ref = car._SensorCar__infrared.get_average(100)
+        car._references = np.array(background_ref)
+        calibration_step = 3
+        return f"Linie gemessen: {line_ref}.", "Kalibrierung beenden"
+    
+    elif calibration_step == 3:
         calibration_step = 0
-        # Mode starten
         running = True
         current_mode = selected_mode_after_calibration
-        return f"Kalibrierung abgeschlossen. Starte {current_mode}..."
-
-
-
-
+        return f"Kalibrierung abgeschlossen. Starte {current_mode}...", "Bereits kalibriert"
 
 # -------------------------------------------
 # CSV SPEICHERN
@@ -371,7 +365,7 @@ def save_data(n, filename):
         if not filename:
             return "Bitte Dateiname eingeben!"
         try:
-            sonic_car.export_log(filename)
+            car.export_log(filename)
             return f"Daten in '{filename}' gespeichert."
         except Exception as e:
             return f"Fehler beim Speichern: {e}"
