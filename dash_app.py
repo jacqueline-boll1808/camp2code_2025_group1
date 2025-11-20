@@ -490,7 +490,8 @@ def check_drive_finished(_) -> str:
     prevent_initial_call=True
 )
 def toggle_buttons(status: str) -> tuple:
-    """_summary_
+    """
+    Toggle disable of start and stop button depending status
 
     Args:
         status (str): String read from status
