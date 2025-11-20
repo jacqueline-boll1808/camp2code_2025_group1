@@ -96,7 +96,7 @@ app.layout = html.Div([
     dbc.Row([
         dbc.Col(dcc.Dropdown(
             id='mode',
-            options=[{'label': f'Mode {i}', 'value': f'mode{i}'} for i in range(1, 7)],
+            options=[{'label': f'Mode {i}', 'value': f'mode{i}'} for i in range(1, 8)],
             placeholder='Mode auswählen'
         )),
         dbc.Col(dcc.Input(id="input_distance", type="number", placeholder="Distanz [cm]")),
@@ -130,6 +130,7 @@ def drive_thread_loop():
             elif current_mode == 'mode4': car.drive_mode_4(min_distance=input_distance)
             elif current_mode == 'mode5': car.drive_mode_5(turn = False)
             elif current_mode == 'mode6': car.drive_mode_6()
+            elif current_mode == 'mode7': car.drive_mode_7()
 
             # ---- AUTOMATISCHES ENDE NACH KOMPLETTEM DURCHLAUF ----
             drive_finished_message = f"{current_mode} beendet."
@@ -291,8 +292,8 @@ def start_drive(n, mode, min_dist):
         if running:
             return "Fahrt läuft bereits!"
     
-        # Prüfen, ob Mode 5 oder 6 und Kalibrierung erforderlich
-        if mode in ['mode5', 'mode6'] and car.has_default_references():
+        # Prüfen, ob Mode 5, 6, 7 und Kalibrierung erforderlich
+        if mode in ['mode5', 'mode6', 'mode7'] and car.has_default_references():
             current_mode = mode
             return "Kalibrierung erforderlich! Bitte über Kalibrier-Button durchführen."
         
@@ -319,7 +320,7 @@ def stop_car(n):
 
 
 # -------------------------------------------
-# Kalibrierbutton (Mode5/6)
+# Kalibrierbutton (Mode5/6/7)
 # -------------------------------------------
 
 @app.callback(
