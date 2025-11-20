@@ -7,7 +7,6 @@ import time
 from datetime import datetime
 from dash import Dash, dcc, html, Input, Output, State
 import numpy as np
-#from src.soniccar import SonicCar
 from src.sensorcar import SensorCar
 import json
 import numpy as np
@@ -52,12 +51,12 @@ app.layout = html.Div([
     dbc.Row([
         dbc.Col(dcc.Input(id="csv_input", type="text", placeholder="Dateiname z.B. Mode_1.csv",
             style={
-                "height": "50px",      # gleiche Höhe wie Button
+                "height": "50px",     
                 "fontSize": "18px",
                 "padding": "10px",
                 "borderRadius": "12px",
                 "border": "1px solid #aaa",
-                "width": "100%"         # passt sich der Spalte an
+                "width": "100%"         
             }
         )),
 
@@ -137,11 +136,15 @@ app.layout = html.Div([
             placeholder='Mode auswählen'
         )),
         dbc.Col(dcc.Input(id="input_distance", type="number", placeholder="Distanz [cm]")),
-        dbc.Col(dbc.Progress(id="calib_progress", value=0, striped=True, animated=True, className="mt-3",)) 
+        dbc.Col(dbc.Progress(id="calib_progress", value=0, striped=True, animated=True,
+            style={
+                "width": "60%",           
+                "borderRadius": "12px",
+            })) 
     ]),
 
     dbc.Row([
-        # START Button: Grüner Kreis + START
+        # START Button
         dbc.Col(
             html.Button(
                 html.Div(
@@ -171,7 +174,7 @@ app.layout = html.Div([
             )
         ),
 
-        # STOP Button: Roter Kreis + STOP (klickbar)
+        # STOP Button
         dbc.Col(
             html.Button(
                 [
@@ -205,14 +208,12 @@ app.layout = html.Div([
         html.Button(
             html.Div(
                 [
-                    html.Div(
-                        "⚙️",
-                        style={
-                            "fontSize": "20px",
-                            "marginRight": "10px"
-                        }
-                    ),
-                    html.Span("KALIBRIEREN", style={"fontSize": "18px", "fontWeight": "bold"})
+                    html.Div("⚙️", style={
+                        "fontSize": "20px",
+                        "marginRight": "10px"
+                    }),
+                    html.Span(id="calib_button_text", children="KALIBRIEREN", 
+                            style={"fontSize": "18px", "fontWeight": "bold"})
                 ],
                 style={"display": "flex", "alignItems": "center", "justifyContent": "center"}
             ),
@@ -222,24 +223,25 @@ app.layout = html.Div([
                 "display": "flex",
                 "alignItems": "center",
                 "justifyContent": "center",
-                "width": "200px",
+                "width": "280px",
                 "borderRadius": "12px",
                 "padding": "10px",
-                "cursor": "pointer", 
+                "cursor": "pointer"
                 }
             )
         )
+
 
     ]),
     dbc.Row([
         dbc.Col(dcc.Input(id="csv_save", type="text", placeholder="Dateiname z.B. Mode_1.csv",
             style={
-                "height": "50px",      # gleiche Höhe wie Button
+                "height": "50px",     
                 "fontSize": "18px",
                 "padding": "10px",
                 "borderRadius": "12px",
                 "border": "1px solid #aaa",
-                "width": "100%"         # passt sich der Spalte an
+                "width": "100%"         
             }
         )),
         dbc.Col(
@@ -485,7 +487,7 @@ def stop_car(n):
 
 @app.callback(
     Output("status", "children", allow_duplicate=True),
-    Output("yes_button", "children", allow_duplicate=True),
+    Output("calib_button_text", "children"),
     Output("calib_progress", "value"),
     Input("yes_button", "n_clicks"),
     State("mode", "value"),
@@ -497,25 +499,41 @@ def yes_button_pressed(n_clicks, mode):
     if calibration_step == 0:
         calibration_step = 1
         selected_mode_after_calibration = mode
-        return "Fahrzeug auf Boden stellen", "Boden messen", 25
+        return (
+            "Fahrzeug auf Boden stellen",
+            "Boden messen",
+            25
+        )
     
     elif calibration_step == 1:
         background_ref = car._SensorCar__infrared.get_average(100)
         calibration_step = 2
-        return f"Boden gemessen: {background_ref}. Auto auf Linie stellen.", "Linie messen", 50
+        return (
+            f"Boden gemessen: {background_ref}. Auto auf Linie stellen.",
+            "Linie messen",
+            50
+        )
     
     elif calibration_step == 2:
         line_ref = car._SensorCar__infrared.get_average(100)
         car._references = np.array(background_ref)
         calibration_step = 3
-        return f"Linie gemessen: {line_ref}.", "Kalibrierung beenden", 75
+        return (
+            f"Linie gemessen: {line_ref}.",
+            "Kalibrierung beenden",
+            75
+        )
     
     elif calibration_step == 3:
         calibration_step = 0
         running = True
         current_mode = selected_mode_after_calibration
-        return f"Kalibrierung abgeschlossen. Starte {current_mode}...", "Bereits kalibriert", 100
-    
+        return (
+            f"Kalibrierung abgeschlossen. Starte {current_mode}...",
+            "Bereits kalibriert",
+            100
+        )
+
 
 # -------------------------------------------
 # CSV SPEICHERN
