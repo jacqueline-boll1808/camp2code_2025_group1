@@ -68,6 +68,7 @@ class SensorCar(SonicCar):
         self._references = np.array(references)
         self.__background_threshold = background_threshold
         self.__steering_multiplier = steering_multiplier
+        self.__percentages = [0,0,0,0,0]
 
         # ---- Neue Attribute für Kalibrierung ----
         self._cali_in_progress = False
@@ -147,14 +148,17 @@ class SensorCar(SonicCar):
         """
         Write collected data to DataFrame for postprocessing
         """
-        date_time = datetime.now()
-        date_time_string = date_time.strftime("%Y-%d-%m %H:%M:%S.%f")
-        rounded_percentages = [0.0,0.0,0.0,0.0,0.0]
-        for i in range(len(self.__percentages)):
-            rounded_percentages[i] = round(self.__percentages[i],2)
+        try: 
+            date_time = datetime.now()
+            date_time_string = date_time.strftime("%Y-%d-%m %H:%M:%S.%f")
+            rounded_percentages = [0.0,0.0,0.0,0.0,0.0]
+            for i in range(len(self.__percentages)):
+                rounded_percentages[i] = round(self.__percentages[i],2)
 
-        print(f"{date_time_string}: {rounded_percentages} angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {self.distance}")
-        self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction, self.distance, self.steering_angle]
+            print(f"{date_time_string}: {rounded_percentages} angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {self.distance}")
+            self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction, self.distance, self.steering_angle]
+        except:
+            super().collect_data()
 
     def drive_mode_5(self, turn:bool = False, stop_distance:int = 0) ->None:
         """
