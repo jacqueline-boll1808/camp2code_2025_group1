@@ -34,6 +34,7 @@ class SensorCar(BaseCar):
         super().__init__()
         self._ultrasonic = Ultrasonic()
         self._infrared = Infrared()
+        self._stop_requested = False
 
     def get_distance(self):
         """
@@ -103,6 +104,12 @@ class SensorCar(BaseCar):
             min_index = data.index(min(data))
             angle, text = steering_map[min_index]
 
+            # Abbruch durch Benutzer
+            if self._stop_requested:
+                print("Abbruch durch Benutzer")
+                self.stop()
+                break
+
             self.drive(angle, Fahrmd_5_speed)
             print(f"Korrektur: {text}")
             time.sleep(0.1)
@@ -151,7 +158,10 @@ class SensorCar(BaseCar):
                 time.sleep(0.5)
                 self.drive(reminder_angle, 30)
 
-
+            if self._stop_requested:
+                print("Abbruch durch Benutzer")
+                self.stop()
+                break
 
             # Kleinster Wert bestimmt die Richtung
             min_index = data.index(min(data))
@@ -220,6 +230,10 @@ class SensorCar(BaseCar):
                 time.sleep(1)
                 self.drive(reminder_angle, 30)
 
+            if self._stop_requested:
+                print("Abbruch durch Benutzer")
+                self.stop()
+                break
 
 
             # Kleinster Wert bestimmt die Richtung
