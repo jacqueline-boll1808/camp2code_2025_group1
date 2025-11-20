@@ -110,6 +110,12 @@ app.layout = dbc.Container([
 )
 
 def start_mode(btn5, btn6, btn7, btnstop):
+    """
+    Auswahl der Modi-Buttons 5-7 um in SensorCar Fahrmodi 5-7 zu starten
+
+    Stop-Button beendet jeden SensorCar-Fahrmodus indem die Methode "self._stop_requested" in sensorcar aufruft
+
+    """
     ctx = dash.callback_context
     if not ctx.triggered:
         return "Bitte einen Fahrmodus auswählen."
@@ -123,8 +129,8 @@ def start_mode(btn5, btn6, btn7, btnstop):
         car.Fahrmodus6(); return "Fahrmodus 6 gestartet."
     elif button_id == "btn-7":
         car.Fahrmodus7(); return "Fahrmodus 7 gestartet."
-    elif button_id == "btn-stop":
-        car._stop_requested = True
+    elif button_id == "btn-stop": 
+        car._stop_requested = True;  
         
 
 
