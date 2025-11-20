@@ -34,7 +34,29 @@ class DataCollector:
         # Layout definieren
         self.app.layout = html.Div([
             html.H1('Raspberry PI Car - Live Data'),
-            dcc.Graph(id='live-graph', style={'margin-top': '0px'}),         
+            #dcc.Graph(id='live-graph', style={'margin-top': '0px'}),   
+            dbc.Row([
+                dbc.Col([
+                    html.Div([
+                        html.H5("Messwerte auswählen"),
+                        dcc.RadioItems(
+                            id='graph-selector',
+                            options=[
+                                {'label': 'Alle', 'value': 'all'},
+                                {'label': 'Speed', 'value': 'speed'},
+                                {'label': 'Steering', 'value': 'steering'},
+                                {'label': 'Direction', 'value': 'direction'}
+                            ],
+                            value='all',
+                            style={'display': 'block', 'margin-top': '10px'}
+                        )
+                    ], style={'padding': '10px', 'border': '1px solid #ccc', 'border-radius': '5px'})
+                ], width=2, style={'margin-top': '100px'}),  # Linke Spalte für Radio Buttons
+
+                dbc.Col([
+                    dcc.Graph(id='live-graph', style={'margin-top': '0px'})
+                ], width=10)  # Rechte Spalte für den Graphen
+            ]),      
 
             dbc.Row([
                 dbc.Col([
@@ -62,7 +84,8 @@ class DataCollector:
             Output('speed-gauge', 'value'),
             Output('steering-bar', 'value'),
             Output('direction-led', 'value'),
-            Input('interval-component', 'n_intervals')
+            Input('interval-component', 'n_intervals'),
+            Input('graph-selector', 'value')
         )(self.update_graph)
 
         self.app.callback(
@@ -70,16 +93,27 @@ class DataCollector:
         Input('interval-component', 'n_intervals')
         )(self.update_driving_stats)
 
-    def update_graph(self, n):
-        zeitfenster = 30 #Zeitfenster für Graph -> Letzte x Sekunden werden angezeigt
+    def update_graph(self, n, selected):
         # Erzeugt die Plotly-Grafik aus den gespeicherten Daten
         fig = go.Figure()
+        if selected == 'all' or selected == 'speed':
+            fig.add_trace(go.Scatter(x=list(self.timestamps), y=list(self.sensor1),
+                                    mode='lines', name='Speed'))
+        if selected == 'all' or selected == 'steering':
+            fig.add_trace(go.Scatter(x=list(self.timestamps), y=list(self.sensor2),
+                                    mode='lines', name='Steering'))
+        if selected == 'all' or selected == 'direction':
+            fig.add_trace(go.Scatter(x=list(self.timestamps), y=list(self.sensor3),
+                                    mode='lines', name='Direction'))
+
         # fig.add_trace(go.Scatter(x=list(self.timestamps), y=list(self.sensor1), mode='lines+markers', name='Speed'))
         # fig.add_trace(go.Scatter(x=list(self.timestamps), y=list(self.sensor2), mode='lines+markers', name='Steering'))
         # fig.add_trace(go.Scatter(x=list(self.timestamps), y=list(self.sensor3), mode='lines+markers', name='Direction'))
-        fig.add_trace(go.Scatter(x=list(self.timestamps), y=list(self.sensor1), mode='lines', name='Speed'))
-        fig.add_trace(go.Scatter(x=list(self.timestamps), y=list(self.sensor2), mode='lines', name='Steering'))
-        fig.add_trace(go.Scatter(x=list(self.timestamps), y=list(self.sensor3), mode='lines', name='Direction'))
+
+        #fig.add_trace(go.Scatter(x=list(self.timestamps), y=list(self.sensor1), mode='lines', name='Speed'))
+        #fig.add_trace(go.Scatter(x=list(self.timestamps), y=list(self.sensor2), mode='lines', name='Steering'))
+        #fig.add_trace(go.Scatter(x=list(self.timestamps), y=list(self.sensor3), mode='lines', name='Direction'))
+
         #fig.update_layout(title='Live Vehicle Data', xaxis_title='Time', yaxis_title='Values')
 
         # Feste Achsenbereiche definieren
@@ -87,7 +121,8 @@ class DataCollector:
             #title='Live Vehicle Data',
             xaxis_title='Zeit',
             yaxis_title='Messwerte',
-            yaxis=dict(range=[-50, 140], fixedrange=True)    # Y-Achse fix
+            yaxis=dict(range=[-50, 140], fixedrange=True),    # Y-Achse fix
+            showlegend=True
         )
 
         gauge_value = int(self.sensor1[-1]) if self.sensor1 else 0
