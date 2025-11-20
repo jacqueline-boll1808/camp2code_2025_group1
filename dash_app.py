@@ -522,7 +522,7 @@ def yes_button_pressed(n_clicks, mode):
             calibration_step = 3
             return (
                 f"Linie gemessen: {line_ref}.",
-                "Kalibrierung beenden",
+                "Mode",
                 75
             )
         

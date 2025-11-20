@@ -105,6 +105,8 @@ class SensorCar(SonicCar):
             self.drive_mode_5(turn=False)
         elif mode == 'mode6':
             self.drive_mode_6()
+        elif mode == 'mode7':
+            self.drive_mode_7()
 
     @property
     def references(self) ->list:
