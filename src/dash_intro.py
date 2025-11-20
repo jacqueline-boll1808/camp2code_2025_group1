@@ -16,7 +16,11 @@ from dash import Dash, dcc, html, Input, Output
 import dash_bootstrap_components as dbc
 import pandas as pd
 import plotly.express as px
-from logger import CarLogger
+from src.logger import CarLogger
+from src.sensorcar import SensorCar
+
+# Fahrzeugobjekt
+car = SensorCar()
 
 # Logger initialisieren und KPIs berechnen
 logger = CarLogger()
@@ -63,6 +67,16 @@ app.layout = dbc.Container([
             dbc.CardBody(html.H4(f"{kpis['gesamt_fahrzeit']:.2f} Sekunden"))
         ])),
     ]),
+    html.Hr(),
+    
+    # Menü für Fahrmodi
+    html.H3("Fahrmodus starten"),
+    dbc.Row([
+        dbc.Col(dbc.Button("Fahrmodus 5", id="btn-5", color="primary")),
+        dbc.Col(dbc.Button("Fahrmodus 6", id="btn-6", color="primary")),
+        dbc.Col(dbc.Button("Fahrmodus 7", id="btn-7", color="primary")),
+    ]),
+    html.Div(id="status-output", style={"margin Top": "20px"}),
 
     html.Hr(),
 
@@ -83,6 +97,28 @@ app.layout = dbc.Container([
     # Graph für die gewählten Fahrdaten
     dcc.Graph(id="data-graph")
 ])
+
+# Callback für Fahrmodi
+@app.callback(
+        Output("status-output", "children"),
+        [Input("btn-5", "n_clicks"),
+         Input("btn-6", "n_clicks"),
+         Input("btn-7", "n_clicks")]
+)
+
+def start_mode(btn5, btn6, btn7):
+    ctx = dash.callback_context
+    if not ctx.triggered:
+        return "Bitte einen Fahrmodus auswählen."
+    button_id = ctx.triggered[0]["prop_id"].split(".")[0]
+
+    if button_id == "btn-5":
+        car.Fahrmodus5(); return "Fahrmodus 5 gestartet."
+    elif button_id == "btn-6":
+        car.Fahrmodus6(); return "Fahrmodus 6 gestartet."
+    elif button_id == "btn-7":
+        car.Fahrmodus7(); return "Fahrmodus 7 gestartet."
+
 
 @app.callback(
     Output("data-graph", "figure"),
