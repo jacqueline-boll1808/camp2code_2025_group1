@@ -581,7 +581,7 @@ def yes_button_pressed(n_clicks: int, mode: str)->tuple:
             car.references_high = np.array(background_ref)
             calibration_step = 2
             return (
-                f"Boden gemessen: {background_ref}. Auto auf Linie stellen.",
+                f"Boden gemessen: {background_ref}. Auto auf schwarze Fläche stellen.",
                 "Fläche messen",
                 50
             )
