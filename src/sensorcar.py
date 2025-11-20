@@ -75,7 +75,7 @@ class SensorCar(SonicCar):
         self.driving_dataframe = pd.DataFrame(columns=["timestamp", "speed", "steering_angle", "direction", "distance", "references"])
         self.__infrared = Infrared()
         self.__references_high = np.array(references_high)
-        self.__references_low = np.array(references_low)
+        self.references_low = np.array(references_low)
         self.__background_threshold = background_threshold
         self.__steering_multiplier = steering_multiplier
         self.__percentages = [0,0,0,0,0]
@@ -92,12 +92,14 @@ class SensorCar(SonicCar):
         """
         input('Place on bright background:')
         background = self.__infrared.get_average(100)
-        self.__references_high = np.array(background)
+        self.__references_high = background
+        #self.__references_high = np.array(background)
         input('Place on a solid black area:')
         black_area = self.__infrared.get_average(100)
-        self.__references_low = np.array(black_area)
+        self.references_low = black_area
+        #self.references_low = np.array(black_area)
         print('Reference high:', self.__references_high)
-        print('Reference low:', self.__references_low)
+        print('Reference low:', self.references_low)
     
 
     def _run_mode_after_calibration(self, mode):
@@ -109,8 +111,13 @@ class SensorCar(SonicCar):
             self.drive_mode_7()
 
     @property
-    def references(self) ->list:
+    def references_high(self) ->list:
         return self.__references_high.tolist()
+    
+    # Setter references
+    @references_high.setter
+    def references_high(self, references_high: np.array)->None:
+        self.__references_high = references_high
     
     def has_default_references(self) -> bool:
         return self.__references_high.tolist() == [300, 300, 300, 300, 300]
@@ -122,8 +129,8 @@ class SensorCar(SonicCar):
         Returns:
             [int]: integer of the desired steering angle
         """
-        self.__percentages = np.array((self.__infrared.read_analog() - self.__references_low) /
-                                      (self.__references_high - self.__references_low))
+        self.__percentages = np.array((self.__infrared.read_analog() - self.references_low) /
+                                      (self.__references_high - self.references_low))
         index = self.__percentages.argmin()    #get index of sensor with minimum value
         sub_index = 0                   #offset to add or substract from index
         if 0 < index < 4:               #only calculate sub-index, if none of the corner sensors is the index
