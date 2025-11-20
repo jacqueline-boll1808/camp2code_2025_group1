@@ -252,13 +252,24 @@ def main(modus):
 
             print('SensorCar wird erstellt....')
             try:
-                car = SensorCar(turning_offset, forward_A, forward_B)
+                car = SensorCar(turning_offset, forward_A, forward_B, references=calibrated_references)
                 print('...Fahrzeug erstellt.')
                 print()
             except Exception as e:
                 print("FEHLER: Fahrzeug konnte nicht erstellt werden!")
                 print(e)
                 quit()
+            if car.has_default_references():
+                car.cali_references()
+                calibrated_references = car.references
+            x = input('Fahrzeg bitte auf den Anfang der Linie stellen...!\n Drücken Sie ENTER zum Start.')
+            if x == '':
+                try:
+                    car.drive_mode_7()
+                except KeyboardInterrupt:
+                    car.stop()
+            else:
+                print('Abbruch.')
             modus = 0
             car.export_log("Mode_7.csv")
 

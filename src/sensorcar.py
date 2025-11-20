@@ -107,18 +107,18 @@ class SensorCar(SonicCar):
         Returns:
             [int]: integer of the desired steering angle
         """
-        percentages = np.array(self.__infrared.read_analog() / self._references)
-        index = percentages.argmin()    #get index of sensor with minimum value
+        self.__percentages = np.array(self.__infrared.read_analog() / self._references)
+        index = self.__percentages.argmin()    #get index of sensor with minimum value
         sub_index = 0                   #offset to add or substract from index
         if 0 < index < 4:               #only calculate sub-index, if none of the corner sensors is the index
-            if percentages[index-1] < percentages[index+1]:
-                sub_index = -(1-percentages[index-1])*self.SUBINDEX_FACTOR
-            elif percentages[index-1] > percentages[index+1]:
-                sub_index = (1-percentages[index+1])*self.SUBINDEX_FACTOR
+            if self.__percentages[index-1] < self.__percentages[index+1]:
+                sub_index = -(1-self.__percentages[index-1])*self.SUBINDEX_FACTOR
+            elif self.__percentages[index-1] > self.__percentages[index+1]:
+                sub_index = (1-self.__percentages[index+1])*self.SUBINDEX_FACTOR
         elif index == 0:
-            sub_index = (1-percentages[1])*self.SUBINDEX_FACTOR
+            sub_index = (1-self.__percentages[1])*self.SUBINDEX_FACTOR
         elif index == 4:
-            sub_index = (1-percentages[3])*self.SUBINDEX_FACTOR
+            sub_index = (1-self.__percentages[3])*self.SUBINDEX_FACTOR
 
         analog_index = sub_index+index
 
@@ -135,7 +135,7 @@ class SensorCar(SonicCar):
         
         # print(index, sub_index+index, steering_angle, percentages)
 
-        if percentages[index] > self.BACKGROUND_THRESHOLD:
+        if self.__percentages[index] > self.BACKGROUND_THRESHOLD:
             steering_angle = -1
 
         return steering_angle
@@ -146,23 +146,29 @@ class SensorCar(SonicCar):
         """
         date_time = datetime.now()
         date_time_string = date_time.strftime("%Y-%d-%m %H:%M:%S")
-        print(f"{date_time_string}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {self.distance}")
+        rounded_percentages = [0.0,0.0,0.0,0.0,0.0]
+        for i in range(len(self.__percentages)):
+            rounded_percentages[i] = round(self.__percentages[i],2)
+
+        print(f"{date_time_string}: {rounded_percentages} angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {self.distance}")
         self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction, self.distance, self.steering_angle]
 
-    def drive_mode_5(self, turn:bool = False) ->None:
+    def drive_mode_5(self, turn:bool = False, stop_distance:int = 0) ->None:
         """
         Fahrmodus 5 - Linienfahrt:
         Folgen einer Linie bis zum Ende, dann Stopp.
         """
         print("-> drive_mode_5() called")
-        print(f"turn={turn}")
+        print(f"turn: {turn} stop_distance: {stop_distance}cm")
         background = True
         cnt_background = 0
         try:
             while background:
                 angle = self.calculate_steering_angle()
 
-                if angle == -1:
+                if 0 < self.distance < stop_distance:
+                    self.stop(True)
+                elif angle == -1:
                         if cnt_background == 5:
                             self.stop(True)
                             background = False
@@ -174,10 +180,10 @@ class SensorCar(SonicCar):
                         time.sleep(0.7)
 
                         self.drive(45,30)
-                        time.sleep(0.7)
+                        time.sleep(0.5)
 
                         self.drive(135,-30)
-                        time.sleep(1.5)
+                        time.sleep(1.2)
                         
                         self.stop(True)
                         cnt_background = 0
@@ -216,8 +222,4 @@ class SensorCar(SonicCar):
         Folgen einer Linie bis ein Hindernis erkannt wird.
         """
         print("-> drive_mode_7() called")
-        try:
-            while True:
-                pass
-        except KeyboardInterrupt:
-            self.stop(True)
+        self.drive_mode_5(True,40)
