@@ -28,7 +28,8 @@ class SensorCar(SonicCar):
             safe_sleep (duration): sleep for duration while listening to the state of stop_requested
             collect_data (): Logs driving data to driving_dataframe
             cali_references (): Sets reference for infrared sensors
-            read_digital (): returns list of 0 and 1 for each sensor depending on if line was recognized
+            calculate_steering_angle (): returns a steering angle depending on which infrared sensors recognized the line
+            has_default_references (): returns True/False depending on if the object still has default references [300,300,300,300,300] for infrared sensors
             drive_mode_1 (): Starts drive mode 1
             drive_mode_2 (): Starts drive mode 2
             drive_mode_3 (): Starts drive mode 3
@@ -44,12 +45,13 @@ class SensorCar(SonicCar):
             direction (int): Get direction of Backwheels 
             angles_dict (dict): Get dictionary with angles for driving left, right and straight
             distance (int): Get distance measured by ultrasonic sensors in cm
+            references (list): Get the references set for the infrared sensors
     """
-    BACKGROUND_THRESHOLD = 0.9  #percentage above a sensor value is considered as background (and not a line)
+    #BACKGROUND_THRESHOLD = 0.9  #percentage above a sensor value is considered as background (and not a line)
     SUBINDEX_FACTOR = 1.2       #factor to be used while calculating the subindex to get a smooth transition between indexes
-    STEERING_MULTIPLIER = 1.3      #steering angle (realtive to straigt ride) will be powered by this number
+    #STEERING_MULTIPLIER = 1.3      #steering angle (realtive to straigt ride) will be powered by this number
 
-    def __init__(self, turning_offset:int = 0, forward_A:int = 0, forward_B:int = 0, steering_angle:int = 90, speed: int = 0, references: list = [300, 300, 300, 300, 300]) -> None:
+    def __init__(self, turning_offset:int = 0, forward_A:int = 0, forward_B:int = 0, steering_angle:int = 90, speed: int = 0, references: list = [300, 300, 300, 300, 300], background_threshold: float = 0.9, steering_multiplier:float = 1.3) -> None:
         """
         Constructs attributes for SensorCar. Uses __init__() of SonicCar.
 
@@ -64,6 +66,8 @@ class SensorCar(SonicCar):
         self.driving_dataframe = pd.DataFrame(columns=["timestamp", "speed", "steering_angle", "direction", "distance", "references"])
         self.__infrared = Infrared()
         self._references = np.array(references)
+        self.__background_threshold = background_threshold
+        self.__steering_multiplier = steering_multiplier
 
     def cali_references(self) -> None:
         """
@@ -72,7 +76,7 @@ class SensorCar(SonicCar):
         input('Place on background:')
         background = self.__infrared.get_average(100)
         print('measured background:', background)
-        # input('Place on line:')
+        input('Place on line:')
         # line = self.__infrared.get_average(100)
         # print('measured line:', line)
         # print('calculated percentages on line:', np.array(line) / np.array(background))
@@ -80,26 +84,12 @@ class SensorCar(SonicCar):
         print('Reference:', self._references)
     
     @property
-    def references(self):
+    def references(self) ->list:
         return self._references.tolist()
     
-    def has_default_references(self):
+    def has_default_references(self) -> bool:
         return self._references.tolist() == [300, 300, 300, 300, 300]
 
-    
-    def read_digital(self) -> list:
-        """
-        Reads the value of the infrared module as digital.
-
-        Returns:
-            list: List of digitized measurement of the sensors using the reference as threshold.
-        """
-        percentages = np.array(self.__infrared.read_analog() / self._references)
-        min_index = percentages.argmin()
-        digital = [0,0,0,0,0]
-        if percentages[min_index] < self.BACKGROUND_THRESHOLD:
-            digital[min_index] = 1
-        return digital
 
     def calculate_steering_angle(self) -> int:
         """Reads the value of the infrared and calcluates a smooth steering angle
@@ -123,7 +113,7 @@ class SensorCar(SonicCar):
         analog_index = sub_index+index
 
         steering_angle_tmp = (analog_index/4)*90 - 45       #angles between 0° - 90° possible; substract -45 to get angles between -45° and +45°
-        steering_angle_multiplied = steering_angle_tmp*self.STEERING_MULTIPLIER + 90 #multiplied by STEERING_MULTIPLIER, added 90° as this is a stright ride
+        steering_angle_multiplied = steering_angle_tmp*self.__steering_multiplier + 90 #multiplied by STEERING_MULTIPLIER, added 90° as this is a stright ride
         steering_angle = round(steering_angle_multiplied)
 
         #make sure, we don't exeed the boundaries of 45° min, 135° max
@@ -135,7 +125,7 @@ class SensorCar(SonicCar):
         
         # print(index, sub_index+index, steering_angle, percentages)
 
-        if self.__percentages[index] > self.BACKGROUND_THRESHOLD:
+        if self.__percentages[index] > self.__background_threshold:
             steering_angle = -1
 
         return steering_angle
@@ -160,10 +150,13 @@ class SensorCar(SonicCar):
         """
         print("-> drive_mode_5() called")
         print(f"turn: {turn} stop_distance: {stop_distance}cm")
-        background = True
+        self.stop_requested = False
         cnt_background = 0
+        if self.has_default_references():
+                self.cali_references()
+                #calibrated_references = self.references
         try:
-            while background:
+            while not self.should_stop():
                 angle = self.calculate_steering_angle()
 
                 if 0 < self.distance < stop_distance:
@@ -171,7 +164,7 @@ class SensorCar(SonicCar):
                 elif angle == -1:
                         if cnt_background == 5:
                             self.stop(True)
-                            background = False
+                            break
                         else:
                             cnt_background += 1
                 elif angle < 46 and turn == True:
@@ -185,7 +178,7 @@ class SensorCar(SonicCar):
                         self.drive(135,-30)
                         time.sleep(1.2)
                         
-                        self.stop(True)
+                        self.stop(False)
                         cnt_background = 0
                 elif angle > 134 and turn == True:
                         #do a 3-point right turn
@@ -198,7 +191,7 @@ class SensorCar(SonicCar):
                         self.drive(45,-30)
                         time.sleep(1.5)
 
-                        self.stop(True)
+                        self.stop(False)
                         cnt_background = 0
                 else:
                     self.drive(angle,30)
@@ -213,8 +206,10 @@ class SensorCar(SonicCar):
         Fahrmodus 6 - Erweiterete Linienfahrt:
         Folgen einer Linie mit Kurvenradius kleiner dem maximalen Radius.
         """
+        self.stop_requested = False
         print("-> drive_mode_6() called")
         self.drive_mode_5(True)
+        self.stop(True)
 
     def drive_mode_7(self) -> None:
         """
