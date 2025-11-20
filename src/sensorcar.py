@@ -28,7 +28,8 @@ class SensorCar(SonicCar):
             safe_sleep (duration): sleep for duration while listening to the state of stop_requested
             collect_data (): Logs driving data to driving_dataframe
             cali_references (): Sets reference for infrared sensors
-            read_digital (): returns list of 0 and 1 for each sensor depending on if line was recognized
+            calculate_steering_angle (): returns a steering angle depending on which infrared sensors recognized the line
+            has_default_references (): returns True/False depending on if the object still has default references [300,300,300,300,300] for infrared sensors
             drive_mode_1 (): Starts drive mode 1
             drive_mode_2 (): Starts drive mode 2
             drive_mode_3 (): Starts drive mode 3
@@ -44,6 +45,7 @@ class SensorCar(SonicCar):
             direction (int): Get direction of Backwheels 
             angles_dict (dict): Get dictionary with angles for driving left, right and straight
             distance (int): Get distance measured by ultrasonic sensors in cm
+            references (list): Get the references set for the infrared sensors
     """
     #BACKGROUND_THRESHOLD = 0.9  #percentage above a sensor value is considered as background (and not a line)
     SUBINDEX_FACTOR = 1.2       #factor to be used while calculating the subindex to get a smooth transition between indexes
@@ -82,26 +84,12 @@ class SensorCar(SonicCar):
         print('Reference:', self._references)
     
     @property
-    def references(self):
+    def references(self) ->list:
         return self._references.tolist()
     
-    def has_default_references(self):
+    def has_default_references(self) -> bool:
         return self._references.tolist() == [300, 300, 300, 300, 300]
 
-    
-    def read_digital(self) -> list:
-        """
-        Reads the value of the infrared module as digital.
-
-        Returns:
-            list: List of digitized measurement of the sensors using the reference as threshold.
-        """
-        percentages = np.array(self.__infrared.read_analog() / self._references)
-        min_index = percentages.argmin()
-        digital = [0,0,0,0,0]
-        if percentages[min_index] < self.BACKGROUND_THRESHOLD:
-            digital[min_index] = 1
-        return digital
 
     def calculate_steering_angle(self) -> int:
         """Reads the value of the infrared and calcluates a smooth steering angle
