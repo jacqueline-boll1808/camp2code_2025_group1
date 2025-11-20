@@ -126,7 +126,7 @@ app.layout = html.Div([
 
         dbc.Row([
         dbc.Col([html.P('Wählen Sie einen Mode')]),
-        dbc.Col([html.P('Geben Sie für Fahrmodi 3 und 4 eine Distanz ein')]),
+        dbc.Col([html.P('Geben Sie für Fahrmodi 3, 4 und 7 eine Distanz ein')]),
         dbc.Col([html.P('Kalibrierbutton und Kalibrierfortschritt')])  
     ]),
 
@@ -294,7 +294,7 @@ def drive_thread_loop() -> None:
             elif current_mode == 'mode4': car.drive_mode_4(min_distance=input_distance)
             elif current_mode == 'mode5': car.drive_mode_5(turn = False)
             elif current_mode == 'mode6': car.drive_mode_6()
-            elif current_mode == 'mode7': car.drive_mode_7()
+            elif current_mode == 'mode7': car.drive_mode_7(min_distance=input_distance)
 
             # ---- AUTOMATISCHES ENDE NACH KOMPLETTEM DURCHLAUF ----
             drive_finished_message = f"{current_mode} beendet."
@@ -582,7 +582,7 @@ def yes_button_pressed(n_clicks: int, mode: str)->tuple:
             calibration_step = 2
             return (
                 f"Boden gemessen: {background_ref}. Auto auf Linie stellen.",
-                "Linie messen",
+                "Fläche messen",
                 50
             )
         
