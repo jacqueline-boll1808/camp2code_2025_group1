@@ -589,12 +589,21 @@ def yes_button_pressed(n_clicks: int, mode: str)->tuple:
         elif calibration_step == 2:
             line_ref = car._SensorCar__infrared.get_average(100)
             car.references_low = np.array(line_ref)
-            calibration_step = 3
-            return (
-                f"Linie gemessen: {line_ref}.",
-                "Mode",
-                75
-            )
+            if (car.references_low == car.references_high).any():
+                calibration_step = 0
+                car.references_high = np.array([300,300,300,300,300])
+                return (
+                    f"Kalibrierung nicht erfolgreich, bitte wiederholen.",
+                    f"KALIBRIEREN",
+                    0
+                )
+            else:
+                calibration_step = 3
+                return (
+                    f"Linie gemessen: {line_ref}.",
+                    f"Starte {mode}.",
+                    75
+                )
         
         elif calibration_step == 3:
             calibration_step = 0
