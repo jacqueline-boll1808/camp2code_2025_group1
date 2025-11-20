@@ -74,7 +74,7 @@ class SensorCar(SonicCar):
         super().__init__(turning_offset, forward_A, forward_B, steering_angle, speed)
         self.driving_dataframe = pd.DataFrame(columns=["timestamp", "speed", "steering_angle", "direction", "distance", "references"])
         self.__infrared = Infrared()
-        self.references_high = np.array(references_high)
+        self.__references_high = np.array(references_high)
         self.references_low = np.array(references_low)
         self.__background_threshold = background_threshold
         self.__steering_multiplier = steering_multiplier
@@ -92,13 +92,13 @@ class SensorCar(SonicCar):
         """
         input('Place on bright background:')
         background = self.__infrared.get_average(100)
-        self.references_high = background
-        #self.references_high = np.array(background)
+        self.__references_high = background
+        #self.__references_high = np.array(background)
         input('Place on a solid black area:')
         black_area = self.__infrared.get_average(100)
         self.references_low = black_area
         #self.references_low = np.array(black_area)
-        print('Reference high:', self.references_high)
+        print('Reference high:', self.__references_high)
         print('Reference low:', self.references_low)
     
 
@@ -110,10 +110,15 @@ class SensorCar(SonicCar):
 
     @property
     def references_high(self) ->list:
-        return self.references_high.tolist()
+        return self.__references_high.tolist()
+    
+    # Setter references
+    @references_high.setter
+    def references_high(self, references_high: np.array)->None:
+        self.__references_high = references_high
     
     def has_default_references(self) -> bool:
-        return self.references_high.tolist() == [300, 300, 300, 300, 300]
+        return self.__references_high.tolist() == [300, 300, 300, 300, 300]
 
 
     def calculate_steering_angle(self) -> int:
@@ -123,7 +128,7 @@ class SensorCar(SonicCar):
             [int]: integer of the desired steering angle
         """
         self.__percentages = np.array((self.__infrared.read_analog() - self.references_low) /
-                                      (self.references_high - self.references_low))
+                                      (self.__references_high - self.references_low))
         index = self.__percentages.argmin()    #get index of sensor with minimum value
         sub_index = 0                   #offset to add or substract from index
         if 0 < index < 4:               #only calculate sub-index, if none of the corner sensors is the index

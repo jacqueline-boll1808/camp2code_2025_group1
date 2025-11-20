@@ -37,6 +37,7 @@ except:
 else:
     print("config.json geladen...")
 
+# Set up car and dash app
 car = SensorCar(turning_offset, forward_A, forward_B, references_high = calibrated_references, background_threshold=background_threshold, steering_multiplier=steering_multiplier)
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
@@ -44,7 +45,7 @@ app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 running = False
 current_mode = None
 drive_finished_message = "" 
-input_distance = 20 
+input_distance = 20 # default threshold distance for ultrasonic sensors
 
 app.layout = html.Div([
     dbc.Row([html.H1('Fahren mit dem Raspberry PI')]),
@@ -278,10 +279,10 @@ app.layout = html.Div([
 ])
 
 
-# -------------------------------------------
-# THREAD: DRIVEMODE AUSFÜHREN
-# -------------------------------------------
-def drive_thread_loop():
+def drive_thread_loop() -> None:
+    """
+    Thread for starting drive modes 
+    """
     global running, current_mode, drive_finished_message, input_distance
 
     while True:
@@ -307,8 +308,19 @@ def drive_thread_loop():
 # -------------------------------------------
 # LIVE-PLOT
 # -------------------------------------------
-@app.callback(Output("plot", "figure"), Input("interval-update", "n_intervals"))
-def update_live_graph(n):
+@app.callback(Output("plot", "figure"), 
+              Input("interval-update", "n_intervals"))
+
+def update_live_graph(n) -> go.Figure:
+    """
+    Updates figure with live driving data
+
+    Args:
+        n (_UNDEFINED): Update Interval
+
+    Returns:
+        go.Figure: Plot with live driving data from dataframe
+    """
     df_live = car.driving_dataframe
     fig = go.Figure()
     if not df_live.empty:
@@ -325,7 +337,7 @@ def update_live_graph(n):
 
 
 # -------------------------------------------
-# LIVE-STATISTIK-ANZEIGE
+# DISPLAY LIVE STATS
 # -------------------------------------------
 @app.callback(
     Output("live_spd_max", "children"),
@@ -336,10 +348,19 @@ def update_live_graph(n):
     Input("interval-update", "n_intervals")
 )
 
-def update_stats(n):
+def update_stats(n) -> tuple:
+    """
+    Updates the Live Stats according to live driving data. Returns "-","-","-","-","-" if no live data is available
+
+    Args:
+        n (_UNDEFINED): Update Interval
+
+    Returns:
+        tuple: tuple with max speed, min speed, mean speed, distance traveled and time traveled
+    """
     df = car.driving_dataframe
     if df.empty:
-        # IMMER 5 Werte zurückgeben
+        # Always return 5 values
         return "-", "-", "-", "-", "-"
 
     live_spd_max = df["speed"].max()
@@ -347,7 +368,6 @@ def update_stats(n):
     live_spd_aver = round(df["speed"].mean(), 2)
 
     df_sorted = df.sort_values("timestamp")
-    #df_sorted = df
     live_way = 0
     live_full_time = 0
     if len(df_sorted) > 1:
@@ -355,7 +375,6 @@ def update_stats(n):
         diffs = (times.diff().dt.total_seconds().fillna(0))
         diffs = pd.concat([diffs.iloc[1:], diffs.iloc[:1]]).reset_index(drop=True)
         live_way = (df_sorted["speed"].abs() * diffs).sum()
-        #live_way = sum(df_sorted["speed"].abs() * diffs)
         live_full_time = (times.iloc[-1] - times.iloc[0]).total_seconds()
 
     return (
@@ -368,11 +387,21 @@ def update_stats(n):
 
 
 # -------------------------------------------
-# CSV LADEN
+# LOAD CSV
 # -------------------------------------------
 @app.callback(Output("plot_csv", "figure"), Input("load_button", "n_clicks"),
               State("csv_input", "value"), prevent_initial_call=True)
-def load_csv(n, filename):
+def load_csv(n: int, filename: str) -> go.Figure:
+    """
+    Loads csv and returns go.Figure with csv data. 
+
+    Args:
+        n (int): number of clicks on load button
+        filename (str): filename of csv file to load
+
+    Returns:
+        go.Figure: figure which displays data from csv file
+    """
     if not filename:
         return go.Figure(layout=go.Layout(title="Bitte Dateiname eingeben"))
     try:
@@ -393,7 +422,7 @@ def load_csv(n, filename):
 
 
 # -------------------------------------------
-# STATISTIKEN FÜR CSV-DATEI
+# STATS FOR CSV FILE
 # -------------------------------------------
 @app.callback(
     Output("spd_max", "children", allow_duplicate=True),
@@ -405,7 +434,18 @@ def load_csv(n, filename):
     State("csv_input", "value"),
     prevent_initial_call=True
 )
-def update_csv_stats(n, filename):
+def update_csv_stats(n: int, filename: str) -> tuple:
+    """
+    Updates the Stats according to driving data of csv file. Returns "-","-","-","-","-" if no data is available
+
+
+    Args:
+        n (int): number of clicks on load button
+        filename (str): filename of csv file to load
+
+    Returns:
+        tuple (int, int, float, int, int): tuple with max speed, min speed, mean speed, distance traveled and time traveled
+    """
     if not filename:
         return "-", "-", "-", "-", "-"
     try:
@@ -446,7 +486,18 @@ def update_csv_stats(n, filename):
 # -------------------------------------------
 @app.callback(Output("status", "children"), Input("start_button", "n_clicks"),
               State("mode", "value"), State("input_distance", "value"))
-def start_drive(n, mode, min_dist):
+def start_drive(n: int, mode: str, min_dist: int) -> str:
+    """
+    Function to start drive mode. Returns status as String. 
+
+    Args:
+        n (int): number of clicks on start button
+        mode (str): mode selected
+        min_dist (int): allowed minimum distance measured by ultrasonic sensor while driving
+
+    Returns:
+        str: String to be printed to status. 
+    """
     global running, current_mode, input_distance
     if n > 0:
         if not mode:
@@ -472,7 +523,16 @@ def start_drive(n, mode, min_dist):
 # -------------------------------------------
 @app.callback(Output("status", "children", allow_duplicate=True),
               Input("stop_button", "n_clicks"), prevent_initial_call=True)
-def stop_car(n):
+def stop_car(n: int)-> str:
+    """
+    Function to stop drive mode if stop-Button is clicked. Updates the status. 
+
+    Args:
+        n (int): number of clicks on stop button
+
+    Returns:
+        str: String to be printed to status
+    """
     global running
     if n > 0:
         running = False
@@ -482,7 +542,7 @@ def stop_car(n):
 
 
 # -------------------------------------------
-# Kalibrierbutton und Kalibrierfortschritt (Mode5/6/7)
+# CALIBRATE BUTTON AND CALIBRATE PROGRESS (Mode5/6/7)
 # -------------------------------------------
 
 @app.callback(
@@ -493,7 +553,17 @@ def stop_car(n):
     State("mode", "value"),
     prevent_initial_call=True
 )
-def yes_button_pressed(n_clicks, mode):
+def yes_button_pressed(n_clicks: int, mode: str)->tuple:
+    """
+    Function to calibrate infrared button on click of calibrate button  (yes_button)
+
+    Args:
+        n_clicks (int): number of clicks on calibrate button
+        mode (str): drive mode selected on dropdown
+
+    Returns:
+        tuple (str,str): Strings to be printed to status and calibrate button
+    """
     global calibration_step, background_ref, line_ref, selected_mode_after_calibration, running, current_mode
     
     if mode != None:
@@ -543,12 +613,22 @@ def yes_button_pressed(n_clicks, mode):
             )
 
 # -------------------------------------------
-# CSV SPEICHERN
+# SAVE CSV
 # -------------------------------------------
 @app.callback(Output("status", "children", allow_duplicate=True),
               Input("save_button", "n_clicks"), State("csv_save", "value"),
               prevent_initial_call=True)
-def save_data(n, filename):
+def save_data(n: int, filename: str) -> str:
+    """
+    Function to save driving data to csv file on click on save button. 
+
+    Args:
+        n (int): number of clicks on save button
+        filename (str): filename to save csv file to
+
+    Returns:
+        str: String to be printed to status
+    """
     if n > 0:
         if not filename:
             return "Bitte Dateiname eingeben!"
@@ -562,14 +642,23 @@ def save_data(n, filename):
 
 
 # -------------------------------------------
-# AUTOMATISCHE STATUS-MELDUNG NACH DRIVE-END
+# AUTOMATIC STATUS-UPDATE AFTER DRIVE END
 # -------------------------------------------
 @app.callback(
     Output("status", "children", allow_duplicate=True),
     Input("interval-update", "n_intervals"),
     prevent_initial_call=True
 )
-def check_drive_finished(_):
+def check_drive_finished(_) -> str:
+    """
+    Updates status in regular intervals
+
+    Raises:
+        dash.exceptions.PreventUpdate: _description_
+
+    Returns:
+        str: String to be written to status
+    """
     global drive_finished_message
 
     if drive_finished_message:
@@ -589,16 +678,25 @@ def check_drive_finished(_):
     Input("status", "children"),
     prevent_initial_call=True
 )
-def toggle_buttons(status):
+def toggle_buttons(status: str) -> tuple:
+    """
+    Toggle disable of start and stop button depending status
+
+    Args:
+        status (str): String read from status
+
+    Returns:
+        tuple (bool, bool): Disabled bool for start and stop button 
+    """
     if status is None:
         return False, True
 
     if "Starte" in status:
-        return True, False  # Start aus, Stop an
+        return True, False  # Start disabled, Stop enabled
     if "gestoppt" in status:
-        return False, True  # Start an, Stop aus
+        return False, True  # Start enabled, Stop disabled
     if "beendet" in status:
-        return False, True  # Start an, Stop aus
+        return False, True  # Start enabled, Stop disabled
 
     return False, True
 
