@@ -210,53 +210,53 @@ class SensorCar(SonicCar):
                         print("trying to make a LEFT turn")
 
                         self.drive(90,30)
-                        time.sleep(1)
+                        self.safe_sleep(1)
                         
                         i = 0
                         while i < 2:
                             self.drive(45,30)
-                            time.sleep(0.2)
+                            self.safe_sleep(0.2)
 
                             self.drive(135,-30)
-                            time.sleep(0.2)
+                            self.safe_sleep(0.2)
 
                             # self.drive(90,-30)
-                            # time.sleep(0.2)
+                            # self.safe_sleep(0.2)
 
                             i += 1
 
                         self.drive(90,-30)
-                        time.sleep(1)                  
+                        self.safe_sleep(1)                  
 
                         self.stop(False)
                         cnt_background = 0
                 elif angle > 130 and turn == True:
                         print("trying to make a RIGHT turn")
                         self.drive(90,30)
-                        time.sleep(1)
+                        self.safe_sleep(1)
                         
                         i = 0
                         while i < 2:
                             self.drive(135,30)
-                            time.sleep(0.2)
+                            self.safe_sleep(0.2)
 
                             self.drive(45,-30)
-                            time.sleep(0.2)
+                            self.safe_sleep(0.2)
 
                             # self.drive(90,-30)
-                            # time.sleep(0.2)
+                            # self.safe_sleep(0.2)
 
                             i += 1
 
                         self.drive(90,-30)
-                        time.sleep(1)
+                        self.safe_sleep(1)
                     
                         self.stop(False)
                         cnt_background = 0
                 else:
                     self.drive(angle,30)
                     cnt_background = 0
-
+            self.stop(True)
         except KeyboardInterrupt:
             self.stop(True)
 
@@ -268,6 +268,7 @@ class SensorCar(SonicCar):
         self.stop_requested = False
         print("-> drive_mode_6() called")
         self.drive_mode_5(True)
+        self.stop(True)
 
     def drive_mode_7(self) -> None:
         """
@@ -276,3 +277,4 @@ class SensorCar(SonicCar):
         """
         print("-> drive_mode_7() called")
         self.drive_mode_5(True,40)
+        self.stop(True)

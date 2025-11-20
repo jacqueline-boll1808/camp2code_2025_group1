@@ -589,7 +589,7 @@ def yes_button_pressed(n_clicks: int, mode: str)->tuple:
         elif calibration_step == 2:
             line_ref = car._SensorCar__infrared.get_average(100)
             car.references_low = np.array(line_ref)
-            if (car.references_low == car.references_high).any():
+            if ((car.references_high - car.references_low) < 2).any():
                 calibration_step = 0
                 car.references_high = np.array([300,300,300,300,300])
                 return (
@@ -684,10 +684,12 @@ def check_drive_finished(_) -> str:
 @app.callback(
     Output("start_button", "disabled", allow_duplicate=True),
     Output("stop_button", "disabled", allow_duplicate=True),
+    Output("yes_button", "disabled", allow_duplicate=True),
     Input("status", "children"),
+    Input("calib_progress", "value"),
     prevent_initial_call=True
 )
-def toggle_buttons(status: str) -> tuple:
+def toggle_buttons(status: str, value: int) -> tuple:
     """
     Toggle disable of start and stop button depending status
 
@@ -698,16 +700,18 @@ def toggle_buttons(status: str) -> tuple:
         tuple (bool, bool): Disabled bool for start and stop button 
     """
     if status is None:
-        return False, True
+        return False, True, False
 
     if "Starte" in status:
-        return True, False  # Start disabled, Stop enabled
+        return True, False, True  # Start disabled, Stop enabled, Cali disabled 
     if "gestoppt" in status:
-        return False, True  # Start enabled, Stop disabled
+        return False, True, False  # Start enabled, Stop disabled, Cali enabled 
     if "beendet" in status:
-        return False, True  # Start enabled, Stop disabled
+        return False, True, False  # Start enabled, Stop disabled, Cali enbled
+    if value not in (0,100):
+        return True, True, False  # Start disabled, Stop disabled, Cali enabled 
 
-    return False, True
+    return False, True, False
 
 
 # -------------------------------------------
