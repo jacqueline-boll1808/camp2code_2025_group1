@@ -37,7 +37,7 @@ except:
 else:
     print("config.json geladen...")
 
-car = SensorCar(turning_offset, forward_A, forward_B, references = calibrated_references, background_threshold=background_threshold, steering_multiplier=steering_multiplier)
+car = SensorCar(turning_offset, forward_A, forward_B, references_high = calibrated_references, background_threshold=background_threshold, steering_multiplier=steering_multiplier)
 app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 
 # Globale Zustände
@@ -508,6 +508,7 @@ def yes_button_pressed(n_clicks, mode):
         
         elif calibration_step == 1:
             background_ref = car._SensorCar__infrared.get_average(100)
+            car.__references_high = np.array(background_ref)
             calibration_step = 2
             return (
                 f"Boden gemessen: {background_ref}. Auto auf Linie stellen.",
@@ -517,7 +518,7 @@ def yes_button_pressed(n_clicks, mode):
         
         elif calibration_step == 2:
             line_ref = car._SensorCar__infrared.get_average(100)
-            car._references = np.array(background_ref)
+            car.__references_low = np.array(line_ref)
             calibration_step = 3
             return (
                 f"Linie gemessen: {line_ref}.",
@@ -541,7 +542,6 @@ def yes_button_pressed(n_clicks, mode):
                 0
             )
 
-
 # -------------------------------------------
 # CSV SPEICHERN
 # -------------------------------------------
@@ -553,6 +553,7 @@ def save_data(n, filename):
         if not filename:
             return "Bitte Dateiname eingeben!"
         try:
+            car.export_log(filename)
             car.export_log(filename)
             return f"Daten in '{filename}' gespeichert."
         except Exception as e:
