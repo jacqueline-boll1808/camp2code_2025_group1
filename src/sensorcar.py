@@ -206,14 +206,14 @@ class SensorCar(SonicCar):
                             break
                         else:
                             cnt_background += 1
-                elif angle < 50 and turn == True:
+                elif angle < 50 and turn == True and not self.should_stop():
                         print("trying to make a LEFT turn")
 
                         self.drive(90,30)
                         self.safe_sleep(1)
                         
                         i = 0
-                        while i < 2:
+                        while i < 2 and not self.should_stop():
                             self.drive(45,30)
                             self.safe_sleep(0.2)
 
@@ -230,13 +230,13 @@ class SensorCar(SonicCar):
 
                         self.stop(False)
                         cnt_background = 0
-                elif angle > 130 and turn == True:
+                elif angle > 130 and turn == True and not self.should_stop():
                         print("trying to make a RIGHT turn")
                         self.drive(90,30)
                         self.safe_sleep(1)
                         
                         i = 0
-                        while i < 2:
+                        while i < 2 and not self.should_stop():
                             self.drive(135,30)
                             self.safe_sleep(0.2)
 
@@ -253,7 +253,7 @@ class SensorCar(SonicCar):
                     
                         self.stop(False)
                         cnt_background = 0
-                else:
+                elif not self.should_stop():
                     self.drive(angle,30)
                     cnt_background = 0
             self.stop(True)
