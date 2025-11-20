@@ -185,7 +185,8 @@ def update_stats(n):
         times = pd.to_datetime(df_sorted["timestamp"])
         diffs = (times.diff().dt.total_seconds().fillna(0))
         diffs = pd.concat([diffs.iloc[1:], diffs.iloc[:1]]).reset_index(drop=True)
-        live_way = sum(df_sorted["speed"].abs() * diffs)
+        live_way = (df_sorted["speed"].abs() * diffs).sum()
+        #live_way = sum(df_sorted["speed"].abs() * diffs)
         live_full_time = (times.iloc[-1] - times.iloc[0]).total_seconds()
 
     return (

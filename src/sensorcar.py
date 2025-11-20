@@ -216,7 +216,6 @@ class SensorCar(SonicCar):
         self.stop_requested = False
         print("-> drive_mode_6() called")
         self.drive_mode_5(True)
-        self.stop(True)
 
     def drive_mode_7(self) -> None:
         """
