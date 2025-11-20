@@ -513,7 +513,7 @@ def start_drive(n: int, mode: str, min_dist: int) -> str:
         # Normales Starten
         current_mode = mode
         running = True
-        input_distance = min_dist if input_distance is not None else 20
+        input_distance = min_dist if min_dist is not None else 20
         return f"Starte {mode}..."
     return "Bereit."
 
