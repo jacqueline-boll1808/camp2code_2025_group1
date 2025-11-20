@@ -416,7 +416,6 @@ def update_csv_stats(n, filename):
         spd_aver = round(df["speed"].mean(), 2)
 
         df_sorted = df.sort_values("timestamp")
-        #df_sorted = df
         way = 0
         full_time = 0
         if len(df_sorted) > 1:
