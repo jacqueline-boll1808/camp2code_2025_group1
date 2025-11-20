@@ -46,6 +46,7 @@ running = False
 current_mode = None
 drive_finished_message = "" 
 input_distance = 20 # default threshold distance for ultrasonic sensors
+df = None
 
 app.layout = html.Div([
     dbc.Row([html.H1('Fahren mit dem Raspberry PI')]),
@@ -88,7 +89,12 @@ app.layout = html.Div([
                     "cursor": "pointer"
                 }
             )
-        )
+        ),
+        dbc.Col(dcc.Dropdown(
+            id='data_drop',
+            #options=[{'label': f'Mode {i}', 'value': f'mode{i}'} for i in range(1, 8)],
+            placeholder='Angezgeigte Daten'
+        )),
     ]),
 
     dbc.Row([dcc.Graph(id='plot_csv')]),
@@ -358,16 +364,16 @@ def update_stats(n) -> tuple:
     Returns:
         tuple: tuple with max speed, min speed, mean speed, distance traveled and time traveled
     """
-    df = car.driving_dataframe
-    if df.empty:
+    df_live = car.driving_dataframe
+    if df_live.empty:
         # Always return 5 values
         return "-", "-", "-", "-", "-"
 
-    live_spd_max = df["speed"].max()
-    live_spd_min = df["speed"].min()
-    live_spd_aver = round(df["speed"].mean(), 2)
+    live_spd_max = df_live["speed"].max()
+    live_spd_min = df_live["speed"].min()
+    live_spd_aver = round(df_live["speed"].mean(), 2)
 
-    df_sorted = df.sort_values("timestamp")
+    df_sorted = df_live.sort_values("timestamp")
     live_way = 0
     live_full_time = 0
     if len(df_sorted) > 1:
@@ -389,7 +395,7 @@ def update_stats(n) -> tuple:
 # -------------------------------------------
 # LOAD CSV
 # -------------------------------------------
-@app.callback(Output("plot_csv", "figure"), Input("load_button", "n_clicks"),
+@app.callback(Output("plot_csv", "figure", allow_duplicate=True), Output("data_drop", "options"), Input("load_button", "n_clicks"),
               State("csv_input", "value"), prevent_initial_call=True)
 def load_csv(n: int, filename: str) -> go.Figure:
     """
@@ -402,23 +408,55 @@ def load_csv(n: int, filename: str) -> go.Figure:
     Returns:
         go.Figure: figure which displays data from csv file
     """
+    global df
+
     if not filename:
-        return go.Figure(layout=go.Layout(title="Bitte Dateiname eingeben"))
+        return go.Figure(layout=go.Layout(title="Bitte Dateiname eingeben")), []
+    
     try:
         df = pd.read_csv(filename)
-        fig = go.Figure()
+        fig = go.Figure()     
         for col in df.columns:
+            template = f"<b>{col}: %{{y}}</b>%{{x|%Y/%m/%d%H:%M:%S.%L}}"
             if col != "timestamp":
                 fig.add_trace(go.Scatter(
                     x=pd.to_datetime(df["timestamp"]),
                     y=df[col],
-                    mode='lines+markers',
-                    name=col
+                    mode="lines+markers",
+                    name=col,
+                    hovertemplate=template
                 ))
+                
         fig.update_layout(title=f"Daten aus {filename}", xaxis_title="Zeit")
-        return fig
+
+        options = [
+            {"label": col, "value": col}
+            for col in df.columns
+            if col != "timestamp"
+        ]
+        
+        return fig, options
+    
     except Exception as e:
-        return go.Figure(layout=go.Layout(title=f"Fehler: {e}"))
+        return go.Figure(layout=go.Layout(title=f"Fehler: {e}")), []
+
+
+# -------------------------------------------
+# Select Data CSV
+# -------------------------------------------
+
+@app.callback(Output("plot_csv", "figure"), Input("data_drop", "value"),
+               prevent_initial_call=True)
+def show_csv_value(selected: str) -> go.Figure:
+    global df
+    fig = go.Figure()  
+    fig.add_trace(go.Scatter(
+                    x=pd.to_datetime(df["timestamp"]),
+                    y=df[selected],
+                    mode='lines+markers',
+                    name= selected
+                ))
+    return fig
 
 
 # -------------------------------------------
