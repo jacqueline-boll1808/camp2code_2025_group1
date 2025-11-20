@@ -270,7 +270,7 @@ def load_csv(n: int, filename: str) -> go.Figure:
     State("csv_input", "value"),
     prevent_initial_call=True
 )
-def update_csv_stats(n: int, filename: str) -> tuple(int, int, float, int, int):
+def update_csv_stats(n: int, filename: str) -> tuple:
     """
     Updates the Stats according to driving data of csv file. Returns "-","-","-","-","-" if no data is available
 
@@ -389,7 +389,7 @@ def stop_car(n: int)-> str:
     State("mode", "value"),
     prevent_initial_call=True
 )
-def yes_button_pressed(n_clicks: int, mode: str)->tuple(str, str):
+def yes_button_pressed(n_clicks: int, mode: str)->tuple:
     """
     Function to calibrate infrared button on click of calibrate button  (yes_button)
 
@@ -489,7 +489,7 @@ def check_drive_finished(_) -> str:
     Input("status", "children"),
     prevent_initial_call=True
 )
-def toggle_buttons(status: str) -> tuple(bool, bool):
+def toggle_buttons(status: str) -> tuple:
     """_summary_
 
     Args:
