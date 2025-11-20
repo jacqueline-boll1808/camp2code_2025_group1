@@ -68,6 +68,7 @@ class SensorCar(SonicCar):
         self._references = np.array(references)
         self.__background_threshold = background_threshold
         self.__steering_multiplier = steering_multiplier
+        self.__percentages = [0,0,0,0,0]
 
         # ---- Neue Attribute für Kalibrierung ----
         self._cali_in_progress = False
@@ -81,8 +82,8 @@ class SensorCar(SonicCar):
         """
         input('Place on background:')
         background = self.__infrared.get_average(100)
-        print('measured background:', background)
-        #input('Place on line:')
+        # print('measured background:', background)
+        # input('Place on line:')
         # line = self.__infrared.get_average(100)
         # print('measured line:', line)
         # print('calculated percentages on line:', np.array(line) / np.array(background))
@@ -147,14 +148,17 @@ class SensorCar(SonicCar):
         """
         Write collected data to DataFrame for postprocessing
         """
-        date_time = datetime.now()
-        date_time_string = date_time.strftime("%Y-%d-%m %H:%M:%S")
-        rounded_percentages = [0.0,0.0,0.0,0.0,0.0]
-        for i in range(len(self.__percentages)):
-            rounded_percentages[i] = round(self.__percentages[i],2)
+        try: 
+            date_time = datetime.now()
+            date_time_string = date_time.strftime("%Y-%d-%m %H:%M:%S.%f")
+            rounded_percentages = [0.0,0.0,0.0,0.0,0.0]
+            for i in range(len(self.__percentages)):
+                rounded_percentages[i] = round(self.__percentages[i],2)
 
-        print(f"{date_time_string}: {rounded_percentages} angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {self.distance}")
-        self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction, self.distance, self.steering_angle]
+            print(f"{date_time_string}: {rounded_percentages} angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {self.distance}")
+            self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction, self.distance, self.steering_angle]
+        except:
+            super().collect_data()
 
     def drive_mode_5(self, turn:bool = False, stop_distance:int = 0) ->None:
         """
@@ -183,30 +187,51 @@ class SensorCar(SonicCar):
                             break
                         else:
                             cnt_background += 1
-                elif angle < 46 and turn == True:
-                        #do a 3-point left turn
+                elif angle < 50 and turn == True:
+                        print("trying to make a LEFT turn")
+
                         self.drive(90,30)
-                        time.sleep(0.7)
-
-                        self.drive(45,30)
-                        time.sleep(0.5)
-
-                        self.drive(135,-30)
-                        time.sleep(1.2)
+                        time.sleep(1)
                         
+                        i = 0
+                        while i < 2:
+                            self.drive(45,30)
+                            time.sleep(0.2)
+
+                            self.drive(135,-30)
+                            time.sleep(0.2)
+
+                            # self.drive(90,-30)
+                            # time.sleep(0.2)
+
+                            i += 1
+
+                        self.drive(90,-30)
+                        time.sleep(0.7)                  
+
                         self.stop(False)
                         cnt_background = 0
-                elif angle > 134 and turn == True:
-                        #do a 3-point right turn
+                elif angle > 130 and turn == True:
+                        print("trying to make a RIGHT turn")
                         self.drive(90,30)
+                        time.sleep(1)
+                        
+                        i = 0
+                        while i < 2:
+                            self.drive(135,30)
+                            time.sleep(0.2)
+
+                            self.drive(45,-30)
+                            time.sleep(0.2)
+
+                            # self.drive(90,-30)
+                            # time.sleep(0.2)
+
+                            i += 1
+
+                        self.drive(90,-30)
                         time.sleep(0.7)
-
-                        self.drive(135,30)
-                        time.sleep(0.7)
-
-                        self.drive(45,-30)
-                        time.sleep(1.5)
-
+                    
                         self.stop(False)
                         cnt_background = 0
                 else:

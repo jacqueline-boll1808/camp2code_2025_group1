@@ -83,12 +83,14 @@ class SonicCar(BaseCar):
         """
         Writes driving data to driving_dataframe
         """
-        date_time = datetime.now()
-        date_time_string = date_time.strftime("%Y-%d-%m %H:%M:%S")
-        print()
-        print(f"{date_time_string}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {self.distance}")
-        self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction, self.distance]
-
+        try:
+            date_time = datetime.now()
+            date_time_string = date_time.strftime("%Y-%d-%m %H:%M:%S")
+            print()
+            print(f"{date_time_string}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {self.distance}")
+            self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction, self.distance]
+        except:
+            super().collect_data()
 
     def drive_mode_3(self, min_distance, angle:int=90, speed:int=30):
         """
