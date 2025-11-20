@@ -508,7 +508,7 @@ def yes_button_pressed(n_clicks, mode):
         
         elif calibration_step == 1:
             background_ref = car._SensorCar__infrared.get_average(100)
-            car.__references_high = np.array(background_ref)
+            car.references_high = np.array(background_ref)
             calibration_step = 2
             return (
                 f"Boden gemessen: {background_ref}. Auto auf Linie stellen.",
@@ -518,7 +518,7 @@ def yes_button_pressed(n_clicks, mode):
         
         elif calibration_step == 2:
             line_ref = car._SensorCar__infrared.get_average(100)
-            car.__references_low = np.array(line_ref)
+            car.references_low = np.array(line_ref)
             calibration_step = 3
             return (
                 f"Linie gemessen: {line_ref}.",

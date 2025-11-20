@@ -207,7 +207,7 @@ def main(modus):
                 quit()
             if car.has_default_references():
                 car.cali_references()
-                calibrated_references = car.references
+                calibrated_references = car.references_high
             x = input('Fahrzeg bitte auf den Anfang der Linie stellen...!\n Drücken Sie ENTER zum Start.')
             if x == '':
                 try:
@@ -236,7 +236,7 @@ def main(modus):
                 quit()
             if car.has_default_references():
                 car.cali_references()
-                calibrated_references = car.references
+                calibrated_references = car.references_high
             x = input('Fahrzeg bitte auf den Anfang der Linie stellen...!\n Drücken Sie ENTER zum Start.')
             if x == '':
                 try:
@@ -264,7 +264,7 @@ def main(modus):
                 quit()
             if car.has_default_references():
                 car.cali_references()
-                calibrated_references = car.references
+                calibrated_references = car.references_high
             x = input('Fahrzeg bitte auf den Anfang der Linie stellen...!\n Drücken Sie ENTER zum Start.')
             if x == '':
                 try:
