@@ -58,7 +58,6 @@ class BaseCar():
         self.__speed = speed
         self.driving_dataframe = pd.DataFrame(columns=["timestamp","speed","steering_angle","direction"])
         self.stop_requested = False
-        #self.__ultrasonic = None  # wird in SonicCar gesetzt
 
     # Getter steering_angle
     @property

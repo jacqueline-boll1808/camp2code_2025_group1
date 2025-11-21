@@ -20,7 +20,11 @@ class SensorCar(SonicCar):
             stop_requested (bool): Bool to decide if stop is end of driving mode or stop is part of driving mode
             _SonicCar__ultrasonic (Ultrasonic): Object to access ultrasonic sensors
             __infrared (Infrared): Object to access infrared sensors
-
+            __references_high (np.array): Infrared sensor reference for background
+            references_low (np.array): Infrared sensor reference for black area
+            __background_threshold (float): Threshold as percentage over which sensor values are classified as background 
+            __steering_multiplier (float): Factor to compute steering angle from sensor values
+            
         Methods:
             drive (angle: int = None, speed: int = None): Sets steering angle and speed to angle and speed
             stop (end: bool): Sets wheel speed to 0 and steering angle to 90, sets stop_requested to end
@@ -45,12 +49,10 @@ class SensorCar(SonicCar):
             direction (int): Get direction of Backwheels 
             angles_dict (dict): Get dictionary with angles for driving left, right and straight
             distance (int): Get distance measured by ultrasonic sensors in cm
-            references (list): Get the references set for the infrared sensors
+            references (list): Get/Set the references set for the infrared sensors
     """
-    #BACKGROUND_THRESHOLD = 0.9  #percentage above a sensor value is considered as background (and not a line)
     SUBINDEX_FACTOR = 1.2       #factor to be used while calculating the subindex to get a smooth transition between indexes
-    #STEERING_MULTIPLIER = 1.3      #steering angle (realtive to straigt ride) will be powered by this number
-
+    
     def __init__(self,
                  turning_offset:int = 0,
                  forward_A:int = 0, 
@@ -70,6 +72,10 @@ class SensorCar(SonicCar):
             forward_B (int, optional): Sets direction of right backwheel. Defaults to 0.
             steering_angle (int, optional): Sets initial steering angle for frontwheels. Defaults to 90.
             speed (int, optional): Sets initial speed for backwheels. Defaults to 0.
+            references_high (list): Infrared sensor reference for background
+            references_low (list): Infrared sensor reference for black area
+            background_threshold (float): Threshold as percentage over which sensor values are classified as background 
+            steering_multiplier (float): Factor to compute steering angle from sensor values
         """
         super().__init__(turning_offset, forward_A, forward_B, steering_angle, speed)
         self.driving_dataframe = pd.DataFrame(columns=["timestamp", "speed", "steering_angle", "direction", "distance", "references"])
@@ -80,11 +86,6 @@ class SensorCar(SonicCar):
         self.__steering_multiplier = steering_multiplier
         self.__percentages = [0,0,0,0,0]
 
-        # ---- Neue Attribute für Kalibrierung ----
-        self._cali_in_progress = False
-        self._cali_step = 0
-        self._background_ref = None
-        self._line_ref = None
     
     def cali_references(self) -> None:
         """
@@ -102,7 +103,13 @@ class SensorCar(SonicCar):
         print('Reference low:', self.references_low)
     
 
-    def _run_mode_after_calibration(self, mode):
+    def _run_mode_after_calibration(self, mode: str)->None:
+        """
+        Method to call after calibration to run modes 5 to 7
+
+        Args:
+            mode (str): Mode to call
+        """
         if mode == 'mode5':
             self.drive_mode_5(turn=False)
         elif mode == 'mode6':
@@ -112,14 +119,32 @@ class SensorCar(SonicCar):
 
     @property
     def references_high(self) ->list:
+        """
+        Returns list of reference values for infrared sensors for background 
+
+        Returns:
+            list: list of reference values for background
+        """
         return self.__references_high.tolist()
     
     # Setter references
     @references_high.setter
     def references_high(self, references_high: np.array)->None:
+        """
+        Sets reference values for infrared sensors for background
+
+        Args:
+            references_high (np.array):background references
+        """
         self.__references_high = references_high
     
     def has_default_references(self) -> bool:
+        """
+        Returns true if background references still have default values
+
+        Returns:
+            bool: True if default, False if not
+        """
         return self.__references_high.tolist() == [300, 300, 300, 300, 300]
 
 
