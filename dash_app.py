@@ -94,7 +94,6 @@ app.layout = html.Div([
         ),
         dbc.Col(dcc.Dropdown(
             id='data_drop',
-            #options=[{'label': f'Mode {i}', 'value': f'mode{i}'} for i in range(1, 8)],
             placeholder='Angezgeigte Daten'
         )),
     ]),
@@ -226,7 +225,7 @@ app.layout = html.Div([
                 ],
                 style={"display": "flex", "alignItems": "center", "justifyContent": "center"}
             ),
-            id="yes_button",
+            id="calibrate_button",
             n_clicks=0,
             style={
                 "display": "flex",
@@ -454,6 +453,15 @@ def load_csv(n: int, filename: str) -> go.Figure:
 @app.callback(Output("plot_csv", "figure"), Input("data_drop", "value"),
                prevent_initial_call=True)
 def show_csv_value(selected: str) -> go.Figure:
+    """
+    Callback to show only data series selected in dropdown from Dataframe
+
+    Args:
+        selected (str): selected data series in dropdown
+
+    Returns:
+        go.Figure: Updated figure
+    """
     global df
     fig = go.Figure()  
     template = f"<b>{selected}: %{{y}}</b><br>%{{x|%Y/%m/%d%H:%M:%S.%L}}"
@@ -595,13 +603,13 @@ def stop_car(n: int)-> str:
     Output("status", "children", allow_duplicate=True),
     Output("calib_button_text", "children"),
     Output("calib_progress", "value"),
-    Input("yes_button", "n_clicks"),
+    Input("calibrate_button", "n_clicks"),
     State("mode", "value"),
     prevent_initial_call=True
 )
-def yes_button_pressed(n_clicks: int, mode: str)->tuple:
+def calibrate_button_pressed(n_clicks: int, mode: str)->tuple:
     """
-    Function to calibrate infrared button on click of calibrate button  (yes_button)
+    Function to calibrate infrared button on click of calibrate button  (calibrate_button)
 
     Args:
         n_clicks (int): number of clicks on calibrate button
@@ -730,7 +738,7 @@ def check_drive_finished(_) -> str:
 @app.callback(
     Output("start_button", "disabled", allow_duplicate=True),
     Output("stop_button", "disabled", allow_duplicate=True),
-    Output("yes_button", "disabled", allow_duplicate=True),
+    Output("calibrate_button", "disabled", allow_duplicate=True),
     Input("status", "children"),
     Input("calib_progress", "value"),
     prevent_initial_call=True
