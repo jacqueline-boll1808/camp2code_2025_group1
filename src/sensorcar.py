@@ -7,7 +7,6 @@
     Python Version: 3.7
     Usage: call python3 dash_app.py or python3 main.py
 """
-import math
 from src.soniccar import *
 from helpers.basisklassen import Infrared
 import pandas as pd
@@ -110,21 +109,6 @@ class SensorCar(SonicCar):
         #self.references_low = np.array(black_area)
         print('Reference high:', self.__references_high)
         print('Reference low:', self.references_low)
-    
-
-    def _run_mode_after_calibration(self, mode: str)->None:
-        """
-        Method to call after calibration to run modes 5 to 7
-
-        Args:
-            mode (str): Mode to call
-        """
-        if mode == 'mode5':
-            self.drive_mode_5(turn=False)
-        elif mode == 'mode6':
-            self.drive_mode_6()
-        elif mode == 'mode7':
-            self.drive_mode_7()
 
     @property
     def references_high(self) ->list:
