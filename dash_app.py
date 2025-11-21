@@ -129,6 +129,7 @@ app.layout = html.Div([
         dbc.Col([html.Div(id='live_way')]),
         dbc.Col([html.Div(id='live_full_time')])
     ]),   
+    dbc.Row(dcc.Graph(id="live_trajectory", style={"height": "400px"})),
 
         dbc.Row([
         dbc.Col([html.P('Wählen Sie einen Mode')]),
@@ -342,6 +343,97 @@ def update_live_graph(n) -> go.Figure:
                 ))
     fig.update_layout(title="Live-Daten", xaxis_title="Zeit")
     return fig
+
+# -------------------------------------------
+# Trajectorie Live
+# -------------------------------------------
+@app.callback(
+    Output("live_trajectory", "figure"),
+    Input("interval_component", "n_intervals"),
+)
+def update_trajectory(n):
+    global df_live
+
+    # Wenn keine Daten vorhanden → leeren Plot zurückgeben
+    if df_live is None or len(df_live) < 2:
+        return go.Figure(layout=go.Layout(title="Trajektorie (zu wenige Daten)"))
+    
+    # Berechnung der Strecke
+    xs, ys = compute_trajectory(df_live)
+
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(
+        x=xs,
+        y=ys,
+        mode="lines",
+        name="Trajektorie"
+    ))
+
+    fig.update_layout(
+        title="Live Trajektorie (aus Speed + Lenkwinkel)",
+        xaxis_title="x [cm]",
+        yaxis_title="y [cm]",
+        yaxis=dict(scaleanchor="x", scaleratio=1)  # echte Proportionen
+    )
+
+    return fig
+
+import numpy as np
+import pandas as pd
+
+def compute_trajectory(df, wheelbase=0.12):
+    """
+    Berechnet die X/Y-Positionen aus Speed und Lenkwinkel.
+
+    df braucht Spalten:
+        - speed  (m/s)
+        - steering_angle (°)
+        - timestamp oder n_intervals
+    """
+
+    if df is None or len(df) < 2:
+        return np.array([0]), np.array([0])
+
+    # Positionslisten
+    x = [0.0]
+    y = [0.0]
+    heading = 0.0
+
+    # Zeitdelta berechnen (falls timestamp vorhanden)
+    if "timestamp" in df.columns:
+        timestamps = pd.to_datetime(df["timestamp"])
+        dt_list = (timestamps - timestamps.shift(1)).dt.total_seconds().fillna(0.1)
+    else:
+        dt_list = [0.1] * len(df)
+
+    for i in range(1, len(df)):
+        speed = df.iloc[i]["speed"] / 100.0        # cm/s → m/s falls nötig
+        angle_deg = df.iloc[i]["steering_angle"]
+        dt = dt_list.iloc[i]
+
+        # Lenkgeometrie
+        angle_rad = np.radians(angle_deg)
+
+        if abs(angle_rad) < 1e-4:
+            # Geradeaus
+            x_new = x[-1] + speed * np.cos(heading) * dt
+            y_new = y[-1] + speed * np.sin(heading) * dt
+        else:
+            # Kurve
+            R = wheelbase / np.tan(angle_rad)
+            omega = speed / R
+            heading_new = heading + omega * dt
+
+            x_new = x[-1] + R * (np.sin(heading_new) - np.sin(heading))
+            y_new = y[-1] - R * (np.cos(heading_new) - np.cos(heading))
+
+            heading = heading_new
+
+        x.append(x_new)
+        y.append(y_new)
+
+    return np.array(x), np.array(y)
+
 
 
 # -------------------------------------------
