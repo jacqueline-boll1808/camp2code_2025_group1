@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>src.basecar &mdash; PI_Car1 1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css" />
+
+  
+  <!--[if lt IE 9]>
+    <script src="../../_static/js/html5shiv.min.js"></script>
+  <![endif]-->
+  
+        <script data-url_root="../../" id="documentation_options" src="../../_static/documentation_options.js"></script>
+        <script src="../../_static/jquery.js"></script>
+        <script src="../../_static/underscore.js"></script>
+        <script src="../../_static/_sphinx_javascript_frameworks_compat.js"></script>
+        <script src="../../_static/doctools.js"></script>
+        <script src="../../_static/sphinx_highlight.js"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            PI_Car1
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">API-Dokumentation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../api_root/modules.html">camp2code_2025_group1</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../api_src/modules.html">src</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">PI_Car1</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">src.basecar</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for src.basecar</h1><div class="highlight"><pre>
+<span></span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Information: class for basic driving functions phase 1</span>
+<span class="sd">    File name: basecar.py</span>
+<span class="sd">    Author: Christian Bauer, Jacqueline Boll, Patrick Nardone, Michael Dornseifer</span>
+<span class="sd">    Date created: 2025-11-11</span>
+<span class="sd">    Date last modified: 2025-11-21</span>
+<span class="sd">    Python Version: 3.7</span>
+<span class="sd">    Usage: call python3 dash_app.py or python3 main.py</span>
+<span class="sd">&quot;&quot;&quot;</span>
+<span class="kn">import</span> <span class="nn">time</span>
+<span class="kn">from</span> <span class="nn">datetime</span> <span class="kn">import</span> <span class="n">datetime</span>
+<span class="kn">import</span> <span class="nn">pandas</span> <span class="k">as</span> <span class="nn">pd</span>
+<span class="kn">import</span> <span class="nn">logging</span>
+<span class="kn">import</span> <span class="nn">os</span>
+<span class="kn">from</span> <span class="nn">helpers.basisklassen</span> <span class="kn">import</span> <span class="n">FrontWheels</span><span class="p">,</span> <span class="n">BackWheels</span>
+
+<span class="k">class</span> <span class="nc">BaseCar</span><span class="p">():</span>
+    <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Class to set up basic driving functions and logging</span>
+
+<span class="sd">        Attributes:</span>
+<span class="sd">            __front_wheels (FrontWheels): Object to set steering angle of Frontwheels</span>
+<span class="sd">            __back_wheels (BackWheels): Object to set speed of Backwheels</span>
+<span class="sd">            __angles_dict (dict): Dictionary with steering angles for left, right and straight driving</span>
+<span class="sd">            __speed (int): Speed for Backwheels</span>
+<span class="sd">            driving_dataframe (DataFrame): DataFrame to write logged data to</span>
+<span class="sd">            stop_requested (bool): Bool to decide if stop is end of driving mode or stop is part of driving mode</span>
+
+<span class="sd">        Methods:</span>
+<span class="sd">            drive (angle: int = None, speed: int = None): Sets steering angle and speed to angle and speed</span>
+<span class="sd">            stop (end: bool): Sets wheel speed to 0 and steering angle to 90, sets stop_requested to end</span>
+<span class="sd">            should_stop (): Returns stop_requested</span>
+<span class="sd">            safe_sleep (duration): sleep for duration while listening to the state of stop_requested</span>
+<span class="sd">            collect_data (): Logs driving data to driving_dataframe</span>
+<span class="sd">            drive_mode_1 (): Starts drive mode 1</span>
+<span class="sd">            drive_mode_2 (): Starts drive mode 2</span>
+<span class="sd">            export_log (output_path: str): Exports driving_dataframe for postprocessing</span>
+<span class="sd">            </span>
+<span class="sd">        Properties:</span>
+<span class="sd">            steering_angle (int): Set/Get steering_angle of Frontwheels</span>
+<span class="sd">            speed (int): Set/Get speed of Backwheels</span>
+<span class="sd">            direction (int): Get direction of Backwheels </span>
+<span class="sd">            angles_dict (dict): Get dictionary with angles for driving left, right and straight</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    
+    <span class="n">MAX_SPEED</span> <span class="o">=</span> <span class="mi">100</span>
+    <span class="n">MIN_SPEED</span> <span class="o">=</span> <span class="o">-</span><span class="mi">100</span>
+
+    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">turning_offset</span><span class="p">:</span><span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">forward_A</span><span class="p">:</span><span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">forward_B</span><span class="p">:</span><span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">steering_angle</span><span class="p">:</span><span class="nb">int</span> <span class="o">=</span> <span class="mi">90</span><span class="p">,</span> <span class="n">speed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Constructs attributes for BaseCar</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            turning_offset (int, optional): Turning offset as angle for steering angle. Defaults to 0.</span>
+<span class="sd">            forward_A (int, optional): Sets direction of left backwheel. Defaults to 0.</span>
+<span class="sd">            forward_B (int, optional): Sets direction of right backwheel. Defaults to 0.</span>
+<span class="sd">            steering_angle (int, optional): Sets initial steering angle for frontwheels. Defaults to 90.</span>
+<span class="sd">            speed (int, optional): Sets initial speed for backwheels. Defaults to 0.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__front_wheels</span> <span class="o">=</span> <span class="n">FrontWheels</span><span class="p">(</span><span class="n">turning_offset</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__back_wheels</span> <span class="o">=</span> <span class="n">BackWheels</span><span class="p">(</span><span class="n">forward_A</span><span class="o">=</span><span class="n">forward_A</span><span class="p">,</span> <span class="n">forward_B</span><span class="o">=</span><span class="n">forward_B</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">steering_angle</span> <span class="o">=</span> <span class="n">steering_angle</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__angles_dict</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__front_wheels</span><span class="o">.</span><span class="n">get_angles</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__speed</span> <span class="o">=</span> <span class="n">speed</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">driving_dataframe</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;timestamp&quot;</span><span class="p">,</span><span class="s2">&quot;speed&quot;</span><span class="p">,</span><span class="s2">&quot;steering_angle&quot;</span><span class="p">,</span><span class="s2">&quot;direction&quot;</span><span class="p">])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">stop_requested</span> <span class="o">=</span> <span class="kc">False</span>
+
+    <span class="c1"># Getter steering_angle</span>
+    <span class="nd">@property</span>
+    <span class="k">def</span> <span class="nf">steering_angle</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        returns current steering angle of front wheels</span>
+<span class="sd"> </span>
+<span class="sd">        Returns:</span>
+<span class="sd">            int: current steering angle of car, values between [45, 135]</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__steering_angle</span>
+ 
+    <span class="c1"># Setter steering_angle</span>
+    <span class="nd">@steering_angle</span><span class="o">.</span><span class="n">setter</span>
+    <span class="k">def</span> <span class="nf">steering_angle</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">angle</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        min 45° / max 135° angle is set in basisklassen.py</span>
+<span class="sd">        if angle exceeds boundaries, steering angle is set to min/max value</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            angle (int): steering_angle for turning</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__steering_angle</span> <span class="o">=</span> <span class="n">angle</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__front_wheels</span><span class="o">.</span><span class="n">turn</span><span class="p">(</span><span class="n">angle</span><span class="p">)</span>
+
+    <span class="c1"># Getter speed</span>
+    <span class="nd">@property</span>
+    <span class="k">def</span> <span class="nf">speed</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        returns current speed</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            int: current speed of backwheels, values between [-100,100]</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__speed</span>
+    
+    <span class="c1"># Setter speed</span>
+    <span class="nd">@speed</span><span class="o">.</span><span class="n">setter</span>
+    <span class="k">def</span> <span class="nf">speed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">speed</span><span class="p">:</span><span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Sets speed for backwheels</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            speed (int): new speed value for backwheels</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">speed</span> <span class="o">&gt;</span> <span class="n">BaseCar</span><span class="o">.</span><span class="n">MAX_SPEED</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">__speed</span> <span class="o">=</span> <span class="n">BaseCar</span><span class="o">.</span><span class="n">MAX_SPEED</span>
+        <span class="k">elif</span> <span class="n">speed</span> <span class="o">&lt;</span> <span class="n">BaseCar</span><span class="o">.</span><span class="n">MIN_SPEED</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">__speed</span> <span class="o">=</span> <span class="n">BaseCar</span><span class="o">.</span><span class="n">MIN_SPEED</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">__speed</span> <span class="o">=</span> <span class="n">speed</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__speed</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">__back_wheels</span><span class="o">.</span><span class="n">forward</span><span class="p">()</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">__speed</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">__back_wheels</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">__back_wheels</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__back_wheels</span><span class="o">.</span><span class="n">speed</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__speed</span><span class="p">)</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span> <span class="nf">direction</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Returns direction of Backwheels. 1 is forward, -1 is backward, 0 is stop</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            int: turning direction of backwheels</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">speed</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span> <span class="k">return</span> <span class="mi">1</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">speed</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span> <span class="k">return</span> <span class="o">-</span><span class="mi">1</span>
+        <span class="k">return</span> <span class="mi">0</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span> <span class="nf">angles_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Returns dictionary of angles for left, right and straight driving. </span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            dict: dictionary with keys &#39;left&#39;, &#39;right&#39; and &#39;straight&#39; for steering angles</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__angles_dict</span>
+
+    <span class="k">def</span> <span class="nf">drive</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">angle</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">speed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Method to set steering angle and/or speed of car</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            angle (int, optional): steering angle to be set. Values between [45, 135]. Defaults to None.</span>
+<span class="sd">            speed (int, optional): speed to be set. Values between [-100, 100]. Defaults to None.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">angle</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">steering_angle</span> <span class="o">!=</span> <span class="n">angle</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">steering_angle</span> <span class="o">=</span> <span class="n">angle</span>
+        <span class="k">if</span> <span class="n">speed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">speed</span> <span class="o">!=</span> <span class="n">speed</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">speed</span> <span class="o">=</span> <span class="n">speed</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">collect_data</span><span class="p">()</span>
+        
+    <span class="k">def</span> <span class="nf">should_stop</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span><span class="nb">bool</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Returns attribute stop_requested</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            bool: stop_requested </span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">stop_requested</span>
+
+    <span class="k">def</span> <span class="nf">safe_sleep</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">duration</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Sets sleep timer for duration while checking for stop requests</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            duration (int): sleep duration </span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">duration</span> <span class="o">*</span> <span class="mi">20</span><span class="p">)):</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">should_stop</span><span class="p">():</span>
+                <span class="k">break</span>
+            <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.05</span><span class="p">)</span>
+    
+    <span class="k">def</span> <span class="nf">stop</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">end</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Sets backwheel speed to 0 and steering angle to 90, sets stop_requested to end</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            end (bool): True if is end stop, False if it is short stop</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">end</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">stop_requested</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">stop_requested</span> <span class="o">=</span> <span class="kc">False</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">__back_wheels</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">steering_angle</span> <span class="o">=</span> <span class="mi">90</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__speed</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">collect_data</span><span class="p">()</span>
+    
+    <span class="k">def</span> <span class="nf">collect_data</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Logging of driving data to driving_dataframe</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">date_time</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+        <span class="n">date_time_string</span> <span class="o">=</span> <span class="n">date_time</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s2">&quot;%Y-</span><span class="si">%d</span><span class="s2">-%m %H:%M:%S&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">()</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">date_time_string</span><span class="si">}</span><span class="s2">: angle: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">steering_angle</span><span class="si">}</span><span class="s2">° speed: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">speed</span><span class="si">}</span><span class="s2"> direction: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">direction</span><span class="si">}</span><span class="s2"> distance: n.a.&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">driving_dataframe</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">driving_dataframe</span><span class="p">)]</span> <span class="o">=</span> <span class="p">[</span><span class="n">date_time</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">speed</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">steering_angle</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">direction</span><span class="p">]</span>
+    
+
+    <span class="c1"># Mode 1</span>
+    <span class="k">def</span> <span class="nf">drive_mode_1</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Fahrmodus 1 - Vorwärts und Rückwärts:</span>
+<span class="sd">        Das Auto fährt mit langsamer Geschwindigkeit etwa 3 Sekunden geradeaus, stoppt für etwa 1 Sekunde und fährt dann etwa 3 Sekunden rückwärts.</span>
+<span class="sd">        ACHTUNG! Das Auto wird ein Stück fahren!</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">stop_requested</span> <span class="o">=</span> <span class="kc">False</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">drive</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">angles_dict</span><span class="p">[</span><span class="s2">&quot;straight&quot;</span><span class="p">],</span> <span class="mi">30</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">safe_sleep</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">should_stop</span><span class="p">():</span> <span class="k">return</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">safe_sleep</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">should_stop</span><span class="p">():</span> <span class="k">return</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">drive</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">angles_dict</span><span class="p">[</span><span class="s2">&quot;straight&quot;</span><span class="p">],</span> <span class="o">-</span><span class="mi">30</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">safe_sleep</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">should_stop</span><span class="p">():</span> <span class="k">return</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">KeyboardInterrupt</span><span class="p">:</span> 
+            <span class="bp">self</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="c1"># Mode 2</span>
+    <span class="k">def</span> <span class="nf">drive_mode_2</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Fahrmodus 2 - Kreisfahrt mit maximalem Lenkwinkel:</span>
+<span class="sd">        Das Auto fährt 1 Sekunde geradeaus, dann für 8 Sekunden mit maximalen Lenkwinkel im Uhrzeigersinn und stoppt. </span>
+<span class="sd">        Dann soll das Auto diesen Fahrplan in umgekehrter Weise abfahren und an den Ausgangspunkt zurückkehren. </span>
+<span class="sd">        Die Vorgehensweise soll für eine Fahrt im entgegengesetzten Uhrzeigersinn wiederholt werden.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">stop_requested</span> <span class="o">=</span> <span class="kc">False</span>
+            <span class="c1"># Rechtskreise</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">drive</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">angles_dict</span><span class="p">[</span><span class="s2">&quot;straight&quot;</span><span class="p">],</span> <span class="mi">30</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">safe_sleep</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">should_stop</span><span class="p">():</span> <span class="k">return</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">drive</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">angles_dict</span><span class="p">[</span><span class="s2">&quot;right&quot;</span><span class="p">],</span> <span class="mi">30</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">safe_sleep</span><span class="p">(</span><span class="mi">8</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">should_stop</span><span class="p">():</span> <span class="k">return</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">safe_sleep</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">should_stop</span><span class="p">():</span> <span class="k">return</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">drive</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">angles_dict</span><span class="p">[</span><span class="s2">&quot;right&quot;</span><span class="p">],</span> <span class="o">-</span><span class="mi">30</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">safe_sleep</span><span class="p">(</span><span class="mi">8</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">should_stop</span><span class="p">():</span> <span class="k">return</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">drive</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">angles_dict</span><span class="p">[</span><span class="s2">&quot;straight&quot;</span><span class="p">],</span> <span class="o">-</span><span class="mi">30</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">safe_sleep</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">should_stop</span><span class="p">():</span> <span class="k">return</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">safe_sleep</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+            <span class="c1"># Linkskreise</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">drive</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">angles_dict</span><span class="p">[</span><span class="s2">&quot;straight&quot;</span><span class="p">],</span> <span class="mi">30</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">safe_sleep</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">should_stop</span><span class="p">():</span> <span class="k">return</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">drive</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">angles_dict</span><span class="p">[</span><span class="s2">&quot;left&quot;</span><span class="p">],</span> <span class="mi">30</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">safe_sleep</span><span class="p">(</span><span class="mi">8</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">should_stop</span><span class="p">():</span> <span class="k">return</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">safe_sleep</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">should_stop</span><span class="p">():</span> <span class="k">return</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">drive</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">angles_dict</span><span class="p">[</span><span class="s2">&quot;left&quot;</span><span class="p">],</span> <span class="o">-</span><span class="mi">30</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">safe_sleep</span><span class="p">(</span><span class="mi">8</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">should_stop</span><span class="p">():</span> <span class="k">return</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">drive</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">angles_dict</span><span class="p">[</span><span class="s2">&quot;straight&quot;</span><span class="p">],</span> <span class="o">-</span><span class="mi">30</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">safe_sleep</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">should_stop</span><span class="p">():</span> <span class="k">return</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+
+        <span class="k">except</span> <span class="ne">KeyboardInterrupt</span><span class="p">:</span> 
+            <span class="bp">self</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+
+
+    <span class="k">def</span> <span class="nf">export_log</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Writes driving_dataframe to log file and csv file for postprocessing. </span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            output_path (str): Path to save csv file to</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="nb">print</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">driving_dataframe</span><span class="p">)</span>
+        <span class="n">logging</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">driving_dataframe</span><span class="o">.</span><span class="n">to_string</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">driving_dataframe</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">output_path</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s1">&#39;a&#39;</span><span class="p">,</span> <span class="n">na_rep</span><span class="o">=</span><span class="s1">&#39;0&#39;</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">output_path</span><span class="p">))</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, PI_Car_Group1.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
