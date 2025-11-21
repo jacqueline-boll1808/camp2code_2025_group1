@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>sensorcar &mdash; PI_Car1 1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css" />
+
+  
+  <!--[if lt IE 9]>
+    <script src="../_static/js/html5shiv.min.js"></script>
+  <![endif]-->
+  
+        <script data-url_root="../" id="documentation_options" src="../_static/documentation_options.js"></script>
+        <script src="../_static/jquery.js"></script>
+        <script src="../_static/underscore.js"></script>
+        <script src="../_static/_sphinx_javascript_frameworks_compat.js"></script>
+        <script src="../_static/doctools.js"></script>
+        <script src="../_static/sphinx_highlight.js"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            PI_Car1
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">API-Dokumentation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../api_root/modules.html">camp2code_2025_group1</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api_src/modules.html">src</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">PI_Car1</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Module code</a></li>
+      <li class="breadcrumb-item active">sensorcar</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for sensorcar</h1><div class="highlight"><pre>
+<span></span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Information: class for driving functions with infrared and ultrasonic sensors phase 1</span>
+<span class="sd">    File name: sensorcar.py</span>
+<span class="sd">    Author: Christian Bauer, Jacqueline Boll, Patrick Nardone, Michael Dornseifer</span>
+<span class="sd">    Date created: 2025-11-11</span>
+<span class="sd">    Date last modified: 2025-11-21</span>
+<span class="sd">    Python Version: 3.7</span>
+<span class="sd">    Usage: call python3 dash_app.py or python3 main.py</span>
+<span class="sd">&quot;&quot;&quot;</span>
+<span class="kn">from</span> <span class="nn">src.soniccar</span> <span class="kn">import</span> <span class="o">*</span>
+<span class="kn">from</span> <span class="nn">helpers.basisklassen</span> <span class="kn">import</span> <span class="n">Infrared</span>
+<span class="kn">import</span> <span class="nn">pandas</span> <span class="k">as</span> <span class="nn">pd</span>
+<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+
+<span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">Class to implement driving functions with ultrasonic sensors and infrared sensors</span>
+<span class="sd">&quot;&quot;&quot;</span>
+<div class="viewcode-block" id="SensorCar"><a class="viewcode-back" href="../api_src/sensorcar.html#sensorcar.SensorCar">[docs]</a><span class="k">class</span> <span class="nc">SensorCar</span><span class="p">(</span><span class="n">SonicCar</span><span class="p">):</span>
+    <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Class to set up driving functions with ultrasonic sensor and logging. Subclass of SonicCar</span>
+
+<span class="sd">        Attributes:</span>
+<span class="sd">            __front_wheels (FrontWheels): Object to set steering angle of Frontwheels</span>
+<span class="sd">            __back_wheels (BackWheels): Object to set speed of Backwheels</span>
+<span class="sd">            __angles_dict (dict): Dictionary with steering angles for left, right and straight driving</span>
+<span class="sd">            __speed (int): Speed for Backwheels</span>
+<span class="sd">            driving_dataframe (DataFrame): DataFrame to write logged data to</span>
+<span class="sd">            stop_requested (bool): Bool to decide if stop is end of driving mode or stop is part of driving mode</span>
+<span class="sd">            _SonicCar__ultrasonic (Ultrasonic): Object to access ultrasonic sensors</span>
+<span class="sd">            __infrared (Infrared): Object to access infrared sensors</span>
+<span class="sd">            __references_high (np.array): Infrared sensor reference for background</span>
+<span class="sd">            references_low (np.array): Infrared sensor reference for black area</span>
+<span class="sd">            __background_threshold (float): Threshold as percentage over which sensor values are classified as background </span>
+<span class="sd">            __steering_multiplier (float): Factor to compute steering angle from sensor values</span>
+<span class="sd">            </span>
+<span class="sd">        Methods:</span>
+<span class="sd">            drive (angle: int = None, speed: int = None): Sets steering angle and speed to angle and speed</span>
+<span class="sd">            stop (end: bool): Sets wheel speed to 0 and steering angle to 90, sets stop_requested to end</span>
+<span class="sd">            should_stop (): Returns stop_requested</span>
+<span class="sd">            safe_sleep (duration): sleep for duration while listening to the state of stop_requested</span>
+<span class="sd">            collect_data (): Logs driving data to driving_dataframe</span>
+<span class="sd">            cali_references (): Sets reference for infrared sensors</span>
+<span class="sd">            calculate_steering_angle (): returns a steering angle depending on which infrared sensors recognized the line</span>
+<span class="sd">            has_default_references (): returns True/False depending on if the object still has default references [300,300,300,300,300] for infrared sensors</span>
+<span class="sd">            drive_mode_1 (): Starts drive mode 1</span>
+<span class="sd">            drive_mode_2 (): Starts drive mode 2</span>
+<span class="sd">            drive_mode_3 (): Starts drive mode 3</span>
+<span class="sd">            drive_mode_4 (): Starts drive mode 4</span>
+<span class="sd">            drive_mode_5 (): Starts drive mode 5</span>
+<span class="sd">            drive_mode_6 (): Starts drive mode 6</span>
+<span class="sd">            drive_mode_7 (): Starts drive mode 7</span>
+<span class="sd">            export_log (output_path: str): Exports driving_dataframe for postprocessing</span>
+<span class="sd">            </span>
+<span class="sd">        Properties:</span>
+<span class="sd">            steering_angle (int): Set/Get steering_angle of Frontwheels</span>
+<span class="sd">            speed (int): Set/Get speed of Backwheels</span>
+<span class="sd">            direction (int): Get direction of Backwheels </span>
+<span class="sd">            angles_dict (dict): Get dictionary with angles for driving left, right and straight</span>
+<span class="sd">            distance (int): Get distance measured by ultrasonic sensors in cm</span>
+<span class="sd">            references (list): Get/Set the references set for the infrared sensors</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">SUBINDEX_FACTOR</span> <span class="o">=</span> <span class="mf">1.2</span>       <span class="c1">#factor to be used while calculating the subindex to get a smooth transition between indexes</span>
+    
+    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>
+                 <span class="n">turning_offset</span><span class="p">:</span><span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+                 <span class="n">forward_A</span><span class="p">:</span><span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> 
+                 <span class="n">forward_B</span><span class="p">:</span><span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> 
+                 <span class="n">steering_angle</span><span class="p">:</span><span class="nb">int</span> <span class="o">=</span> <span class="mi">90</span><span class="p">,</span> 
+                 <span class="n">speed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> 
+                 <span class="n">references_high</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="p">[</span><span class="mi">300</span><span class="p">,</span> <span class="mi">300</span><span class="p">,</span> <span class="mi">300</span><span class="p">,</span> <span class="mi">300</span><span class="p">,</span> <span class="mi">300</span><span class="p">],</span> 
+                 <span class="n">references_low</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> 
+                 <span class="n">background_threshold</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.85</span><span class="p">,</span> 
+                 <span class="n">steering_multiplier</span><span class="p">:</span><span class="nb">float</span> <span class="o">=</span> <span class="mf">1.2</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Constructs attributes for SensorCar. Uses __init__() of SonicCar.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            turning_offset (int, optional): Turning offset as angle for steering angle. Defaults to 0.</span>
+<span class="sd">            forward_A (int, optional): Sets direction of left backwheel. Defaults to 0.</span>
+<span class="sd">            forward_B (int, optional): Sets direction of right backwheel. Defaults to 0.</span>
+<span class="sd">            steering_angle (int, optional): Sets initial steering angle for frontwheels. Defaults to 90.</span>
+<span class="sd">            speed (int, optional): Sets initial speed for backwheels. Defaults to 0.</span>
+<span class="sd">            references_high (list): Infrared sensor reference for background</span>
+<span class="sd">            references_low (list): Infrared sensor reference for black area</span>
+<span class="sd">            background_threshold (float): Threshold as percentage over which sensor values are classified as background </span>
+<span class="sd">            steering_multiplier (float): Factor to compute steering angle from sensor values</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">turning_offset</span><span class="p">,</span> <span class="n">forward_A</span><span class="p">,</span> <span class="n">forward_B</span><span class="p">,</span> <span class="n">steering_angle</span><span class="p">,</span> <span class="n">speed</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">driving_dataframe</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;timestamp&quot;</span><span class="p">,</span> <span class="s2">&quot;speed&quot;</span><span class="p">,</span> <span class="s2">&quot;steering_angle&quot;</span><span class="p">,</span> <span class="s2">&quot;direction&quot;</span><span class="p">,</span> <span class="s2">&quot;distance&quot;</span><span class="p">,</span> <span class="s2">&quot;references&quot;</span><span class="p">])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__infrared</span> <span class="o">=</span> <span class="n">Infrared</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__references_high</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">references_high</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">references_low</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">references_low</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__background_threshold</span> <span class="o">=</span> <span class="n">background_threshold</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__steering_multiplier</span> <span class="o">=</span> <span class="n">steering_multiplier</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__percentages</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="mi">0</span><span class="p">,</span><span class="mi">0</span><span class="p">,</span><span class="mi">0</span><span class="p">,</span><span class="mi">0</span><span class="p">]</span>
+
+    
+<div class="viewcode-block" id="SensorCar.cali_references"><a class="viewcode-back" href="../api_src/sensorcar.html#sensorcar.SensorCar.cali_references">[docs]</a>    <span class="k">def</span> <span class="nf">cali_references</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Recording the reference for infrared sensors</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="nb">input</span><span class="p">(</span><span class="s1">&#39;Place on bright background:&#39;</span><span class="p">)</span>
+        <span class="n">background</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__infrared</span><span class="o">.</span><span class="n">get_average</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__references_high</span> <span class="o">=</span> <span class="n">background</span>
+        <span class="c1">#self.__references_high = np.array(background)</span>
+        <span class="nb">input</span><span class="p">(</span><span class="s1">&#39;Place on a solid black area:&#39;</span><span class="p">)</span>
+        <span class="n">black_area</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__infrared</span><span class="o">.</span><span class="n">get_average</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">references_low</span> <span class="o">=</span> <span class="n">black_area</span>
+        <span class="c1">#self.references_low = np.array(black_area)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Reference high:&#39;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">__references_high</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Reference low:&#39;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">references_low</span><span class="p">)</span></div>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span> <span class="nf">references_high</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span><span class="nb">list</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Returns list of reference values for infrared sensors for background </span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            list: list of reference values for background</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__references_high</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+    
+    <span class="c1"># Setter references</span>
+    <span class="nd">@references_high</span><span class="o">.</span><span class="n">setter</span>
+    <span class="k">def</span> <span class="nf">references_high</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">references_high</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">)</span><span class="o">-&gt;</span><span class="kc">None</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Sets reference values for infrared sensors for background</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            references_high (np.array):background references</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__references_high</span> <span class="o">=</span> <span class="n">references_high</span>
+    
+<div class="viewcode-block" id="SensorCar.has_default_references"><a class="viewcode-back" href="../api_src/sensorcar.html#sensorcar.SensorCar.has_default_references">[docs]</a>    <span class="k">def</span> <span class="nf">has_default_references</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Returns true if background references still have default values</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            bool: True if default, False if not</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__references_high</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span> <span class="o">==</span> <span class="p">[</span><span class="mi">300</span><span class="p">,</span> <span class="mi">300</span><span class="p">,</span> <span class="mi">300</span><span class="p">,</span> <span class="mi">300</span><span class="p">,</span> <span class="mi">300</span><span class="p">]</span></div>
+
+
+<div class="viewcode-block" id="SensorCar.calculate_steering_angle"><a class="viewcode-back" href="../api_src/sensorcar.html#sensorcar.SensorCar.calculate_steering_angle">[docs]</a>    <span class="k">def</span> <span class="nf">calculate_steering_angle</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;Reads the value of the infrared and calcluates a smooth steering angle</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            [int]: integer of the desired steering angle</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__percentages</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">__infrared</span><span class="o">.</span><span class="n">read_analog</span><span class="p">()</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">references_low</span><span class="p">)</span> <span class="o">/</span>
+                                      <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__references_high</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">references_low</span><span class="p">))</span>
+        <span class="n">index</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__percentages</span><span class="o">.</span><span class="n">argmin</span><span class="p">()</span>    <span class="c1">#get index of sensor with minimum value</span>
+        <span class="n">sub_index</span> <span class="o">=</span> <span class="mi">0</span>                   <span class="c1">#offset to add or substract from index</span>
+        <span class="k">if</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">index</span> <span class="o">&lt;</span> <span class="mi">4</span><span class="p">:</span>               <span class="c1">#only calculate sub-index, if none of the corner sensors is the index</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__percentages</span><span class="p">[</span><span class="n">index</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">__percentages</span><span class="p">[</span><span class="n">index</span><span class="o">+</span><span class="mi">1</span><span class="p">]:</span>
+                <span class="n">sub_index</span> <span class="o">=</span> <span class="o">-</span><span class="p">(</span><span class="mi">1</span><span class="o">-</span><span class="bp">self</span><span class="o">.</span><span class="n">__percentages</span><span class="p">[</span><span class="n">index</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span><span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">SUBINDEX_FACTOR</span>
+            <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">__percentages</span><span class="p">[</span><span class="n">index</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">__percentages</span><span class="p">[</span><span class="n">index</span><span class="o">+</span><span class="mi">1</span><span class="p">]:</span>
+                <span class="n">sub_index</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span><span class="o">-</span><span class="bp">self</span><span class="o">.</span><span class="n">__percentages</span><span class="p">[</span><span class="n">index</span><span class="o">+</span><span class="mi">1</span><span class="p">])</span><span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">SUBINDEX_FACTOR</span>
+        <span class="k">elif</span> <span class="n">index</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">sub_index</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span><span class="o">-</span><span class="bp">self</span><span class="o">.</span><span class="n">__percentages</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">SUBINDEX_FACTOR</span>
+        <span class="k">elif</span> <span class="n">index</span> <span class="o">==</span> <span class="mi">4</span><span class="p">:</span>
+            <span class="n">sub_index</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span><span class="o">-</span><span class="bp">self</span><span class="o">.</span><span class="n">__percentages</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span><span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">SUBINDEX_FACTOR</span>
+
+        <span class="n">analog_index</span> <span class="o">=</span> <span class="n">sub_index</span><span class="o">+</span><span class="n">index</span>
+
+        <span class="n">steering_angle_tmp</span> <span class="o">=</span> <span class="p">(</span><span class="n">analog_index</span><span class="o">/</span><span class="mi">4</span><span class="p">)</span><span class="o">*</span><span class="mi">90</span> <span class="o">-</span> <span class="mi">45</span>       <span class="c1">#angles between 0° - 90° possible; substract -45 to get angles between -45° and +45°</span>
+        <span class="n">steering_angle_multiplied</span> <span class="o">=</span> <span class="n">steering_angle_tmp</span><span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">__steering_multiplier</span> <span class="o">+</span> <span class="mi">90</span> <span class="c1">#multiplied by STEERING_MULTIPLIER, added 90° as this is a stright ride</span>
+        <span class="n">steering_angle</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">steering_angle_multiplied</span><span class="p">)</span>
+
+        <span class="c1">#make sure, we don&#39;t exeed the boundaries of 45° min, 135° max</span>
+        <span class="k">if</span> <span class="n">steering_angle</span> <span class="o">&lt;</span> <span class="mi">45</span><span class="p">:</span>
+            <span class="n">steering_angle</span> <span class="o">=</span> <span class="mi">45</span>
+        <span class="k">elif</span> <span class="n">steering_angle</span> <span class="o">&gt;</span> <span class="mi">135</span><span class="p">:</span>
+            <span class="n">steering_angle</span> <span class="o">=</span> <span class="mi">135</span>
+        
+        
+        <span class="c1"># print(index, sub_index+index, steering_angle, self.__percentages)</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__percentages</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">__background_threshold</span><span class="p">:</span>
+            <span class="n">steering_angle</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>
+
+        <span class="k">return</span> <span class="n">steering_angle</span></div>
+
+<div class="viewcode-block" id="SensorCar.collect_data"><a class="viewcode-back" href="../api_src/sensorcar.html#sensorcar.SensorCar.collect_data">[docs]</a>    <span class="k">def</span> <span class="nf">collect_data</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span><span class="kc">None</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Write collected data to DataFrame for postprocessing</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">try</span><span class="p">:</span> 
+            <span class="n">date_time</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+            <span class="n">date_time_string</span> <span class="o">=</span> <span class="n">date_time</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s2">&quot;%Y-</span><span class="si">%d</span><span class="s2">-%m %H:%M:%S.</span><span class="si">%f</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">rounded_percentages</span> <span class="o">=</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span><span class="mf">0.0</span><span class="p">,</span><span class="mf">0.0</span><span class="p">,</span><span class="mf">0.0</span><span class="p">,</span><span class="mf">0.0</span><span class="p">]</span>
+            <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__percentages</span><span class="p">)):</span>
+                <span class="n">rounded_percentages</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__percentages</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="mi">2</span><span class="p">)</span>
+
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">date_time_string</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">rounded_percentages</span><span class="si">}</span><span class="s2"> angle: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">steering_angle</span><span class="si">}</span><span class="s2">° speed: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">speed</span><span class="si">}</span><span class="s2"> direction: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">direction</span><span class="si">}</span><span class="s2"> distance: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">distance</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">driving_dataframe</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">driving_dataframe</span><span class="p">)]</span> <span class="o">=</span> <span class="p">[</span><span class="n">date_time</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">speed</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">steering_angle</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">direction</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">distance</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">steering_angle</span><span class="p">]</span>
+        <span class="k">except</span><span class="p">:</span>
+            <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">collect_data</span><span class="p">()</span></div>
+
+<div class="viewcode-block" id="SensorCar.drive_mode_5"><a class="viewcode-back" href="../api_src/sensorcar.html#sensorcar.SensorCar.drive_mode_5">[docs]</a>    <span class="k">def</span> <span class="nf">drive_mode_5</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">turn</span><span class="p">:</span><span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">stop_distance</span><span class="p">:</span><span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span><span class="kc">None</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Fahrmodus 5 - Linienfahrt:</span>
+<span class="sd">        Folgen einer Linie bis zum Ende, dann Stopp.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;-&gt; drive_mode_5() called&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;turn: </span><span class="si">{</span><span class="n">turn</span><span class="si">}</span><span class="s2"> stop_distance: </span><span class="si">{</span><span class="n">stop_distance</span><span class="si">}</span><span class="s2">cm&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">stop_requested</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="n">cnt_background</span> <span class="o">=</span> <span class="mi">0</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">has_default_references</span><span class="p">():</span>
+            <span class="c1"># Kalibrierung noch nicht durchgeführt → Abbruch und Dash-Button-Kalibrierung starten</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Kalibrierung erforderlich! Bitte über Dash-Button durchführen.&quot;</span><span class="p">)</span>
+            <span class="k">return</span>
+
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">while</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">should_stop</span><span class="p">():</span>
+                <span class="n">angle</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">calculate_steering_angle</span><span class="p">()</span>
+
+                <span class="k">if</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">distance</span> <span class="o">&lt;</span> <span class="n">stop_distance</span><span class="p">:</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+                <span class="k">elif</span> <span class="n">angle</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span>
+                        <span class="k">if</span> <span class="n">cnt_background</span> <span class="o">==</span> <span class="mi">5</span><span class="p">:</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+                            <span class="k">break</span>
+                        <span class="k">else</span><span class="p">:</span>
+                            <span class="n">cnt_background</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="k">elif</span> <span class="n">angle</span> <span class="o">&lt;</span> <span class="mi">50</span> <span class="ow">and</span> <span class="n">turn</span> <span class="o">==</span> <span class="kc">True</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">should_stop</span><span class="p">():</span>
+                        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;trying to make a LEFT turn&quot;</span><span class="p">)</span>
+
+                        <span class="bp">self</span><span class="o">.</span><span class="n">drive</span><span class="p">(</span><span class="mi">90</span><span class="p">,</span><span class="mi">30</span><span class="p">)</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">safe_sleep</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+                        
+                        <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span>
+                        <span class="k">while</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="mi">2</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">should_stop</span><span class="p">():</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">drive</span><span class="p">(</span><span class="mi">45</span><span class="p">,</span><span class="mi">30</span><span class="p">)</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">safe_sleep</span><span class="p">(</span><span class="mf">0.2</span><span class="p">)</span>
+
+                            <span class="bp">self</span><span class="o">.</span><span class="n">drive</span><span class="p">(</span><span class="mi">135</span><span class="p">,</span><span class="o">-</span><span class="mi">30</span><span class="p">)</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">safe_sleep</span><span class="p">(</span><span class="mf">0.2</span><span class="p">)</span>
+
+                            <span class="c1"># self.drive(90,-30)</span>
+                            <span class="c1"># self.safe_sleep(0.2)</span>
+
+                            <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+
+                        <span class="bp">self</span><span class="o">.</span><span class="n">drive</span><span class="p">(</span><span class="mi">90</span><span class="p">,</span><span class="o">-</span><span class="mi">30</span><span class="p">)</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">safe_sleep</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>                  
+
+                        <span class="bp">self</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+                        <span class="n">cnt_background</span> <span class="o">=</span> <span class="mi">0</span>
+                <span class="k">elif</span> <span class="n">angle</span> <span class="o">&gt;</span> <span class="mi">130</span> <span class="ow">and</span> <span class="n">turn</span> <span class="o">==</span> <span class="kc">True</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">should_stop</span><span class="p">():</span>
+                        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;trying to make a RIGHT turn&quot;</span><span class="p">)</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">drive</span><span class="p">(</span><span class="mi">90</span><span class="p">,</span><span class="mi">30</span><span class="p">)</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">safe_sleep</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+                        
+                        <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span>
+                        <span class="k">while</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="mi">2</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">should_stop</span><span class="p">():</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">drive</span><span class="p">(</span><span class="mi">135</span><span class="p">,</span><span class="mi">30</span><span class="p">)</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">safe_sleep</span><span class="p">(</span><span class="mf">0.2</span><span class="p">)</span>
+
+                            <span class="bp">self</span><span class="o">.</span><span class="n">drive</span><span class="p">(</span><span class="mi">45</span><span class="p">,</span><span class="o">-</span><span class="mi">30</span><span class="p">)</span>
+                            <span class="bp">self</span><span class="o">.</span><span class="n">safe_sleep</span><span class="p">(</span><span class="mf">0.2</span><span class="p">)</span>
+
+                            <span class="c1"># self.drive(90,-30)</span>
+                            <span class="c1"># self.safe_sleep(0.2)</span>
+
+                            <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+
+                        <span class="bp">self</span><span class="o">.</span><span class="n">drive</span><span class="p">(</span><span class="mi">90</span><span class="p">,</span><span class="o">-</span><span class="mi">30</span><span class="p">)</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">safe_sleep</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+                    
+                        <span class="bp">self</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+                        <span class="n">cnt_background</span> <span class="o">=</span> <span class="mi">0</span>
+                <span class="k">elif</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">should_stop</span><span class="p">():</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">drive</span><span class="p">(</span><span class="n">angle</span><span class="p">,</span><span class="mi">30</span><span class="p">)</span>
+                    <span class="n">cnt_background</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">KeyboardInterrupt</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span></div>
+
+<div class="viewcode-block" id="SensorCar.drive_mode_6"><a class="viewcode-back" href="../api_src/sensorcar.html#sensorcar.SensorCar.drive_mode_6">[docs]</a>    <span class="k">def</span> <span class="nf">drive_mode_6</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Fahrmodus 6 - Erweiterete Linienfahrt:</span>
+<span class="sd">        Folgen einer Linie mit Kurvenradius kleiner dem maximalen Radius.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">stop_requested</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;-&gt; drive_mode_6() called&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">drive_mode_5</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">stop</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span></div>
+
+<div class="viewcode-block" id="SensorCar.drive_mode_7"><a class="viewcode-back" href="../api_src/sensorcar.html#sensorcar.SensorCar.drive_mode_7">[docs]</a>    <span class="k">def</span> <span class="nf">drive_mode_7</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span>  <span class="n">min_distance</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Fahrmodus 7 - Erweiterte Linienfahrt bis Hindernis:</span>
+<span class="sd">        Folgen einer Linie bis ein Hindernis erkannt wird.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;-&gt; drive_mode_7() called&quot;</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">drive_mode_5</span><span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="n">min_distance</span><span class="p">)</span></div></div>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, PI_Car_Group1.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

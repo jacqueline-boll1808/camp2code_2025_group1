@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>dash_app module &mdash; PI_Car1 1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css" />
+
+  
+  <!--[if lt IE 9]>
+    <script src="../_static/js/html5shiv.min.js"></script>
+  <![endif]-->
+  
+        <script data-url_root="../" id="documentation_options" src="../_static/documentation_options.js"></script>
+        <script src="../_static/jquery.js"></script>
+        <script src="../_static/underscore.js"></script>
+        <script src="../_static/_sphinx_javascript_frameworks_compat.js"></script>
+        <script src="../_static/doctools.js"></script>
+        <script src="../_static/sphinx_highlight.js"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            PI_Car1
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">API-Dokumentation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../api_root/modules.html">camp2code_2025_group1</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api_src/modules.html">src</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">PI_Car1</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">dash_app module</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/api/dash_app.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <div class="section" id="module-dash_app">
+<span id="dash-app-module"></span><h1>dash_app module<a class="headerlink" href="#module-dash_app" title="Permalink to this heading"></a></h1>
+<p>Information: main programm for dash app project phase 1
+File name: dash_app.py
+Author: Christian Bauer, Jacqueline Boll, Patrick Nardone, Michael Dornseifer
+Date created: 2025-11-13
+Date last modified: 2025-11-21
+Python Version: 3.7
+Usage: call python3 dash_app.py</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_app.calibrate_button_pressed">
+<span class="sig-prename descclassname"><span class="pre">dash_app.</span></span><span class="sig-name descname"><span class="pre">calibrate_button_pressed</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_clicks</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span></span></span><a class="reference internal" href="../_modules/dash_app.html#calibrate_button_pressed"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_app.calibrate_button_pressed" title="Permalink to this definition"></a></dt>
+<dd><p>Function to calibrate infrared button on click of calibrate button  (calibrate_button)</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n_clicks</strong> (<em>int</em>) – number of clicks on calibrate button</p></li>
+<li><p><strong>mode</strong> (<em>str</em>) – drive mode selected on dropdown</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>Strings to be printed to status and calibrate button</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>tuple (str,str)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_app.check_drive_finished">
+<span class="sig-prename descclassname"><span class="pre">dash_app.</span></span><span class="sig-name descname"><span class="pre">check_drive_finished</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">_</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="../_modules/dash_app.html#check_drive_finished"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_app.check_drive_finished" title="Permalink to this definition"></a></dt>
+<dd><p>Updates status in regular intervals</p>
+<dl class="field-list simple">
+<dt class="field-odd">Raises</dt>
+<dd class="field-odd"><p><strong>dash.exceptions.PreventUpdate</strong> – _description_</p>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>String to be written to status</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_app.drive_thread_loop">
+<span class="sig-prename descclassname"><span class="pre">dash_app.</span></span><span class="sig-name descname"><span class="pre">drive_thread_loop</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../_modules/dash_app.html#drive_thread_loop"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_app.drive_thread_loop" title="Permalink to this definition"></a></dt>
+<dd><p>Thread for starting drive modes</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_app.load_csv">
+<span class="sig-prename descclassname"><span class="pre">dash_app.</span></span><span class="sig-name descname"><span class="pre">load_csv</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">filename</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Figure</span></span></span><a class="reference internal" href="../_modules/dash_app.html#load_csv"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_app.load_csv" title="Permalink to this definition"></a></dt>
+<dd><p>Loads csv and returns go.Figure with csv data.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n</strong> (<em>int</em>) – number of clicks on load button</p></li>
+<li><p><strong>filename</strong> (<em>str</em>) – filename of csv file to load</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>figure which displays data from csv file</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>go.Figure</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_app.save_data">
+<span class="sig-prename descclassname"><span class="pre">dash_app.</span></span><span class="sig-name descname"><span class="pre">save_data</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">filename</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="../_modules/dash_app.html#save_data"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_app.save_data" title="Permalink to this definition"></a></dt>
+<dd><p>Function to save driving data to csv file on click on save button.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n</strong> (<em>int</em>) – number of clicks on save button</p></li>
+<li><p><strong>filename</strong> (<em>str</em>) – filename to save csv file to</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>String to be printed to status</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_app.show_csv_value">
+<span class="sig-prename descclassname"><span class="pre">dash_app.</span></span><span class="sig-name descname"><span class="pre">show_csv_value</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">selected</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Figure</span></span></span><a class="reference internal" href="../_modules/dash_app.html#show_csv_value"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_app.show_csv_value" title="Permalink to this definition"></a></dt>
+<dd><p>Callback to show only data series selected in dropdown from Dataframe</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>selected</strong> (<em>str</em>) – selected data series in dropdown</p>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>Updated figure</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>go.Figure</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_app.start_drive">
+<span class="sig-prename descclassname"><span class="pre">dash_app.</span></span><span class="sig-name descname"><span class="pre">start_drive</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_dist</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="../_modules/dash_app.html#start_drive"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_app.start_drive" title="Permalink to this definition"></a></dt>
+<dd><p>Function to start drive mode. Returns status as String.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n</strong> (<em>int</em>) – number of clicks on start button</p></li>
+<li><p><strong>mode</strong> (<em>str</em>) – mode selected</p></li>
+<li><p><strong>min_dist</strong> (<em>int</em>) – allowed minimum distance measured by ultrasonic sensor while driving</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>String to be printed to status.</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_app.stop_car">
+<span class="sig-prename descclassname"><span class="pre">dash_app.</span></span><span class="sig-name descname"><span class="pre">stop_car</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="../_modules/dash_app.html#stop_car"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_app.stop_car" title="Permalink to this definition"></a></dt>
+<dd><p>Function to stop drive mode if stop-Button is clicked. Updates the status.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>n</strong> (<em>int</em>) – number of clicks on stop button</p>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>String to be printed to status</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_app.toggle_buttons">
+<span class="sig-prename descclassname"><span class="pre">dash_app.</span></span><span class="sig-name descname"><span class="pre">toggle_buttons</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">status</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span></span></span><a class="reference internal" href="../_modules/dash_app.html#toggle_buttons"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_app.toggle_buttons" title="Permalink to this definition"></a></dt>
+<dd><p>Toggle disable of start and stop button depending status</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>status</strong> (<em>str</em>) – String read from status</p>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>Disabled bool for start and stop button</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>tuple (bool, bool)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_app.update_csv_stats">
+<span class="sig-prename descclassname"><span class="pre">dash_app.</span></span><span class="sig-name descname"><span class="pre">update_csv_stats</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">filename</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span></span></span><a class="reference internal" href="../_modules/dash_app.html#update_csv_stats"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_app.update_csv_stats" title="Permalink to this definition"></a></dt>
+<dd><p>Updates the Stats according to driving data of csv file. Returns “-“,”-“,”-“,”-“,”-” if no data is available</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n</strong> (<em>int</em>) – number of clicks on load button</p></li>
+<li><p><strong>filename</strong> (<em>str</em>) – filename of csv file to load</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>tuple with max speed, min speed, mean speed, distance traveled and time traveled</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>tuple (int, int, float, int, int)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_app.update_live_graph">
+<span class="sig-prename descclassname"><span class="pre">dash_app.</span></span><span class="sig-name descname"><span class="pre">update_live_graph</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Figure</span></span></span><a class="reference internal" href="../_modules/dash_app.html#update_live_graph"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_app.update_live_graph" title="Permalink to this definition"></a></dt>
+<dd><p>Updates figure with live driving data</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>n</strong> (<em>_UNDEFINED</em>) – Update Interval</p>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>Plot with live driving data from dataframe</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>go.Figure</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_app.update_stats">
+<span class="sig-prename descclassname"><span class="pre">dash_app.</span></span><span class="sig-name descname"><span class="pre">update_stats</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span></span></span><a class="reference internal" href="../_modules/dash_app.html#update_stats"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_app.update_stats" title="Permalink to this definition"></a></dt>
+<dd><p>Updates the Live Stats according to live driving data. Returns “-“,”-“,”-“,”-“,”-” if no live data is available</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>n</strong> (<em>_UNDEFINED</em>) – Update Interval</p>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>tuple with max speed, min speed, mean speed, distance traveled and time traveled</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>tuple</p>
+</dd>
+</dl>
+</dd></dl>
+
+</div>
+
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, PI_Car_Group1.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>sensorcar module &mdash; PI_Car1 1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css" />
+
+  
+  <!--[if lt IE 9]>
+    <script src="../_static/js/html5shiv.min.js"></script>
+  <![endif]-->
+  
+        <script data-url_root="../" id="documentation_options" src="../_static/documentation_options.js"></script>
+        <script src="../_static/jquery.js"></script>
+        <script src="../_static/underscore.js"></script>
+        <script src="../_static/_sphinx_javascript_frameworks_compat.js"></script>
+        <script src="../_static/doctools.js"></script>
+        <script src="../_static/sphinx_highlight.js"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="soniccar module" href="soniccar.html" />
+    <link rel="prev" title="basecar module" href="basecar.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            PI_Car1
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">API-Dokumentation</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../api_root/modules.html">camp2code_2025_group1</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="modules.html">src</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="basecar.html">basecar module</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">sensorcar module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#sensorcar.SensorCar"><code class="docutils literal notranslate"><span class="pre">SensorCar</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.__front_wheels"><code class="docutils literal notranslate"><span class="pre">SensorCar.__front_wheels</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.__back_wheels"><code class="docutils literal notranslate"><span class="pre">SensorCar.__back_wheels</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.__angles_dict"><code class="docutils literal notranslate"><span class="pre">SensorCar.__angles_dict</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.__speed"><code class="docutils literal notranslate"><span class="pre">SensorCar.__speed</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.driving_dataframe"><code class="docutils literal notranslate"><span class="pre">SensorCar.driving_dataframe</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.stop_requested"><code class="docutils literal notranslate"><span class="pre">SensorCar.stop_requested</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar._SonicCar__ultrasonic"><code class="docutils literal notranslate"><span class="pre">SensorCar._SonicCar__ultrasonic</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.__infrared"><code class="docutils literal notranslate"><span class="pre">SensorCar.__infrared</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.__references_high"><code class="docutils literal notranslate"><span class="pre">SensorCar.__references_high</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.references_low"><code class="docutils literal notranslate"><span class="pre">SensorCar.references_low</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.__background_threshold"><code class="docutils literal notranslate"><span class="pre">SensorCar.__background_threshold</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.__steering_multiplier"><code class="docutils literal notranslate"><span class="pre">SensorCar.__steering_multiplier</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.should_stop"><code class="docutils literal notranslate"><span class="pre">SensorCar.should_stop()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.safe_sleep"><code class="docutils literal notranslate"><span class="pre">SensorCar.safe_sleep()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.collect_data"><code class="docutils literal notranslate"><span class="pre">SensorCar.collect_data()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.cali_references"><code class="docutils literal notranslate"><span class="pre">SensorCar.cali_references()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.calculate_steering_angle"><code class="docutils literal notranslate"><span class="pre">SensorCar.calculate_steering_angle()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.has_default_references"><code class="docutils literal notranslate"><span class="pre">SensorCar.has_default_references()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.drive_mode_1"><code class="docutils literal notranslate"><span class="pre">SensorCar.drive_mode_1()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.drive_mode_2"><code class="docutils literal notranslate"><span class="pre">SensorCar.drive_mode_2()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.drive_mode_3"><code class="docutils literal notranslate"><span class="pre">SensorCar.drive_mode_3()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.drive_mode_4"><code class="docutils literal notranslate"><span class="pre">SensorCar.drive_mode_4()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.drive_mode_5"><code class="docutils literal notranslate"><span class="pre">SensorCar.drive_mode_5()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.drive_mode_6"><code class="docutils literal notranslate"><span class="pre">SensorCar.drive_mode_6()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.drive_mode_7"><code class="docutils literal notranslate"><span class="pre">SensorCar.drive_mode_7()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.SUBINDEX_FACTOR"><code class="docutils literal notranslate"><span class="pre">SensorCar.SUBINDEX_FACTOR</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id0"><code class="docutils literal notranslate"><span class="pre">SensorCar.calculate_steering_angle()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id1"><code class="docutils literal notranslate"><span class="pre">SensorCar.cali_references()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id2"><code class="docutils literal notranslate"><span class="pre">SensorCar.collect_data()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id3"><code class="docutils literal notranslate"><span class="pre">SensorCar.drive_mode_5()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id4"><code class="docutils literal notranslate"><span class="pre">SensorCar.drive_mode_6()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id5"><code class="docutils literal notranslate"><span class="pre">SensorCar.drive_mode_7()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#id6"><code class="docutils literal notranslate"><span class="pre">SensorCar.has_default_references()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sensorcar.SensorCar.references_high"><code class="docutils literal notranslate"><span class="pre">SensorCar.references_high</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="soniccar.html">soniccar module</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">PI_Car1</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="modules.html">src</a></li>
+      <li class="breadcrumb-item active">sensorcar module</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/api_src/sensorcar.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <div class="section" id="module-sensorcar">
+<span id="sensorcar-module"></span><h1>sensorcar module<a class="headerlink" href="#module-sensorcar" title="Permalink to this heading"></a></h1>
+<p>Information: class for driving functions with infrared and ultrasonic sensors phase 1
+File name: sensorcar.py
+Author: Christian Bauer, Jacqueline Boll, Patrick Nardone, Michael Dornseifer
+Date created: 2025-11-11
+Date last modified: 2025-11-21
+Python Version: 3.7
+Usage: call python3 dash_app.py or python3 main.py</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="sensorcar.SensorCar">
+<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">sensorcar.</span></span><span class="sig-name descname"><span class="pre">SensorCar</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">turning_offset</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">forward_A</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">forward_B</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">steering_angle</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">90</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">speed</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">references_high</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">[300,</span> <span class="pre">300,</span> <span class="pre">300,</span> <span class="pre">300,</span> <span class="pre">300]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">references_low</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">[0,</span> <span class="pre">0,</span> <span class="pre">0,</span> <span class="pre">0,</span> <span class="pre">0]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">background_threshold</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.85</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">steering_multiplier</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1.2</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/sensorcar.html#SensorCar"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#sensorcar.SensorCar" title="Permalink to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">SonicCar</span></code></p>
+<p>Class to set up driving functions with ultrasonic sensor and logging. Subclass of SonicCar</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.__front_wheels">
+<span class="sig-name descname"><span class="pre">__front_wheels</span></span><a class="headerlink" href="#sensorcar.SensorCar.__front_wheels" title="Permalink to this definition"></a></dt>
+<dd><p>Object to set steering angle of Frontwheels</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type</dt>
+<dd class="field-odd"><p>FrontWheels</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.__back_wheels">
+<span class="sig-name descname"><span class="pre">__back_wheels</span></span><a class="headerlink" href="#sensorcar.SensorCar.__back_wheels" title="Permalink to this definition"></a></dt>
+<dd><p>Object to set speed of Backwheels</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type</dt>
+<dd class="field-odd"><p>BackWheels</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.__angles_dict">
+<span class="sig-name descname"><span class="pre">__angles_dict</span></span><a class="headerlink" href="#sensorcar.SensorCar.__angles_dict" title="Permalink to this definition"></a></dt>
+<dd><p>Dictionary with steering angles for left, right and straight driving</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type</dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.__speed">
+<span class="sig-name descname"><span class="pre">__speed</span></span><a class="headerlink" href="#sensorcar.SensorCar.__speed" title="Permalink to this definition"></a></dt>
+<dd><p>Speed for Backwheels</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type</dt>
+<dd class="field-odd"><p>int</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.driving_dataframe">
+<span class="sig-name descname"><span class="pre">driving_dataframe</span></span><a class="headerlink" href="#sensorcar.SensorCar.driving_dataframe" title="Permalink to this definition"></a></dt>
+<dd><p>DataFrame to write logged data to</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type</dt>
+<dd class="field-odd"><p>DataFrame</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.stop_requested">
+<span class="sig-name descname"><span class="pre">stop_requested</span></span><a class="headerlink" href="#sensorcar.SensorCar.stop_requested" title="Permalink to this definition"></a></dt>
+<dd><p>Bool to decide if stop is end of driving mode or stop is part of driving mode</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type</dt>
+<dd class="field-odd"><p>bool</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="sensorcar.SensorCar._SonicCar__ultrasonic">
+<span class="sig-name descname"><span class="pre">_SonicCar__ultrasonic</span></span><a class="headerlink" href="#sensorcar.SensorCar._SonicCar__ultrasonic" title="Permalink to this definition"></a></dt>
+<dd><p>Object to access ultrasonic sensors</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type</dt>
+<dd class="field-odd"><p>Ultrasonic</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.__infrared">
+<span class="sig-name descname"><span class="pre">__infrared</span></span><a class="headerlink" href="#sensorcar.SensorCar.__infrared" title="Permalink to this definition"></a></dt>
+<dd><p>Object to access infrared sensors</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type</dt>
+<dd class="field-odd"><p>Infrared</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.__references_high">
+<span class="sig-name descname"><span class="pre">__references_high</span></span><a class="headerlink" href="#sensorcar.SensorCar.__references_high" title="Permalink to this definition"></a></dt>
+<dd><p>Infrared sensor reference for background</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type</dt>
+<dd class="field-odd"><p>np.array</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.references_low">
+<span class="sig-name descname"><span class="pre">references_low</span></span><a class="headerlink" href="#sensorcar.SensorCar.references_low" title="Permalink to this definition"></a></dt>
+<dd><p>Infrared sensor reference for black area</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type</dt>
+<dd class="field-odd"><p>np.array</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.__background_threshold">
+<span class="sig-name descname"><span class="pre">__background_threshold</span></span><a class="headerlink" href="#sensorcar.SensorCar.__background_threshold" title="Permalink to this definition"></a></dt>
+<dd><p>Threshold as percentage over which sensor values are classified as background</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type</dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.__steering_multiplier">
+<span class="sig-name descname"><span class="pre">__steering_multiplier</span></span><a class="headerlink" href="#sensorcar.SensorCar.__steering_multiplier" title="Permalink to this definition"></a></dt>
+<dd><p>Factor to compute steering angle from sensor values</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type</dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">drive</span> <span class="pre">(angle</span></span></dt>
+<dd><p>int = None, speed: int = None): Sets steering angle and speed to angle and speed</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">stop</span> <span class="pre">(end</span></span></dt>
+<dd><p>bool): Sets wheel speed to 0 and steering angle to 90, sets stop_requested to end</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.should_stop">
+<span class="sig-name descname"><span class="pre">should_stop</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#sensorcar.SensorCar.should_stop" title="Permalink to this definition"></a></dt>
+<dd><p>Returns stop_requested</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.safe_sleep">
+<span class="sig-name descname"><span class="pre">safe_sleep</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">duration</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#sensorcar.SensorCar.safe_sleep" title="Permalink to this definition"></a></dt>
+<dd><p>sleep for duration while listening to the state of stop_requested</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.collect_data">
+<span class="sig-name descname"><span class="pre">collect_data</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/sensorcar.html#SensorCar.collect_data"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#sensorcar.SensorCar.collect_data" title="Permalink to this definition"></a></dt>
+<dd><p>Logs driving data to driving_dataframe</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.cali_references">
+<span class="sig-name descname"><span class="pre">cali_references</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/sensorcar.html#SensorCar.cali_references"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#sensorcar.SensorCar.cali_references" title="Permalink to this definition"></a></dt>
+<dd><p>Sets reference for infrared sensors</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.calculate_steering_angle">
+<span class="sig-name descname"><span class="pre">calculate_steering_angle</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/sensorcar.html#SensorCar.calculate_steering_angle"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#sensorcar.SensorCar.calculate_steering_angle" title="Permalink to this definition"></a></dt>
+<dd><p>returns a steering angle depending on which infrared sensors recognized the line</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.has_default_references">
+<span class="sig-name descname"><span class="pre">has_default_references</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/sensorcar.html#SensorCar.has_default_references"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#sensorcar.SensorCar.has_default_references" title="Permalink to this definition"></a></dt>
+<dd><p>returns True/False depending on if the object still has default references [300,300,300,300,300] for infrared sensors</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.drive_mode_1">
+<span class="sig-name descname"><span class="pre">drive_mode_1</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#sensorcar.SensorCar.drive_mode_1" title="Permalink to this definition"></a></dt>
+<dd><p>Starts drive mode 1</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.drive_mode_2">
+<span class="sig-name descname"><span class="pre">drive_mode_2</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#sensorcar.SensorCar.drive_mode_2" title="Permalink to this definition"></a></dt>
+<dd><p>Starts drive mode 2</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.drive_mode_3">
+<span class="sig-name descname"><span class="pre">drive_mode_3</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#sensorcar.SensorCar.drive_mode_3" title="Permalink to this definition"></a></dt>
+<dd><p>Starts drive mode 3</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.drive_mode_4">
+<span class="sig-name descname"><span class="pre">drive_mode_4</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#sensorcar.SensorCar.drive_mode_4" title="Permalink to this definition"></a></dt>
+<dd><p>Starts drive mode 4</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.drive_mode_5">
+<span class="sig-name descname"><span class="pre">drive_mode_5</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/sensorcar.html#SensorCar.drive_mode_5"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#sensorcar.SensorCar.drive_mode_5" title="Permalink to this definition"></a></dt>
+<dd><p>Starts drive mode 5</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.drive_mode_6">
+<span class="sig-name descname"><span class="pre">drive_mode_6</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/sensorcar.html#SensorCar.drive_mode_6"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#sensorcar.SensorCar.drive_mode_6" title="Permalink to this definition"></a></dt>
+<dd><p>Starts drive mode 6</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.drive_mode_7">
+<span class="sig-name descname"><span class="pre">drive_mode_7</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/sensorcar.html#SensorCar.drive_mode_7"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#sensorcar.SensorCar.drive_mode_7" title="Permalink to this definition"></a></dt>
+<dd><p>Starts drive mode 7</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py">
+<span class="sig-name descname"><span class="pre">export_log</span> <span class="pre">(output_path</span></span></dt>
+<dd><p>str): Exports driving_dataframe for postprocessing</p>
+</dd></dl>
+
+<dl class="simple">
+<dt>Properties:</dt><dd><p>steering_angle (int): Set/Get steering_angle of Frontwheels
+speed (int): Set/Get speed of Backwheels
+direction (int): Get direction of Backwheels
+angles_dict (dict): Get dictionary with angles for driving left, right and straight
+distance (int): Get distance measured by ultrasonic sensors in cm
+references (list): Get/Set the references set for the infrared sensors</p>
+</dd>
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.SUBINDEX_FACTOR">
+<span class="sig-name descname"><span class="pre">SUBINDEX_FACTOR</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1.2</span></em><a class="headerlink" href="#sensorcar.SensorCar.SUBINDEX_FACTOR" title="Permalink to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="id0">
+<span class="sig-name descname"><span class="pre">calculate_steering_angle</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">int</span></span></span><a class="reference internal" href="../_modules/sensorcar.html#SensorCar.calculate_steering_angle"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#id0" title="Permalink to this definition"></a></dt>
+<dd><p>Reads the value of the infrared and calcluates a smooth steering angle</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns</dt>
+<dd class="field-odd"><p>integer of the desired steering angle</p>
+</dd>
+<dt class="field-even">Return type</dt>
+<dd class="field-even"><p>[int]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="id1">
+<span class="sig-name descname"><span class="pre">cali_references</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../_modules/sensorcar.html#SensorCar.cali_references"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#id1" title="Permalink to this definition"></a></dt>
+<dd><p>Recording the reference for infrared sensors</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="id2">
+<span class="sig-name descname"><span class="pre">collect_data</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../_modules/sensorcar.html#SensorCar.collect_data"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#id2" title="Permalink to this definition"></a></dt>
+<dd><p>Write collected data to DataFrame for postprocessing</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="id3">
+<span class="sig-name descname"><span class="pre">drive_mode_5</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">turn</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stop_distance</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../_modules/sensorcar.html#SensorCar.drive_mode_5"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#id3" title="Permalink to this definition"></a></dt>
+<dd><p>Fahrmodus 5 - Linienfahrt:
+Folgen einer Linie bis zum Ende, dann Stopp.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="id4">
+<span class="sig-name descname"><span class="pre">drive_mode_6</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../_modules/sensorcar.html#SensorCar.drive_mode_6"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#id4" title="Permalink to this definition"></a></dt>
+<dd><p>Fahrmodus 6 - Erweiterete Linienfahrt:
+Folgen einer Linie mit Kurvenradius kleiner dem maximalen Radius.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="id5">
+<span class="sig-name descname"><span class="pre">drive_mode_7</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">min_distance</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../_modules/sensorcar.html#SensorCar.drive_mode_7"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#id5" title="Permalink to this definition"></a></dt>
+<dd><p>Fahrmodus 7 - Erweiterte Linienfahrt bis Hindernis:
+Folgen einer Linie bis ein Hindernis erkannt wird.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="id6">
+<span class="sig-name descname"><span class="pre">has_default_references</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="reference internal" href="../_modules/sensorcar.html#SensorCar.has_default_references"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#id6" title="Permalink to this definition"></a></dt>
+<dd><p>Returns true if background references still have default values</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns</dt>
+<dd class="field-odd"><p>True if default, False if not</p>
+</dd>
+<dt class="field-even">Return type</dt>
+<dd class="field-even"><p>bool</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="sensorcar.SensorCar.references_high">
+<em class="property"><span class="pre">property</span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">references_high</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span></em><a class="headerlink" href="#sensorcar.SensorCar.references_high" title="Permalink to this definition"></a></dt>
+<dd><p>Returns list of reference values for infrared sensors for background</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns</dt>
+<dd class="field-odd"><p>list of reference values for background</p>
+</dd>
+<dt class="field-even">Return type</dt>
+<dd class="field-even"><p>list</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+</div>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="basecar.html" class="btn btn-neutral float-left" title="basecar module" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="soniccar.html" class="btn btn-neutral float-right" title="soniccar module" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, PI_Car_Group1.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
