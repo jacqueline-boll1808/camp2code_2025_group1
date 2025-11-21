@@ -5,7 +5,6 @@ from datetime import datetime
 import pandas as pd
 from src.basecar import BaseCar
 from helpers.basisklassen import Ultrasonic
-stop3 = False
 
 """
 Class to implement driving functions with ultrasonic sensor
@@ -137,7 +136,6 @@ class SonicCar(BaseCar):
             self.stop(True)
             
         except KeyboardInterrupt:
-            stop3 = True
             self.stop(True)
 
 
