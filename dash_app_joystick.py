@@ -21,13 +21,14 @@ car = SonicCar()
 # Globale Variablen
 stop_event = threading.Event()
 mode_status_flag = 'idle'
+window_size = 100
 # x_data = []
 # y_data = []
 # y2_data = []
 
-x_data = deque(maxlen=500)
-y_data = deque(maxlen=500)
-y2_data = deque(maxlen=500)
+x_data = deque(maxlen=window_size)
+y_data = deque(maxlen=window_size)
+y2_data = deque(maxlen=window_size)
 
 legende_dash_plot = ["speed", "steering_angle", "direction"]
 #return [datetime.now(), self.speed, self.steering_angle, self.direction]  
@@ -99,24 +100,10 @@ app.layout = html.Div([
     html.Div(id='driving_stats', style={'margin-top': '20px', 'font-weight': 'bold'}),
 
     # Interval für Updates
-    dcc.Interval(id='interval', interval=1000, n_intervals=0),
-    dcc.Interval(id='interval-component', interval=1000, n_intervals=0)
+    dcc.Interval(id='interval-buttons', interval=1 * 1000, n_intervals=0),
+    dcc.Interval(id='interval-graph', interval=1 * 1000, n_intervals=0)
 ])
 
-# Fahrmodus ausführen
-# def run_mode(mode):
-#     global mode_status_flag
-#     if mode == 'mode1':
-#         car.drive_mode_1()
-#     elif mode == 'mode2':
-#         car.drive_mode_2()
-#     elif mode == 'mode3':
-#         car.drive_mode_3(10)
-#     elif mode == 'mode4':
-#         car.drive_mode_4(10)
-#     elif mode == 'manuell':
-#         car.manuelles_fahren(90, 0)
-    #mode_status_flag = 'finished'
 def run_mode(mode, distance):
     global mode_status_flag
     mode_status_flag = 'running'
@@ -138,14 +125,6 @@ def run_mode(mode, distance):
         mode_status_flag = 'finished'
         car.stop()
 
-
-# # @app.callback(Output('speed-gauge', 'value'), 
-# #               Input('interval-component', 'n_intervals'))
-# @app.callback(Output('speed-gauge', 'value'),   
-#                 Input('my-joystick-1', 'angle'),
-#                 Input('my-joystick-1', 'force'))
-# def update_gauge(angle, force):
-#     return force*50
 
 @app.callback(
     Output('joystick-output', 'children'),
@@ -180,41 +159,45 @@ def update_output(angle, force):
     Output('status_text', 'children'),
     Input('start_button', 'n_clicks'),
     Input('stop_button', 'n_clicks'),
+    Input('my-joystick-1', 'angle'),
+    Input('my-joystick-1', 'force'),
     State('mode', 'value'),
     State('distance_input', 'value'),
     prevent_initial_call=True
 )
-def handle_buttons(start_clicks, stop_clicks, mode, distance):
+def update_status(start_clicks, stop_clicks, angle, force, mode, distance):
     global mode_status_flag
     ctx = dash.callback_context
-    if not ctx.triggered:
-        return "Status: Bereit"
 
-    triggered_id = ctx.triggered[0]['prop_id'].split('.')[0]
+    # Wenn Joystick bewegt wird
+    if angle is not None and force is not None and force > 0.1:
+        mode_status_flag = 'manuell'
+        #Thread(target=car.manuelles_fahren, args=(int(max(min(180-angle, 135), 45)), int(force*50)), daemon=True).start()
+        Thread(target=car.drive, args=(int(max(min(180-angle, 135), 45)), int(force*50)), daemon=True).start()
+        return "Status: Manuell"
 
-    if triggered_id == 'stop_button':
-        #car.fahrbereitschaft = False
-        stop_event.set()
-        car.stop()
-        mode_status_flag = 'stopped'
-        return "Status: Gestoppt"
+    # Wenn Buttons gedrückt werden
+    if ctx.triggered:
+        triggered_id = ctx.triggered[0]['prop_id'].split('.')[0]
+        if triggered_id == 'stop_button':
+            stop_event.set()
+            car.stop()
+            mode_status_flag = 'stopped'
+            return "Status: Gestoppt"
+        if triggered_id == 'start_button' and mode:
+            stop_event.clear()
+            mode_status_flag = 'running'
+            distance = int(distance) if distance else 10
+            Thread(target=run_mode, args=(mode, distance), daemon=True).start()
+            return f"Status: Fährt ({mode})"
 
-    if triggered_id == 'start_button' and mode:
-        #car.fahrbereitschaft = True
-        stop_event.clear()
-        mode_status_flag = 'running'
-        distance = int(distance) if distance else 10  # Fallback auf 10 cm
-        Thread(target=run_mode, args=(mode, distance), daemon=True).start()
-        return f"Status: Fährt ({mode})"
-
-
-    return "Bitte Mode auswählen!"
+    return "Status: Bereit"
 
 # Callback: Buttons aktivieren/deaktivieren
 @app.callback(
     Output('start_button', 'disabled'),
     Output('stop_button', 'disabled'),
-    Input('interval', 'n_intervals')
+    Input('interval-buttons', 'n_intervals')
 )
 def update_buttons(n):
     global mode_status_flag
@@ -238,26 +221,21 @@ def update_buttons(n):
 @app.callback(
     Output('live-graph', 'figure'),
     Output('speed-gauge', 'value'),
-    Input('interval-component', 'n_intervals')
+    Input('interval-graph', 'n_intervals')
 )
 def update_graph(n):
     global x_data, y_data, y2_data
     gauge_value = 0
     try:
         #latest = car.get_log()  # Direkt car.get_log()
-        latest = car.collect_data()
+        #latest = car.collect_data()
+        latest = car.get_log()
         #print("DEBUG Letzte Messwerte:", latest)  # Debug-Ausgabe
         gauge_value = int(latest[1])
 
         x_data.append(latest[0])
         y_data.append(latest[1])
         y2_data.append(latest[2])
-
-        # Begrenzung auf die letzten 500 Punkte
-        if len(x_data) > 500:
-            x_data = x_data[-500:]
-            y_data = y_data[-500:]
-            y2_data = y2_data[-500:]
             
     except Exception as e:
         print(f"Fehler in update_graph: {e}")
@@ -273,14 +251,9 @@ def update_graph(n):
     return fig, gauge_value
 
 
-from dash import dash_table
-
-from dash import html
-from dash import dash_table
-
 @app.callback(
     Output('driving_stats', 'children'),
-    Input('interval-component', 'n_intervals')
+    Input('interval-buttons', 'n_intervals')
 )
 def update_driving_stats(n):
     try:
@@ -318,7 +291,7 @@ def update_driving_stats(n):
 
     except Exception as e:
         return f"Keine Daten verfügbar: {e}"
-
+    
 
 
 # App starten
