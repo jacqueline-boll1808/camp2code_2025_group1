@@ -30,19 +30,14 @@ logging.basicConfig(
     format="%(asctime)s - %(levelname)s - %(message)s"
 )
 
-
 def setup_data_collector(car_instance) -> None:
     global collector, dash_app_started
 
-    
     if collector is None:
         collector = DataCollector(car=car_instance, interval=0.5, max_points=100)
     else:
         collector.car = car_instance  # Fahrzeug aktualisieren
 
-
-    #collector = DataCollector(car_instance, interval=0.5)
-    # Daten-Thread starten
     collector_thread = threading.Thread(target=collector.run, daemon=True)
     collector_thread.start()
     time.sleep(1)
@@ -79,7 +74,7 @@ def main(modus, dash_app):
         Args:
             modus (int): The mode that can be choosen by the user
         """
-        # >>> Dash-App einmalig abfragen <<<
+        # Dash-App einmalig abfragen 
         if dash_app is None:
             try:
                 dash_app = input('dash-app anzeigen? (1 = Ja, 0 = Nein): ').strip() == '1'
@@ -105,7 +100,6 @@ def main(modus, dash_app):
                 print('{i} - {name}'.format(i=m, name=modi[m]))
             print('--' * 20)
 
-    
         while modus == None or modus == 0:
             try:
                 modus_list = list(modi.keys())
@@ -115,16 +109,6 @@ def main(modus, dash_app):
             except:
                 print('Getroffene Auswahl nicht möglich.')
                 quit()
-
-        # while dash_app == None:
-        #     try:
-        #         dash_app = input('dash-app starten? (0 = Nein, 1 = Ja): ').strip() == '1'
-        #         break
-        #     except:
-        #         print('Getroffene Auswahl nicht möglich.')
-        #         quit()
-
-    
 
         if modus == 1:
             print('Fahrmodus 1 - Vorwärts und Rückwärts:')
@@ -155,8 +139,6 @@ def main(modus, dash_app):
                 print('Abbruch.')
             modus = None
             car.export_log("Mode_1.csv")
-
-            
 
         if modus == 2:
             print('Fahrmodus 2 - Kreisfahrt mit maximalem Lenkwinkel:')
@@ -262,6 +244,7 @@ def main(modus, dash_app):
                 print('Abbruch.')
             modus = 0
             car.export_log("Mode_4.csv")
+
         if modus == 5:
             print('Fahrmodus 5 - Linienverfolgung:')
             print('Folgen einer etwas 1,5 bis 2 cm breiten Linie auf dem' \
@@ -292,6 +275,7 @@ def main(modus, dash_app):
                 print('Abbruch.')
             modus = 0
             car.export_log("Mode_5.csv")
+
         if modus == 6:
             print('Fahrmodus 6 - Erweiterte Linienverfolgung:')
             print('Folgen einer Linie, die sowohl eine Rechts- als '\
@@ -313,6 +297,7 @@ def main(modus, dash_app):
                 quit()
             modus = 0
             car.export_log("Mode_6.csv")
+            
         if modus == 7:
             print('Fahrmodus 7 - Erweiterte Linienverfolgung mit Hinderniserkennung:')
             print('Kombination von Linienverfolgung per Infrarot‑Sensor und Hinderniserkennung per '\

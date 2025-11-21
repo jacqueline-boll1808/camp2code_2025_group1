@@ -3,6 +3,7 @@ from datetime import datetime
 import pandas as pd
 import logging
 import os
+import numpy as np
 
 from helpers.basisklassen import FrontWheels, BackWheels
 
@@ -99,7 +100,7 @@ class BaseCar():
                 self.steering_angle = angle
             if speed is not None:
                 self.speed = speed
-            #self.collect_data()
+            self.collect_data()
         
 
     def stop(self) -> None:
@@ -110,9 +111,9 @@ class BaseCar():
         self.__back_wheels.stop()
         self.steering_angle = 90
         self.__speed = 0
-        #self.collect_data()
+        self.collect_data()
     
-    def collect_data(self) -> None:
+    def collect_data(self) -> np.array:
         date_time = datetime.now()
         date_time_string = date_time.strftime("%Y-%d-%m %H:%M:%S")
         #print()
