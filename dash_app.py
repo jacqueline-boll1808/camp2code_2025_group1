@@ -419,7 +419,7 @@ def load_csv(n: int, filename: str) -> go.Figure:
         df = pd.read_csv(filename)
         fig = go.Figure()     
         for col in df.columns:
-            template = f"<b>{col}: %{{y}}</b>%{{x|%Y/%m/%d%H:%M:%S.%L}}"
+            template = f"<b>{col}: %{{y}}</b><br>%{{x|%Y/%m/%d%H:%M:%S.%L}}"
             if col != "timestamp":
                 fig.add_trace(go.Scatter(
                     x=pd.to_datetime(df["timestamp"]),
@@ -452,11 +452,13 @@ def load_csv(n: int, filename: str) -> go.Figure:
 def show_csv_value(selected: str) -> go.Figure:
     global df
     fig = go.Figure()  
+    template = f"<b>{selected}: %{{y}}</b><br>%{{x|%Y/%m/%d%H:%M:%S.%L}}"
     fig.add_trace(go.Scatter(
                     x=pd.to_datetime(df["timestamp"]),
                     y=df[selected],
                     mode='lines+markers',
-                    name= selected
+                    name= selected,
+                    hovertemplate = template
                 ))
     return fig
 
