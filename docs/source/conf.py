@@ -21,7 +21,13 @@ sys.path.insert(0, os.path.abspath("../.."))
 sys.path.insert(0, os.path.abspath("../../src"))
 
 
-extensions = ['sphinxcontrib.kroki', 'sphinx.ext.autodoc', 'sphinx.ext.napoleon']  
+extensions = [
+    "sphinx.ext.autodoc",     # Docstrings automatisch einbinden
+    "sphinx.ext.napoleon",    # Google/NumPy-Style Docstrings
+    "sphinx.ext.viewcode",    # Quellcode verlinken
+    "sphinx.ext.todo",        # TODOs anzeigen
+    "sphinx.ext.githubpages", # für GitHub Pages
+] 
 
 templates_path = ['_templates']
 exclude_patterns = []
