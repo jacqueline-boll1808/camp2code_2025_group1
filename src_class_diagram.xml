@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+        <mxfile host="app.diagrams.net" agent="Mozilla/5.0" version="24.7.6">
+        <diagram name="UML Class Diagram">
+            <mxGraphModel dx="1433" dy="922" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" background="none" math="0" shadow="0">
+            <root>
+                <mxCell id="0" />
+                <mxCell id="1" parent="0" />
+        <mxCell id="SensorCar" value="&lt;p style=&quot;margin:0px;margin-top:4px;text-align:center;&quot;&gt;&lt;b&gt;SensorCar&lt;/b&gt;&lt;/p&gt;&lt;hr size=&quot;1&quot;/&gt;&lt;p style=&quot;margin:0px;margin-left:4px;&quot;&gt;+ SUBINDEX_FACTOR&lt;/p&gt;&lt;hr size=&quot;1&quot;/&gt;&lt;p style=&quot;margin:0px;margin-left:4px;&quot;&gt;+ __init__()&lt;br/&gt;+ cali_references()&lt;br/&gt;# _run_mode_after_calibration()&lt;br/&gt;+ references_high()&lt;br/&gt;+ references_high()&lt;br/&gt;+ has_default_references()&lt;br/&gt;+ calculate_steering_angle()&lt;br/&gt;+ collect_data()&lt;br/&gt;+ drive_mode_5()&lt;br/&gt;+ drive_mode_6()&lt;br/&gt;+ drive_mode_7()&lt;/p&gt;" style="verticalAlign=top;align=left;overflow=fill;fontSize=12;fontFamily=Helvetica;html=1;rounded=0;shadow=0;comic=0;labelBackgroundColor=none;strokeWidth=1" vertex="1" parent="1"><mxGeometry x="100" y="100" width="300" height="240" as="geometry" /></mxCell>
+            </root>
+            </mxGraphModel>
+        </diagram>
+        </mxfile>
