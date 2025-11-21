@@ -43,4 +43,44 @@ WantedBy=multi-user.target
 
 > **Hinweise:**  
 > - `/dev/video0` → Pfad zu deiner Kamera  
-> - `-r 640x480 -f 30` → Auflösung und FPS anp
+> - `-r 640x480 -f 30` → Auflösung und FPS anpassen  
+> - `User=pi` → deinen Benutzer anpassen  
+
+---
+
+## 4. Service aktivieren und starten
+
+sudo systemctl daemon-reload  
+sudo systemctl enable mjpg-streamer  
+sudo systemctl start mjpg-streamer  
+sudo systemctl status mjpg-streamer
+
+- Der Stream ist dann erreichbar unter:  
+  `http://<IP-DEINES-PI>:8080/?action=stream`
+
+---
+
+## 5. Steuerung per Dash-App
+
+- **Starten:**  
+sudo systemctl start mjpg-streamer
+
+- **Stoppen:**  
+sudo systemctl stop mjpg-streamer
+
+> Dein Dash-App-Code kann die Buttons einfach nutzen, um den Stream zu starten/stoppen.
+
+---
+
+## 6. Optional: Bildrotation
+
+- Wenn das Kamerabild gedreht werden muss, kannst du in Dash CSS verwenden:  
+
+transform: rotate(90deg);  
+transform-origin: center center;
+
+- Alternativ: MJPG-Streamer unterstützt Rotation direkt über Filter, z. B. `-i "input_uvc.so ... -rotate 90"` (abhängig von der Version).
+
+---
+
+Ende des HowTo
