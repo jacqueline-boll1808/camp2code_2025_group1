@@ -1,12 +1,12 @@
-'''
-    Information: main programm for project phase 1, week 1
+"""
+    Information: main programm for project phase 1
     File name: main.py
-    Author: Stephan Augustyniak, Christian Bauer, Jacqueline Boll, Tobias Brandenburg, Michael Dornseifer
+    Author: Stephan Augustyniak, Patrick Nardone, Christian Bauer, Jacqueline Boll, Tobias Brandenburg, Michael Dornseifer
     Date created: 2025-11-11
-    Date last modified: 2025-11-11
+    Date last modified: 2025-11-19
     Python Version: 3.7
     Usage: call python3 main.py
-'''
+"""
 import click
 import json
 

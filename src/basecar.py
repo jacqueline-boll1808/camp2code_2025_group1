@@ -1,3 +1,12 @@
+"""
+    Information: class for basic driving functions phase 1
+    File name: basecar.py
+    Author: Christian Bauer, Jacqueline Boll, Patrick Nardone, Michael Dornseifer
+    Date created: 2025-11-11
+    Date last modified: 2025-11-21
+    Python Version: 3.7
+    Usage: call python3 dash_app.py or python3 main.py
+"""
 import time
 from datetime import datetime
 import pandas as pd
@@ -5,9 +14,6 @@ import logging
 import os
 from helpers.basisklassen import FrontWheels, BackWheels
 
-"""
-Class to implement basic driving functions (steering, forward, backwards, speed)
-"""
 class BaseCar():
     """
         Class to set up basic driving functions and logging

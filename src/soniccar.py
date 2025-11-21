@@ -1,3 +1,12 @@
+"""
+    Information: class for driving functions with ultrasonic sensors phase 1
+    File name: soniccar.py
+    Author: Christian Bauer, Jacqueline Boll, Patrick Nardone, Michael Dornseifer
+    Date created: 2025-11-11
+    Date last modified: 2025-11-21
+    Python Version: 3.7
+    Usage: call python3 dash_app.py or python3 main.py
+"""
 import sys
 import random
 import time
@@ -6,9 +15,6 @@ import pandas as pd
 from src.basecar import BaseCar
 from helpers.basisklassen import Ultrasonic
 
-"""
-Class to implement driving functions with ultrasonic sensor
-"""
 class SonicCar(BaseCar):
     """
         Class to set up driving functions with ultrasonic sensor and logging. Subclass of BaseCar

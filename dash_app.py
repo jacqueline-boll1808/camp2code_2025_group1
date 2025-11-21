@@ -1,3 +1,12 @@
+"""
+    Information: main programm for dash app project phase 1
+    File name: dash_app.py
+    Author: Christian Bauer, Jacqueline Boll, Patrick Nardone, Michael Dornseifer
+    Date created: 2025-11-13
+    Date last modified: 2025-11-21
+    Python Version: 3.7
+    Usage: call python3 dash_app.py
+"""
 import dash
 import plotly.graph_objs as go
 import pandas as pd
