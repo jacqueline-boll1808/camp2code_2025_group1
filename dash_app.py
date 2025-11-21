@@ -19,6 +19,7 @@ import numpy as np
 from src.sensorcar import SensorCar
 import json
 import numpy as np
+import os
 
 # Globale Variablen für Kalibrierung
 calibration_step = 0
@@ -33,10 +34,12 @@ drive_finished_message = ""
 input_distance = 20 # default threshold distance for ultrasonic sensors
 df = None
 df_live = None
-
+# Get path of dash app to load json
+dirpath = os.path.dirname(os.path.abspath(__file__))
+path = dirpath+"/helpers/config.json"
 
 try:
-    with open("helpers/config.json", "r") as f:
+    with open(path, "r") as f:
         data = json.load(f)
         turning_offset = data["turning_offset"]
         forward_A = data["forward_A"]
