@@ -22,6 +22,10 @@ class SonicCar(BaseCar):
 
         return self.__distance
     
+    def get_log(self):
+        log = [datetime.now(), self.speed, self.steering_angle, self.direction]
+        return log
+    
     def collect_data(self):
         date_time = datetime.now()
         date_time_string = date_time.strftime("%Y-%d-%m %H:%M:%S")

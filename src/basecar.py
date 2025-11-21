@@ -112,12 +112,15 @@ class BaseCar():
         self.steering_angle = 90
         self.__speed = 0
         self.collect_data()
+
+    def get_log(self):
+        log = [datetime.now(), self.speed, self.steering_angle, self.direction]
+        return log
+
     
     def collect_data(self) -> np.array:
         date_time = datetime.now()
-        date_time_string = date_time.strftime("%Y-%d-%m %H:%M:%S")
-        #print()
-        #print(f"{date_time_string}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: n.a.")
+        #date_time_string = date_time.strftime("%Y-%d-%m %H:%M:%S")
         self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction]
 
         return self.driving_dataframe.iloc[-1].to_numpy()
