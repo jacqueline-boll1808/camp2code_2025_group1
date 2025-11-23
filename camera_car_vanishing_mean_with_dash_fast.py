@@ -12,6 +12,15 @@ FRAME_WIDTH = 320
 FRAME_HEIGHT = 240
 ROTATE_DEGREES = 180
 REJECT_DEGREE_TH = 4.0
+MID_X_FACTOR = 0.5   # frei wählbar
+MID_Y_FACTOR = 0.7   # frei wählbar
+if ROTATE_DEGREES == 180:
+    MID_X_FACTOR = 1 - MID_X_FACTOR
+    MID_Y_FACTOR = 1 - MID_Y_FACTOR
+
+MID_X = int(FRAME_WIDTH * MID_X_FACTOR)
+MID_Y = int(FRAME_HEIGHT * MID_Y_FACTOR)
+
 
 # ======================================================
 def get_frame_from_mjpg(url):
@@ -214,6 +223,10 @@ app.layout = html.Div([
                            "position": "absolute", "left": 0, "top": 0})
     ], style={"position": "relative", "width": f"{FRAME_WIDTH}px", "height": f"{FRAME_HEIGHT}px"}),
 
+    # Neue Anzeige für Lenkwinkel
+    html.Div(id="steering-angle-display",
+         style={"marginBottom": "10px", "fontWeight": "bold"}),
+
     html.Div([
         dcc.Dropdown(
             id="line-mode",
@@ -258,7 +271,7 @@ def update_method_display(method):
     Input("line-mode", "value"),
     Input("vp-method", "value")
 )
-def update_lines(n, line_mode, vp_mode):
+def update_lines(n, line_mode, vp_method):
     frame = get_frame_from_mjpg(STREAM_URL)
     if frame is None:
         return {"lines": [], "vp": None}
@@ -278,19 +291,48 @@ def update_lines(n, line_mode, vp_mode):
     segments = [np.array([[x1, y1], [x2, y2]]) for x1, y1, x2, y2, *rest in lines]
     #vp = GetVanishingPointFromSegments(segments, method="median")
     #vp = GetVanishingPointFromSegments(segments, method="algorithm_1")
-    vp = GetVanishingPointFromSegments(segments, method=vp_mode)
+    vp = GetVanishingPointFromSegments(segments, method=vp_method)
+    if vp is not None:
+        dx_raw = vp[0] - MID_X     # enthält negatives Vorzeichen!
+        dx = abs(dx_raw)           # aber nur dieser Wert wird für atan2 genutzt
+        dy = abs(vp[1] - 0)        # wie du es brauchst
+
+        sign = 1 if dx_raw >= 0 else -1
+        angle_deg = sign * math.degrees(math.atan2(dx, dy))
+    else:
+        angle_deg = None
+
+
+
     # Mittellinien hinzufügen
-    mid_x = FRAME_WIDTH // 2
-    mid_y = FRAME_HEIGHT // 2
-    lines.append([mid_x, 0, mid_x, FRAME_HEIGHT, "mid"])   # vertikale Mittellinie
-    lines.append([0, mid_y, FRAME_WIDTH, mid_y, "mid"])    # horizontale Mittellinie
+    #mid_x = FRAME_WIDTH // 2
+    #mid_y = FRAME_HEIGHT // 2
+    #lines.append([mid_x, 0, mid_x, FRAME_HEIGHT, "mid"])   # vertikale Mittellinie
+    #lines.append([0, mid_y, FRAME_WIDTH, mid_y, "mid"])    # horizontale Mittellinie
+    lines.append([MID_X, 0, MID_X, FRAME_HEIGHT, "mid"])   # vertikale Mittellinie
+    lines.append([0, MID_Y, FRAME_WIDTH, MID_Y, "mid"])    # horizontale Mittellinie
 
     lines_json = [{"x1": x1, "y1": y1, "x2": x2, "y2": y2, "type": rest[0] if rest else "line"} 
                   for x1, y1, x2, y2, *rest in lines]
     vp_json = {"x": int(vp[0]), "y": int(vp[1])} if vp is not None else None
 
-    return {"lines": lines_json, "vp": vp_json}
+    return {
+        "lines": lines_json,
+        "vp": vp_json,
+        "angle": angle_deg
+    }
 
+# ======================================================
+@app.callback(
+    Output("steering-angle-display", "children"),
+    Input("lines-data", "data")
+)
+def update_steering_angle(data):
+    if data is None or data.get("angle") is None:
+        return "Lenkwinkel: —"
+
+    angle = data["angle"]
+    return f"Lenkwinkel: {angle:.2f}°"
 
 # ======================================================
 app.clientside_callback(
