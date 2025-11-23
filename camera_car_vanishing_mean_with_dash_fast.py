@@ -4,6 +4,7 @@ from dash.dependencies import Input, Output
 import requests
 import cv2
 import numpy as np
+import math
 
 # ======================================================
 STREAM_URL = "http://192.168.0.44:8080/?action=stream"
@@ -104,43 +105,102 @@ def seg_intersect(s1, s2):
     num = np.dot(dap, dp)
     return (num / denom.astype(float)) * db + s2[0]
 
-def GetVanishingPointFromSegments(segments, method="mean"):
+import math
+import numpy as np
+
+import math
+import numpy as np
+
+import math
+import numpy as np
+
+def GetVanishingPointFromSegments(segments, method="median"):
     """
     Berechnet den Vanishing Point aus einer Liste von Liniensegmenten.
     
     Args:
         segments: Liste von Liniensegmenten, z.B. [[ [x1,y1], [x2,y2] ], ...]
-        method: "mean" (Standard) oder "median", entscheidet wie der VP berechnet wird.
+        method: "mean", "median" oder "algorithm_1"
     
     Returns:
         vp: np.array([x, y]) oder None, falls keine Schnittpunkte gefunden wurden
     """
-    intersections = []
-    for i, s1 in enumerate(segments):
-        for j, s2 in enumerate(segments[i:], start=i):
-            if i != j:
-                pt = seg_intersect(s1, s2)
-                if not np.isnan(pt).any():
-                    intersections.append(pt)
+    if method in ["mean", "median"]:
+        intersections = []
+        for i, s1 in enumerate(segments):
+            for j, s2 in enumerate(segments[i:], start=i):
+                if i != j:
+                    pt = seg_intersect(s1, s2)
+                    if not np.isnan(pt).any():
+                        intersections.append(pt)
+        if len(intersections) == 0:
+            return None
+        intersections = np.array(intersections)
+        if method == "median":
+            vp = np.median(intersections, axis=0).astype(int)
+        else:
+            vp = np.mean(intersections, axis=0).astype(int)
+        return vp
     
-    if len(intersections) == 0:
-        return None
-    
-    intersections = np.array(intersections)
-    
-    if method == "median":
-        vp = np.median(intersections, axis=0).astype(int)
-    else:  # default: mean
-        vp = np.mean(intersections, axis=0).astype(int)
-    
-    return vp
+    elif method == "algorithm_1":
+        MinError = float('inf')
+        vp = None
 
+        for i in range(len(segments)):
+            for j in range(i+1, len(segments)):
+                # Segment 1
+                x1, y1 = segments[i][0]
+                x2, y2 = segments[i][1]
+                m1 = (y2 - y1) / (x2 - x1) if (x2 - x1) != 0 else 1e9
+                c1 = y1 - m1 * x1
+
+                # Segment 2
+                x3, y3 = segments[j][0]
+                x4, y4 = segments[j][1]
+                m2 = (y4 - y3) / (x4 - x3) if (x4 - x3) != 0 else 1e9
+                c2 = y3 - m2 * x3
+
+                # Intersection
+                if m1 != m2:
+                    x0 = (c2 - c1) / (m1 - m2)
+                    y0 = m1 * x0 + c1
+
+                    # Fehler berechnen: Abstand zu allen Segmenten
+                    err = 0
+                    for k in range(len(segments)):
+                        xk1, yk1 = segments[k][0]
+                        xk2, yk2 = segments[k][1]
+                        mk = (yk2 - yk1) / (xk2 - xk1) if (xk2 - xk1) != 0 else 1e9
+                        ck = yk1 - mk * xk1
+
+                        # Abstand des VP senkrecht zur Linie
+                        m_perp = -1 / mk if mk != 0 else 1e9
+                        c_perp = y0 - m_perp * x0
+                        if mk != m_perp:
+                            x_int = (c_perp - ck) / (mk - m_perp)
+                            y_int = mk * x_int + ck
+                            dist = math.sqrt((x_int - x0)**2 + (y_int - y0)**2)
+                            err += dist**2
+
+                    err = math.sqrt(err)
+                    if err < MinError:
+                        MinError = err
+                        vp = np.array([x0, y0])
+
+        if vp is not None:
+            vp = vp.astype(int)
+        return vp
 
 # ======================================================
 app = dash.Dash(__name__)
 
+# ======================================================
 app.layout = html.Div([
     html.H2("Live Kamera + Vanishing Point"),
+
+    # Anzeige der aktuellen VP-Methode
+    html.Div(id="vp-method-display", style={"marginBottom": "10px", "fontWeight": "bold"}),
+
     html.Div([
         html.Img(id="stream-img", src=STREAM_URL,
                  style={"width": f"{FRAME_WIDTH}px", "height": f"{FRAME_HEIGHT}px",
@@ -164,8 +224,19 @@ app.layout = html.Div([
             value="detected_lines",
             clearable=False,
             style={"width": "200px"}
+        ),
+        dcc.Dropdown(
+            id="vp-method",
+            options=[
+                {"label": "Mean", "value": "mean"},
+                {"label": "Median", "value": "median"},
+                {"label": "Algorithm 1", "value": "algorithm_1"}
+            ],
+            value="median",
+            clearable=False,
+            style={"width": "200px", "marginLeft": "10px"}
         )
-    ], style={"marginTop": "10px"}),
+    ], style={"marginTop": "10px", "display": "flex"}),
 
     dcc.Interval(id="update-interval", interval=500, n_intervals=0),
     dcc.Store(id="lines-data")
@@ -173,11 +244,21 @@ app.layout = html.Div([
 
 # ======================================================
 @app.callback(
+    Output("vp-method-display", "children"),
+    Input("vp-method", "value")
+)
+def update_method_display(method):
+    return f"Aktuelle VP-Methode: {method}"
+
+
+# ======================================================
+@app.callback(
     Output("lines-data", "data"),
     Input("update-interval", "n_intervals"),
-    Input("line-mode", "value")
+    Input("line-mode", "value"),
+    Input("vp-method", "value")
 )
-def update_lines(n, mode):
+def update_lines(n, line_mode, vp_mode):
     frame = get_frame_from_mjpg(STREAM_URL)
     if frame is None:
         return {"lines": [], "vp": None}
@@ -190,17 +271,19 @@ def update_lines(n, mode):
         frame = cv2.rotate(frame, cv2.ROTATE_90_COUNTERCLOCKWISE)
 
     lines = GetHoughLinesP(frame)
-    if mode == "extrapolated_lines":
+    if line_mode == "extrapolated_lines":
         lines = GetHoughLinesFromP(lines)
 
+
+    segments = [np.array([[x1, y1], [x2, y2]]) for x1, y1, x2, y2, *rest in lines]
+    #vp = GetVanishingPointFromSegments(segments, method="median")
+    #vp = GetVanishingPointFromSegments(segments, method="algorithm_1")
+    vp = GetVanishingPointFromSegments(segments, method=vp_mode)
     # Mittellinien hinzufügen
     mid_x = FRAME_WIDTH // 2
     mid_y = FRAME_HEIGHT // 2
     lines.append([mid_x, 0, mid_x, FRAME_HEIGHT, "mid"])   # vertikale Mittellinie
     lines.append([0, mid_y, FRAME_WIDTH, mid_y, "mid"])    # horizontale Mittellinie
-
-    segments = [np.array([[x1, y1], [x2, y2]]) for x1, y1, x2, y2, *rest in lines]
-    vp = GetVanishingPointFromSegments(segments, method="median")
 
     lines_json = [{"x1": x1, "y1": y1, "x2": x2, "y2": y2, "type": rest[0] if rest else "line"} 
                   for x1, y1, x2, y2, *rest in lines]
