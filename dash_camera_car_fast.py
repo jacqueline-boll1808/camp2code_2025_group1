@@ -17,7 +17,6 @@ def service_running():
     except:
         return False
 
-
 app.layout = html.Div([
     html.H1("Kamera Stream Kontrolle"),
 
@@ -29,10 +28,16 @@ app.layout = html.Div([
     html.Img(
         id="stream-img",
         src="",
-        style={"width": "640px", "height": "480px", "border": "1px solid #ccc"}
+        style={
+            "width": "640px",
+            "height": "480px",
+            "border": "1px solid #ccc",
+            # Hier wird das Bild um 90 Grad gedreht
+            "transform": "rotate(180deg)",
+            "transform-origin": "center center"
+        }
     )
 ])
-
 
 @app.callback(
     Output("status", "children"),
@@ -43,9 +48,7 @@ app.layout = html.Div([
 def control(start, stop):
     ctx = dash.callback_context
 
-    if not ctx.triggered:
-        pass
-    else:
+    if ctx.triggered:
         btn = ctx.triggered[0]["prop_id"].split(".")[0]
         if btn == "start-btn":
             subprocess.run(["sudo", "systemctl", "start", "mjpg-streamer"])
@@ -58,8 +61,6 @@ def control(start, stop):
         return "🟢 Stream läuft", STREAM_URL
     else:
         return "🔴 Stream gestoppt", ""
-
-
 
 if __name__ == "__main__":
     app.run_server(host="0.0.0.0", port=8050, debug=False)
