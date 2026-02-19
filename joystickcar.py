@@ -29,10 +29,8 @@ def main():
         # print a statement telling what the name of the controller is
         print ("Detected joystick "),joysticks[-1].get_name(),"'"
 
-    last_direction = 0
+    last_angle = 0
     last_speed = 0
-
-
 
     while keepPlaying:
         clock.tick(60)
@@ -44,19 +42,14 @@ def main():
                 x_axis = joysticks[0].get_axis(x_axis_id)
                 y_axis = joysticks[0].get_axis(y_axis_id)
 
-                direction = int(90 + x_axis * 45)
+                angle = int(90 + x_axis * 45)
                 speed = int(-y_axis*100)
 
-                if ((last_direction != direction) or (last_speed != speed)):
-                    drive(direction, speed)
-                    #print(f"X: {x_axis:>6.3f} Y: {y_axis:>6.3f} direction: {direction} speed: {speed}")
+                if ((last_angle != angle) or (last_speed != speed)):
+                    car.drive(angle, speed)
 
-                last_direction = direction
-                last_speed = speed
-
-def drive(direction: int, speed: int):
-    print(f"direction: {direction} speed: {speed}")
-    car.drive(direction, speed)
+                last_angle = angle
+                last_speed = speed    
 
 if __name__ == '__main__':
     main()
