@@ -1,6 +1,6 @@
-import dash
+import dash_webapp
 import dash_bootstrap_components as dbc
-from dash import Dash, dcc, html, Input, Output, State
+from dash_webapp import Dash, dcc, html, Input, Output, State
 import plotly.graph_objs as go
 from threading import Thread
 import logging
@@ -83,7 +83,7 @@ def run_mode(mode):
 )
 def handle_buttons(start_clicks, stop_clicks, mode):
     global mode_status_flag
-    ctx = dash.callback_context
+    ctx = dash_webapp.callback_context
     if not ctx.triggered:
         return "Status: Bereit"
 
