@@ -1,7 +1,7 @@
 from dash import Dash, html, dcc, Input, Output
 import dash_bootstrap_components as dbc
 from flask import Flask, Response
-from basisklassen_cam import Camera
+from helpers.basisklassen_cam import Camera
 import cv2
 
 external_stylesheets = [dbc.themes.DARKLY]
