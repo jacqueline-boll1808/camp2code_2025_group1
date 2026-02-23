@@ -1,4 +1,3 @@
-
 import dash
 from dash import html, dcc
 from dash.dependencies import Input, Output
@@ -18,7 +17,7 @@ STREAM_URL = "http://192.168.0.44:8080/?action=stream"  # Deine Raspberry-IP hie
 FRAME_WIDTH = 320
 FRAME_HEIGHT = 240
 
-# Rotation festlegen (z. B. 0, 90, 180, 270)
+# Rotation festlegen (0, 90, 180, 270)
 ROTATE_DEGREES = 180
 
 # ======================================================
@@ -30,39 +29,23 @@ def FilterLines(Lines):
     FinalLines = []
     for Line in Lines:
         [[x1, y1, x2, y2]] = Line
-
-        # float für Overflow-Schutz
         x1, y1, x2, y2 = float(x1), float(y1), float(x2), float(y2)
-
-        # ungültige oder absurde Werte verwerfen
         if any(np.isnan(v) for v in [x1, y1, x2, y2]):
             continue
         if any(abs(v) > 5000 for v in [x1, y1, x2, y2]):
             continue
-
-        dx = x2 - x1
-        dy = y2 - y1
-
-        if abs(dx) < 1e-6:
-            m = 1e9
-        else:
-            m = dy / dx
-
+        dx, dy = x2 - x1, y2 - y1
+        m = dy / dx if abs(dx) > 1e-6 else 1e9
         c = y2 - m * x2
         theta = abs(np.degrees(np.arctan(m)))
-
         if not (REJECT_DEGREE_TH <= theta <= 90 - REJECT_DEGREE_TH):
             continue
-
         length = np.sqrt(dx*dx + dy*dy)
-        if length > 2000:     # Schutz vor schlechten Hough-Lines
+        if length > 2000:
             continue
-
         FinalLines.append([x1, y1, x2, y2, m, c, length])
-
     if len(FinalLines) > 10:
         FinalLines = sorted(FinalLines, key=lambda x: x[-1], reverse=True)[:10]
-
     return FinalLines
 
 def GetLines(Image):
@@ -77,14 +60,12 @@ def GetLines(Image):
 def GetVanishingPoint(Lines):
     if len(Lines) < 2:
         return None
-    A = []
-    b = []
+    A, b = [], []
     for L in Lines:
         m, c = L[4], L[5]
         A.append([m, -1])
         b.append(-c)
-    A = np.array(A)
-    b = np.array(b)
+    A, b = np.array(A), np.array(b)
     try:
         x0, y0 = np.linalg.lstsq(A, b, rcond=None)[0]
         return int(x0), int(y0)
@@ -100,8 +81,7 @@ def get_frame_from_mjpg(url):
         bytes_data = b''
         for chunk in r.iter_content(chunk_size=1024):
             bytes_data += chunk
-            a = bytes_data.find(b'\xff\xd8')  # JPEG Start
-            b = bytes_data.find(b'\xff\xd9')  # JPEG End
+            a, b = bytes_data.find(b'\xff\xd8'), bytes_data.find(b'\xff\xd9')
             if a != -1 and b != -1:
                 jpg = bytes_data[a:b+2]
                 bytes_data = bytes_data[b+2:]
@@ -112,19 +92,14 @@ def get_frame_from_mjpg(url):
     return None
 
 # ======================================================
-# Vanishing Point Bild erzeugen mit Rotation
+# Vanishing Point Bild erzeugen mit Dropdown & Farbcode
 # ======================================================
-def get_vp_frame():
+def get_vp_frame(mode="filtered"):
     frame = get_frame_from_mjpg(STREAM_URL)
     if frame is None:
         return ""
-
-    # Bild skalieren
     frame = cv2.resize(frame, (FRAME_WIDTH, FRAME_HEIGHT))
-
-    # ============================
-    # RICHTIGE ROTATION (wie links)
-    # ============================
+    # Rotation
     if ROTATE_DEGREES != 0:
         if ROTATE_DEGREES == 90:
             frame = cv2.rotate(frame, cv2.ROTATE_90_CLOCKWISE)
@@ -132,30 +107,38 @@ def get_vp_frame():
             frame = cv2.rotate(frame, cv2.ROTATE_180)
         elif ROTATE_DEGREES == 270:
             frame = cv2.rotate(frame, cv2.ROTATE_90_COUNTERCLOCKWISE)
-
-    # ab hier stimmt Orientierung 1:1 wie im linken Bild
     vp_frame = frame.copy()
 
-    # Linien finden
-    Lines = GetLines(vp_frame)
+    # Gefilterte Linien (für VP)
+    Lines_filtered = GetLines(vp_frame)
+    VP = GetVanishingPoint(Lines_filtered)
 
-    # Vanishing Point berechnen
-    VP = GetVanishingPoint(Lines)
+    # Linien zeichnen
+    Lines_draw, line_color = [], (0, 255, 0)
+    if mode == "filtered":
+        Lines_draw, line_color = Lines_filtered, (0, 255, 0)  # grün
+    else:
+        # Alle Hough-Lines
+        Gray = cv2.cvtColor(vp_frame, cv2.COLOR_BGR2GRAY)
+        Blur = cv2.GaussianBlur(Gray, (5,5), 1)
+        Edge = cv2.Canny(Blur, 40, 255)
+        HoughLines = cv2.HoughLinesP(Edge, 1, np.pi/180, 50, minLineLength=10, maxLineGap=15)
+        Lines_draw, line_color = HoughLines if HoughLines is not None else [], (255, 0, 0)  # blau
 
-    # Linien zeichnen (jetzt korrekt ausgerichtet)
-    for L in Lines:
-        x1, y1, x2, y2 = map(int, L[:4])
-        cv2.line(vp_frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
+    for L in Lines_draw:
+        if mode == "filtered":
+            x1, y1, x2, y2 = map(int, L[:4])
+        else:
+            [[x1, y1, x2, y2]] = L
+            x1, y1, x2, y2 = int(x1), int(y1), int(x2), int(y2)
+        cv2.line(vp_frame, (x1, y1), (x2, y2), line_color, 2)
 
-    # Vanishing Point zeichnen
+    # VP zeichnen
     if VP is not None:
-        cv2.circle(vp_frame, (int(VP[0]), int(VP[1])), 6, (0, 0, 255), -1)
+        cv2.circle(vp_frame, (int(VP[0]), int(VP[1])), 6, (0, 0, 255), -1)  # rot
 
-    # JPEG + Base64
     _, buf = cv2.imencode(".jpg", vp_frame)
     return "data:image/jpeg;base64," + base64.b64encode(buf).decode()
-
-
 
 # ======================================================
 # MJPG-Streamer Status
@@ -181,7 +164,6 @@ app.layout = html.Div([
         html.Button("start mjpg-streamer", id="start-btn", style={"margin": "5px"}),
         html.Button("EXIT", id="exit-btn", style={"backgroundColor": "red", "color": "white", "margin": "5px"})
     ]),
-
     html.Div(id="command-output", style={"whiteSpace": "pre", "marginTop": "10px"}),
 
     html.Div([
@@ -189,18 +171,29 @@ app.layout = html.Div([
             html.H3("MJPG-Stream"),
             html.Img(id="stream-img", src="", style={
                 "width": "320px", "height": "240px", "border": "1px solid #ccc",
-                "transform": f"rotate({ROTATE_DEGREES}deg)",  # Rotation für Stream per CSS
+                "transform": f"rotate({ROTATE_DEGREES}deg)",
                 "transform-origin": "center center"
             })
         ], style={"marginRight": "20px"}),
 
         html.Div([
             html.H3("Vanishing Point Analyse"),
+            html.Label("Linienmodus:"),
+            dcc.Dropdown(
+                id="vp-mode-dropdown",
+                options=[
+                    {"label": "Gefilterte Linien", "value": "filtered"},
+                    {"label": "Alle Hough-Lines", "value": "all"}
+                ],
+                value="filtered",
+                clearable=False,
+                style={"width": "200px", "marginBottom": "10px"}
+            ),
             html.Img(id="vp-img", src="", style={"width": "320px", "height": "240px", "border": "1px solid #ccc"})
         ])
     ], style={"display": "flex", "marginTop": "20px"}),
 
-    dcc.Interval(id="update-interval", interval=500, n_intervals=0)  # alle 0,5 Sekunden
+    dcc.Interval(id="update-interval", interval=500, n_intervals=0)
 ])
 
 # ======================================================
@@ -238,10 +231,11 @@ def control(lsof, stop, start, exit, n):
 
 @app.callback(
     Output("vp-img", "src"),
-    Input("update-interval", "n_intervals")
+    Input("update-interval", "n_intervals"),
+    Input("vp-mode-dropdown", "value")
 )
-def update_vp(n):
-    return get_vp_frame()
+def update_vp(n, mode):
+    return get_vp_frame(mode)
 
 # ======================================================
 # START SERVER

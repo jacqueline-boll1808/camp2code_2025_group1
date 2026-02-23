@@ -5,6 +5,8 @@ import requests
 import cv2
 import numpy as np
 import math
+from operator import itemgetter
+from src.soniccar import SonicCar
 
 # ======================================================
 STREAM_URL = "http://192.168.0.44:8080/?action=stream"
@@ -21,6 +23,8 @@ if ROTATE_DEGREES == 180:
 MID_X = int(FRAME_WIDTH * MID_X_FACTOR)
 MID_Y = int(FRAME_HEIGHT * MID_Y_FACTOR)
 
+
+car = SonicCar()
 
 # ======================================================
 def get_frame_from_mjpg(url):
@@ -40,38 +44,83 @@ def get_frame_from_mjpg(url):
         return None
     return None
 
-# ======================================================
-def FilterLines(Lines):
+from operator import itemgetter
+
+def FilterLines(lines):
+    if lines is None:
+        return []
+
     FinalLines = []
-    for Line in Lines:
-        [[x1, y1, x2, y2]] = Line
-        x1, y1, x2, y2 = float(x1), float(y1), float(x2), float(y2)
-        if any(np.isnan(v) for v in [x1, y1, x2, y2]):
-            continue
+    REJ = REJECT_DEGREE_TH
+    MIN_M = math.tan(math.radians(REJ))                   # untere Steigungsgrenze
+    MAX_M = math.tan(math.radians(90 - REJ))              # obere Steigungsgrenze
+
+    for L in lines:
+        x1, y1, x2, y2 = L[0]  # schnellster Zugriff
+
         dx = x2 - x1
         dy = y2 - y1
-        if abs(dx) < 1e-6:
+
+        # vertikal behandeln
+        if dx == 0:
             m = 1e9
         else:
             m = dy / dx
+
+        # schneller Steigungstest ohne atan()
+        if not (MIN_M <= abs(m) <= MAX_M):
+            continue
+
+        # Länge vergleichen ohne sqrt (teuer)
+        length2 = dx*dx + dy*dy
+        if length2 > 2000 * 2000:   # gleiche Logik wie vorher, nur schneller
+            continue
+
         c = y2 - m * x2
-        theta = abs(np.degrees(np.arctan(m)))
-        if not (REJECT_DEGREE_TH <= theta <= 90 - REJECT_DEGREE_TH):
-            continue
-        length = np.sqrt(dx*dx + dy*dy)
-        if length > 2000:
-            continue
-        FinalLines.append([x1, y1, x2, y2, m, c, length])
+        FinalLines.append([x1, y1, x2, y2, m, c, length2])
+
+    # nur Top 10 — schneller sort
     if len(FinalLines) > 10:
-        FinalLines = sorted(FinalLines, key=lambda x: x[-1], reverse=True)[:10]
+        FinalLines = sorted(FinalLines, key=itemgetter(6), reverse=True)[:10]
+
     return FinalLines
+
+# ======================================================
+# def FilterLines(Lines):
+#     FinalLines = []
+#     for Line in Lines:
+#         [[x1, y1, x2, y2]] = Line
+#         x1, y1, x2, y2 = float(x1), float(y1), float(x2), float(y2)
+#         if any(np.isnan(v) for v in [x1, y1, x2, y2]):
+#             continue
+#         dx = x2 - x1
+#         dy = y2 - y1
+#         if abs(dx) < 1e-6:
+#             m = 1e9
+#         else:
+#             m = dy / dx
+#         c = y2 - m * x2
+#         theta = abs(np.degrees(np.arctan(m)))
+#         if not (REJECT_DEGREE_TH <= theta <= 90 - REJECT_DEGREE_TH):
+#             continue
+#         length = np.sqrt(dx*dx + dy*dy)
+#         if length > 2000:
+#             continue
+#         FinalLines.append([x1, y1, x2, y2, m, c, length])
+#     if len(FinalLines) > 10:
+#         FinalLines = sorted(FinalLines, key=lambda x: x[-1], reverse=True)[:10]
+#     return FinalLines
 
 # ======================================================
 def GetHoughLinesP(Image):
     gray = cv2.cvtColor(Image, cv2.COLOR_BGR2GRAY)
-    blur = cv2.GaussianBlur(gray, (5, 5), 1)
-    edges = cv2.Canny(blur, 40, 255)
-    lines = cv2.HoughLinesP(edges, 1, np.pi/180, threshold=50, minLineLength=10, maxLineGap=15)
+    #blur = cv2.GaussianBlur(gray, (5, 5), 1)
+    blur = cv2.blur(gray, (3,3))
+    #edges = cv2.Canny(blur, 40, 255)
+    edges = cv2.Canny(blur, 50, 150, L2gradient=False)
+    #edges = cv2.Canny(gray, 50, 150)    #testweise, performance+
+    #lines = cv2.HoughLinesP(edges, 1, np.pi/180, threshold=50, minLineLength=10, maxLineGap=15)
+    lines = cv2.HoughLinesP(edges, 1, np.pi/180, threshold=30, minLineLength=25, maxLineGap=20)
     return FilterLines(lines) if lines is not None else []
 
 def GetHoughLinesFromP(lines, img_shape=(FRAME_HEIGHT, FRAME_WIDTH)):
@@ -330,9 +379,10 @@ def update_lines(n, line_mode, vp_method):
 def update_steering_angle(data):
     if data is None or data.get("angle") is None:
         return "Lenkwinkel: —"
-
-    angle = data["angle"]
-    return f"Lenkwinkel: {angle:.2f}°"
+    else:
+        angle = data["angle"]
+        #car.drive(max(180-angle, 135), 0)
+        return f"Lenkwinkel: {angle:.2f}°"
 
 # ======================================================
 app.clientside_callback(
