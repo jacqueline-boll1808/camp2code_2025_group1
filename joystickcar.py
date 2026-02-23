@@ -88,35 +88,29 @@ def main():
                 last_angle = angle
                 last_speed = speed
         
-        # # grab an image from the camera
-        # frame = cam.get_frame()
-        # cam.imageNumber += 1
-        # if (
-        #     car.speed > cam.recordSpeed
-        #     and cam.imageNumber % cam.k == 0
-        # ):
-        #     currentTime = datetime.now().strftime("%Y%m%d_%H-%M-%S")
-        #     filename = "IMG_{}_{}_{}_{:04d}_S{:03d}_A{:03d}.jpg".format(
-        #         cam.runName,
-        #         cam.runID,
-        #         currentTime,
-        #         cam.imageNumber,
-        #         car.speed,
-        #         car.steering_angle,
-        #     )
-        #     print(filename)
-        #     imwrite(cam.imageFolder + filename, frame)
-        #     print("RECORD:", cam.imageNumber, filename)
-        #     text = "RECORDING {}".format(cam.imageNumber)
-        #     putText(frame, text, (10, 460), 1, 4, (0, 0, 255), 3, 1)
-        # else:
-        #     pass
-        # _, jpeg = cv2.imencode(".jpeg", frame)
-        # jpeg_bytes = jpeg.tobytes()
-        # yield (
-        #     b"--frame\r\n"
-        #     b"Content-Type: image/jpeg\r\n\r\n" + jpeg_bytes + b"\r\n\r\n"
-        # )
+        # grab an image from the camera
+        frame = cam.get_frame()
+        cam.imageNumber += 1
+        if (
+            car.speed > cam.recordSpeed
+            and cam.imageNumber % cam.k == 0
+        ):
+            currentTime = datetime.now().strftime("%Y%m%d_%H-%M-%S")
+            filename = "IMG_{}_{}_{}_{:04d}_S{:03d}_A{:03d}.jpg".format(
+                cam.runName,
+                cam.runID,
+                currentTime,
+                cam.imageNumber,
+                car.speed,
+                car.steering_angle,
+            )
+            print(filename)
+            imwrite(cam.imageFolder + filename, frame)
+            print("RECORD:", cam.imageNumber, filename)
+            text = "RECORDING {}".format(cam.imageNumber)
+            putText(frame, text, (10, 460), 1, 4, (0, 0, 255), 3, 1)
+        else:
+            pass
 
 if __name__ == '__main__':
     main()

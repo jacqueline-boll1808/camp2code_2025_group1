@@ -211,3 +211,6 @@ config.json
 
 #python packages
 __init__.py
+
+#recorded images from car
+images/
