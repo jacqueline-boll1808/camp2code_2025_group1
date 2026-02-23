@@ -12,7 +12,7 @@ import cv2
 from cv2 import imwrite, putText
 from datetime import datetime
 
-from src.basisklassen_cam import Camera
+from helpers.basisklassen_cam import Camera
 from src.basecar import BaseCar
 
 # CREATION OF THE CAR & CAMERA
