@@ -10,24 +10,20 @@ import math
 
 class CamCar:
     """
-    Konsistente Vision-Pipeline (permanent im eigenen Thread):
+    Vision-Pipeline (permanent im eigenen Thread):
       - MJPEG lesen
       - Resize + Rotation
-      - Crop (oben & unten) -> Gray -> MedianBlur -> Canny (nur auf ROI)
-      - Hough-Linien (nur auf ROI, Koordinaten ins Vollbild rückgeführt)
-      - Vanishing Point (Schnittpunkt-Median)
-      - Lenkwinkel (70%-Referenzlinie)
-
-    Stellt bereit:
-      - proc_frame   : rotiertes RGB/BGR-Frame (Original)
-      - proc_edges   : Edges (Vollbild, ROI eingefügt)
-      - proc_lines   : gefilterte Linien in Vollbild-Koordinaten
-      - proc_vp      : VP (x,y) oder None
-      - proc_angle   : Winkel (Grad) oder None
-
-    MJPEG-Streams:
-      - generate_rotated_stream()  -> rotiertes Original
-      - generate_filtered_stream() -> Edges + Overlay (Linien & VP & Text & Crop/Ref-Linien)
+      - ROI (oben/unten) anwenden
+      - HSV -> inRange -> Median (nur auf ROI)
+      - Canny (nur auf ROI)
+      - Hough (nur auf ROI), Koordinaten ins Vollbild
+      - HARTE ROI-Filterung der Linien
+      - VP -> Winkel (70%-Referenz)
+      - Overlay serverseitig (Crop/Ref, Linien, VP, Text)
+      - Streams:
+          /video_stream      -> rotiertes Original
+          /filtered_stream   -> Edges + Overlay
+          /preproc_stream    -> Vorverarbeitetes Bild (vor Canny/Hough)
     """
 
     def __init__(self,
@@ -44,18 +40,24 @@ class CamCar:
         self.rotate_degrees = rotate_degrees
         self.reject_deg = reject_deg
 
-        # --- Crop-Parameter (anpassbar) ---
-        # oberes Crop (Anteil der Bildhöhe, der abgeschnitten wird)
-        self.crop_top_frac = 0.20     # z.B. 20%
-        # unteres Crop (alles unterhalb dieses Anteils wird abgeschnitten)
-        self.crop_bottom_frac = 0.70  # z.B. unterste 10% ignorieren
+        # ROI-Parameter:
+        #   crop_top_frac    = Anteil von oben, der abgeschnitten wird (z.B. 0.20 -> oberste 20% weg)
+        #   crop_bottom_frac = Anteil von unten, der abgeschnitten wird (z.B. 0.10 -> unterste 10% weg)
+        self.crop_top_frac = 0.20
+        self.crop_bottom_frac = 0.10
 
-        # Pipeline-Outputs
-        self.proc_frame = None
-        self.proc_edges = None
-        self.proc_lines = []
-        self.proc_vp = None
-        self.proc_angle = None
+        # Pipeline Outputs
+        self.proc_frame = None      # rotiertes Original (BGR)
+        self.proc_edges = None      # Edges als Vollbild (ROI eingesetzt, Rest schwarz)
+        self.proc_pre = None        # Vorverarbeitetes Bild (Median/Mask) als Vollbild (BGR)
+        self.proc_lines = []        # Linien (x1,y1,x2,y2,m,c,length2) im Vollbild
+        self.proc_vp = None         # VP (x,y)
+        self.proc_angle = None      # Winkel in deg (ASCII-sicher)
+
+        # Letzte ROI-Positionen (für Overlay-Bindung)
+        self.last_y_top = 0
+        self.last_y_bot = 0
+        self.last_y_ref = 0
 
         # Reader State
         self.latest_frame = None
@@ -65,9 +67,9 @@ class CamCar:
         threading.Thread(target=self._reader, daemon=True).start()
         threading.Thread(target=self._processing_loop, daemon=True).start()
 
-    # ======================================================================
+    # ===========================================================
     # MJPEG Reader
-    # ======================================================================
+    # ===========================================================
     def _reader(self):
         buf = b""
         while not self._stop:
@@ -79,8 +81,8 @@ class CamCar:
                     if not chunk:
                         continue
                     buf += chunk
-                    a = buf.find(b'\xff\xd8')  # JPEG SOI
-                    b = buf.find(b'\xff\xd9')  # JPEG EOI
+                    a = buf.find(b'\xff\xd8')
+                    b = buf.find(b'\xff\xd9')
                     if a != -1 and b != -1 and b > a:
                         jpg = buf[a:b+2]
                         buf = buf[b+2:]
@@ -90,65 +92,101 @@ class CamCar:
             except Exception:
                 time.sleep(0.05)
 
-    # ======================================================================
+    # ===========================================================
     # Processing Loop
-    # ======================================================================
+    # ===========================================================
     def _processing_loop(self):
         while not self._stop:
             self.process()
             time.sleep(0.02)  # ~50 FPS
 
-    # ======================================================================
-    # EIN Pipeline-Schritt
-    # ======================================================================
+    # ===========================================================
+    # ONE PIPELINE STEP
+    # ===========================================================
     def process(self):
         frame = self._prepare_frame()
         if frame is None:
             self.proc_frame = None
             self.proc_edges = None
+            self.proc_pre = None
             self.proc_lines = []
             self.proc_vp = None
             self.proc_angle = None
             return
 
-        # rotiertes/skal. Original (Stream 1)
+        # rotiertes/skal. Original (für /video_stream)
         self.proc_frame = frame.copy()
 
-        # ---------- Crop-Grenzen (auf Basis Vollbild) ----------
-        H, W = frame.shape[:2]
+        # ---------- HSV (auf Vollbild) ----------
+        hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+        mask = cv2.inRange(
+            hsv,
+            np.array([90, 0, 0], dtype=np.uint8),
+            np.array([120, 255, 255], dtype=np.uint8)
+        )
+
+        H, W = mask.shape[:2]
+
+        # ---------- ROI-Grenzen ----------
+        # crop_top_frac = Anteil von oben, der abgeschnitten wird
+        # crop_bottom_frac = Anteil von unten, der abgeschnitten wird
         y_top = int(self.crop_top_frac * H)
-        y_bot = int(self.crop_bottom_frac * H)
-        # Sicherheit
+        y_bot = int((1.0 - self.crop_bottom_frac) * H)
+
+        # Safety (kein Überlappen)
         y_top = max(0, min(y_top, H - 2))
         y_bot = max(y_top + 1, min(y_bot, H - 1))
 
-        # ---------- Gray/Blur nur auf ROI ----------
-        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-        blur = cv2.medianBlur(gray, 13)
+        # Für Overlay binden
+        self.last_y_top = y_top
+        self.last_y_bot = y_bot
+        self.last_y_ref = int(0.7 * H)  # 70%-Referenz für Winkel
 
-        roi = blur[y_top:y_bot, :]                       # nur mittlerer Bereich
-        edges_crop = cv2.Canny(roi, 80, 160)             # Kanten im ROI
+        # ---------- ROI ausschneiden ----------
+        roi = mask[y_top:y_bot, :]
 
-        # proc_edges als Vollbild erzeugen (ROI einsetzen)
-        edges_full = np.zeros_like(gray)
+        # ---------- Vorverarbeitung im ROI ----------
+        median_blurred = cv2.medianBlur(roi, 13)
+        edges_crop = cv2.Canny(median_blurred, 100, 200)
+
+        # ---------- Preproc (vor Canny/Hough) als Vollbild speichern ----------
+        pre_full = np.zeros_like(mask)
+        pre_full[y_top:y_bot, :] = median_blurred
+        # Für MJPEG -> BGR
+        self.proc_pre = cv2.cvtColor(pre_full, cv2.COLOR_GRAY2BGR)
+
+        # ---------- Edges als Vollbild speichern ----------
+        edges_full = np.zeros_like(mask)
         edges_full[y_top:y_bot, :] = edges_crop
         self.proc_edges = edges_full
 
-        # ---------- Hough NUR auf ROI ----------
+        # ---------- Hough nur im ROI ----------
         raw = cv2.HoughLinesP(
             edges_crop, 1, np.pi/180,
-            threshold=30, minLineLength=25, maxLineGap=20
+            threshold=20,
+            minLineLength=20,
+            maxLineGap=10
         )
 
-        # Linien-Koordinaten (ROI -> Vollbild) zurückführen (y + y_top)
+        # ---------- Linien (ROI -> Vollbild) + HARTE ROI-Filterung ----------
+        remapped = []
         if raw is not None:
-            remapped = []
             for L in raw:
                 x1, y1, x2, y2 = L[0]
-                remapped.append([[int(x1), int(y1 + y_top), int(x2), int(y2 + y_top)]])
-            raw = np.array(remapped, dtype=np.int32)
+                y1_full = y1 + y_top
+                y2_full = y2 + y_top
 
-        # Filtern & Top-K auswählen
+                # Harte ROI-Grenzen: nichts außerhalb zeigen
+                if y1_full < y_top or y1_full > y_bot:
+                    continue
+                if y2_full < y_top or y2_full > y_bot:
+                    continue
+
+                remapped.append([[int(x1), int(y1_full), int(x2), int(y2_full)]])
+
+        raw = np.array(remapped, dtype=np.int32) if remapped else None
+
+        # ---------- Linien filtern (Neigung, Mindestlänge, Top-K) ----------
         self.proc_lines = self._filter_lines(raw)
 
         # ---------- VP & Winkel ----------
@@ -157,19 +195,9 @@ class CamCar:
         self.proc_vp = None if vp is None else vp.astype(int)
         self.proc_angle = self._calc_angle(self.proc_vp)
 
-        # # Debug (optional):
-        # print(
-        #     "ROI:", y_top, "->", y_bot,
-        #     "edges_total=", int(np.count_nonzero(edges_full)),
-        #     "raw_lines=", 0 if raw is None else len(raw),
-        #     "filtered_lines=", len(self.proc_lines),
-        #     "vp=", self.proc_vp,
-        #     "angle=", self.proc_angle
-        # )
-
-    # ======================================================================
-    # Frame vorbereiten (Resize + Rotation)
-    # ======================================================================
+    # ===========================================================
+    # Resize + Rotation
+    # ===========================================================
     def _prepare_frame(self):
         if self.latest_frame is None:
             return None
@@ -182,9 +210,9 @@ class CamCar:
             img = cv2.rotate(img, cv2.ROTATE_90_COUNTERCLOCKWISE)
         return img
 
-    # ======================================================================
-    # Linien-Filter
-    # ======================================================================
+    # ===========================================================
+    # Line filtering
+    # ===========================================================
     def _filter_lines(self, raw):
         if raw is None:
             return []
@@ -211,9 +239,9 @@ class CamCar:
         out.sort(key=lambda x: x[6], reverse=True)
         return out[:10]  # Top-10 längste Segmente
 
-    # ======================================================================
-    # VP aus Linien
-    # ======================================================================
+    # ===========================================================
+    # VP from lines
+    # ===========================================================
     @staticmethod
     def _perp(a):
         return np.array([-a[1], a[0]])
@@ -238,9 +266,9 @@ class CamCar:
             return None
         return np.median(np.array(ints), axis=0)
 
-    # ======================================================================
-    # Lenkwinkel
-    # ======================================================================
+    # ===========================================================
+    # Angle
+    # ===========================================================
     def _calc_angle(self, vp):
         if vp is None:
             return None
@@ -251,20 +279,18 @@ class CamCar:
         sign = 1 if dx >= 0 else -1
         return sign * math.degrees(math.atan2(abs(dx), dy))
 
-    # ======================================================================
-    # Overlay: Linien + VP + Crop-Linien + Referenzlinie + ASCII-Text
-    # ======================================================================
+    # ===========================================================
+    # Overlay (serverseitig)
+    # ===========================================================
     def _draw_overlay(self, base_img):
         """
         Zeichnet:
-          - Crop-Linie oben (weiß, 20%)
-          - Crop-Linie unten (weiß, 90%)
-          - 70%-Referenzlinie (orange)
+          - Crop-Linie oben/unten (weiß, an last_y_top/bot gebunden)
+          - 70%-Referenzlinie (orange, an last_y_ref gebunden)
           - gefilterte Linien (gelb)
           - VP (magenta)
-          - ASCII-Text (VP, Angle, Lines) unten links
+          - Text unten links (ASCII: VP, Angle deg, Lines)
         """
-        # 1) Basisbild nach BGR
         if len(base_img.shape) == 2:
             out = cv2.cvtColor(base_img, cv2.COLOR_GRAY2BGR)
         else:
@@ -272,53 +298,55 @@ class CamCar:
 
         H, W = out.shape[:2]
 
-        # A) Crop-Linien
-        y_crop_top = int(self.crop_top_frac * H)
-        y_crop_bot = int(self.crop_bottom_frac * H)
+        # Pipeline-gebundene Positionen (Fallbacks nur initial)
+        y_crop_top = getattr(self, "last_y_top", int(0.20 * H))
+        y_crop_bot = getattr(self, "last_y_bot", int(0.90 * H))
+        y_ref      = getattr(self, "last_y_ref", int(0.70 * H))
+
+        # Crop-Linien
         cv2.line(out, (0, y_crop_top), (W - 1, y_crop_top), (255, 255, 255), 2, cv2.LINE_AA)
         cv2.putText(out, "crop top", (6, max(14, y_crop_top - 6)),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255,255,255), 1, cv2.LINE_AA)
+
         cv2.line(out, (0, y_crop_bot), (W - 1, y_crop_bot), (255, 255, 255), 2, cv2.LINE_AA)
-        cv2.putText(out, "crop bottom", (6, max(14, y_crop_bot - 6)),
+        cv2.putText(out, "crop bot", (6, max(14, y_crop_bot - 6)),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255,255,255), 1, cv2.LINE_AA)
 
-        # B) 70%-Referenzlinie
-        mid_y = int(0.7 * H)
-        cv2.line(out, (0, mid_y), (W - 1, mid_y), (0, 200, 255), 1, cv2.LINE_AA)
-        cv2.putText(out, "ref", (6, max(14, mid_y - 5)),
+        # Ref-Linie (70%-Referenz für Winkel)
+        cv2.line(out, (0, y_ref), (W - 1, y_ref), (0, 200, 255), 1, cv2.LINE_AA)
+        cv2.putText(out, "ref", (6, max(14, y_ref - 5)),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0,200,255), 1, cv2.LINE_AA)
 
-        # C) Linien (gelb)
+        # Linien (gelb)
         for (x1, y1, x2, y2, *_ ) in (self.proc_lines or []):
-            cv2.line(out, (int(x1), int(y1)), (int(x2), int(y2)),
-                     (0, 255, 255), 3, cv2.LINE_AA)
+            cv2.line(out, (x1, y1), (x2, y2), (0, 255, 255), 3, cv2.LINE_AA)
 
-        # D) VP (magenta) + ASCII-Text vorbereiten
+        # VP (magenta)
         vp_txt = "VP: -"
         if self.proc_vp is not None:
             cx, cy = int(self.proc_vp[0]), int(self.proc_vp[1])
             cv2.circle(out, (cx, cy), 5, (255, 0, 255), -1, cv2.LINE_AA)
             vp_txt = f"VP: ({cx}, {cy})"
 
+        # Text (ASCII)
         angle_txt = "Angle: -"
         if self.proc_angle is not None:
             angle_txt = f"Angle: {self.proc_angle:.2f} deg"
 
         lines_txt = f"Lines: {len(self.proc_lines or [])}"
 
-        # E) Textbox unten links
+        # Textbox unten links
         pad = 6
         line_h = 18
         x = 6
         y_base = H - 6
 
         text_candidates = (vp_txt, angle_txt, lines_txt)
-        box_w = max(len(s) for s in text_candidates) * 9 + pad*2
-        box_h = line_h * 3 + pad*2
+        box_w = max(len(s) for s in text_candidates) * 9 + pad * 2
+        box_h = line_h * 3 + pad * 2
 
         overlay = out.copy()
-        cv2.rectangle(overlay, (x, y_base - box_h), (x + box_w, y_base),
-                      (0, 0, 0), -1)
+        cv2.rectangle(overlay, (x, y_base - box_h), (x + box_w, y_base), (0, 0, 0), -1)
         out[y_base - box_h:y_base, x:x + box_w] = cv2.addWeighted(
             overlay[y_base - box_h:y_base, x:x + box_w],
             0.55,
@@ -327,7 +355,7 @@ class CamCar:
             0
         )
 
-        cv2.putText(out, vp_txt,    (x + pad, y_base - pad - line_h*2),
+        cv2.putText(out, vp_txt,    (x + pad, y_base - pad - line_h * 2),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255,255,255), 1, cv2.LINE_AA)
         cv2.putText(out, angle_txt, (x + pad, y_base - pad - line_h),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255,255,255), 1, cv2.LINE_AA)
@@ -336,16 +364,15 @@ class CamCar:
 
         return out
 
-    # ======================================================================
-    # Öffentliche Utilitys
-    # ======================================================================
+    # ===========================================================
+    # Utilities / Status
+    # ===========================================================
     def get_raw_frame(self):
         return self.proc_frame
 
     def get_status(self):
         return {
-            "vp": None if self.proc_vp is None else
-                         [int(self.proc_vp[0]), int(self.proc_vp[1])],
+            "vp": None if self.proc_vp is None else [int(self.proc_vp[0]), int(self.proc_vp[1])],
             "angle": self.proc_angle,
             "lines": [
                 {"x1": int(x1), "y1": int(y1), "x2": int(x2), "y2": int(y2)}
@@ -354,9 +381,9 @@ class CamCar:
             "lines_count": len(self.proc_lines)
         }
 
-    # ======================================================================
-    # MJPEG-Streams
-    # ======================================================================
+    # ===========================================================
+    # MJPEG Streams
+    # ===========================================================
     def generate_rotated_stream(self):
         while True:
             if self.proc_frame is None:
@@ -368,13 +395,24 @@ class CamCar:
                        jpeg.tobytes() + b"\r\n\r\n")
 
     def generate_filtered_stream(self):
-        """Gefiltertes Edges-Video als MJPEG MIT Overlay (Linien + VP + Text + Crop/Ref-Linien)."""
+        """Edges + Overlay (Linien, VP, Crop/Ref, Text)"""
         while True:
             if self.proc_edges is None:
                 time.sleep(0.02)
                 continue
             vis = self._draw_overlay(self.proc_edges)
             ok, jpeg = cv2.imencode(".jpg", vis)
+            if ok:
+                yield (b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" +
+                       jpeg.tobytes() + b"\r\n\r\n")
+
+    def generate_preproc_stream(self):
+        """Vorverarbeitetes Bild (vor Canny/Hough)"""
+        while True:
+            if getattr(self, "proc_pre", None) is None:
+                time.sleep(0.02)
+                continue
+            ok, jpeg = cv2.imencode(".jpg", self.proc_pre)
             if ok:
                 yield (b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" +
                        jpeg.tobytes() + b"\r\n\r\n")
