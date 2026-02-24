@@ -47,6 +47,18 @@ def preproc_stream():
 def vp_status():
     return jsonify(CAR.get_status())
 
+@server.route("/current_settings")
+def current_settings():
+    return jsonify({
+        "hsv_lower": [int(x) for x in CAR.hsv_lower],
+        "hsv_upper": [int(x) for x in CAR.hsv_upper],
+        "canny_low": int(getattr(CAR, "canny_low", -1)),
+        "canny_high": int(getattr(CAR, "canny_high", -1)),
+        "hough_threshold": int(getattr(CAR, "hough_threshold", -1)),
+        "hough_minlength": int(getattr(CAR, "hough_minlength", -1)),
+        "hough_maxgap": int(getattr(CAR, "hough_maxgap", -1))
+    })
+
 
 # ---------------------- LAYOUT ----------------------
 app.layout = html.Div([
@@ -241,111 +253,59 @@ def switch_right_image(mode):
     return "/video_stream"
 
 
-# ---------------------- SAVE / LOAD SETTINGS ----------------------
 @app.callback(
-    Output("h-min", "value"),
-    Output("s-min", "value"),
-    Output("v-min", "value"),
-    Output("h-max", "value"),
-    Output("s-max", "value"),
-    Output("v-max", "value"),
-    Output("canny-low", "value"),
-    Output("canny-high", "value"),
-    Output("hough-threshold", "value"),
-    Output("hough-minlength", "value"),
-    Output("hough-maxgap", "value"),
     Output("settings-status", "children"),
     Input("btn-save", "n_clicks"),
     Input("btn-load", "n_clicks"),
-    State("settings-name", "value"),
-    State("h-min", "value"), State("s-min", "value"), State("v-min", "value"),
-    State("h-max", "value"), State("s-max", "value"), State("v-max", "value"),
-    State("canny-low", "value"), State("canny-high", "value"),
-    State("hough-threshold", "value"),
-    State("hough-minlength", "value"),
-    State("hough-maxgap", "value")
+    State("settings-name", "value")
 )
-
-def save_load_settings(n_save, n_load, name,
-                       hmin, smin, vmin, hmax, smax, vmax,
-                       clow, chigh, hthr, hml, hmg):
+def save_load_settings(n_save, n_load, name):
 
     ctx = callback_context
     if not ctx.triggered:
-        # nichts getan → Slider bleiben wie sie sind, Status leer
-        return (hmin, smin, vmin, hmax, smax, vmax,
-                clow, chigh, hthr, hml, hmg, "")
+        return ""
 
     button_id = ctx.triggered[0]["prop_id"].split(".")[0]
 
-    # Eingabe prüfen
     if not name or name.strip() == "":
-        return (hmin, smin, vmin, hmax, smax, vmax,
-                clow, chigh, hthr, hml, hmg,
-                "Bitte einen Dateinamen eingeben!")
+        return "Bitte einen Dateinamen eingeben!"
 
     filepath = f"settings/{name}.json"
 
-    # --- SAVE ---
+    # SAVE
     if button_id == "btn-save":
         os.makedirs("settings", exist_ok=True)
         data = {
-            "hmin": hmin, "smin": smin, "vmin": vmin,
-            "hmax": hmax, "smax": smax, "vmax": vmax,
-            "canny_low": clow, "canny_high": chigh,
-            "hough_threshold": hthr,
-            "hough_minlength": hml,
-            "hough_maxgap": hmg
+            "hsv_lower": CAR.hsv_lower.tolist(),
+            "hsv_upper": CAR.hsv_upper.tolist(),
+            "canny_low": CAR.canny_low,
+            "canny_high": CAR.canny_high,
+            "hough_threshold": CAR.hough_threshold,
+            "hough_minlength": CAR.hough_minlength,
+            "hough_maxgap": CAR.hough_maxgap
         }
-        try:
-            with open(filepath, "w") as f:
-                json.dump(data, f, indent=2)
-            status = f"Settings gespeichert: {filepath}"
-        except Exception as e:
-            status = f"Fehler beim Speichern: {e}"
+        with open(filepath, "w") as f:
+            json.dump(data, f, indent=2)
+        return f"Settings gespeichert: {filepath}"
 
-        # Slider unverändert zurückgeben (UI bleibt wie es ist)
-        return (hmin, smin, vmin, hmax, smax, vmax,
-                clow, chigh, hthr, hml, hmg, status)
-
-    # --- LOAD ---
-    elif button_id == "btn-load":
+    # LOAD
+    if button_id == "btn-load":
         if not os.path.exists(filepath):
-            status = f"Datei nicht gefunden: {filepath}"
-            # Slider unverändert lassen
-            return (hmin, smin, vmin, hmax, smax, vmax,
-                    clow, chigh, hthr, hml, hmg, status)
+            return f"Datei nicht gefunden: {filepath}"
 
-        try:
-            with open(filepath, "r") as f:
-                data = json.load(f)
+        with open(filepath, "r") as f:
+            data = json.load(f)
 
-            # Backend sofort updaten
-            CAR.set_hsv_range(data["hmin"], data["smin"], data["vmin"],
-                              data["hmax"], data["smax"], data["vmax"])
-            CAR.set_canny_params(data["canny_low"], data["canny_high"])
-            CAR.set_hough_params(data["hough_threshold"],
-                                 data["hough_minlength"],
-                                 data["hough_maxgap"])
+        # Backend aktualisieren
+        CAR.set_hsv_range(*data["hsv_lower"], *data["hsv_upper"])
+        CAR.set_canny_params(data["canny_low"], data["canny_high"])
+        CAR.set_hough_params(data["hough_threshold"],
+                             data["hough_minlength"],
+                             data["hough_maxgap"])
 
-            status = f"Settings geladen: {filepath}"
+        return f"Settings geladen: {filepath}"
 
-            # Slider-Werte im UI sichtbar updaten (LADEN!)
-            return (data["hmin"], data["smin"], data["vmin"],
-                    data["hmax"], data["smax"], data["vmax"],
-                    data["canny_low"], data["canny_high"],
-                    data["hough_threshold"], data["hough_minlength"], data["hough_maxgap"],
-                    status)
-
-        except Exception as e:
-            status = f"Fehler beim Laden: {e}"
-            # Slider unverändert lassen
-            return (hmin, smin, vmin, hmax, smax, vmax,
-                    clow, chigh, hthr, hml, hmg, status)
-
-    # Fallback
-    return (hmin, smin, vmin, hmax, smax, vmax,
-            clow, chigh, hthr, hml, hmg, "")
+    return ""
 
 
 # -------------------- START DASH --------------------

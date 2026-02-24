@@ -167,7 +167,12 @@ class CamCar:
 
         self.last_y_top = y_top
         self.last_y_bot = y_bot
-        self.last_y_ref = int(0.7 * H)
+
+        # Referenzpunkt für Winkelberechnung
+        self.x_ref = int(self.frame_width * 0.5)      # Mitte des Bildes
+        self.y_ref_frac = 0.70                   # z.B. 70% Höhe
+        self.y_ref = int(self.frame_height * self.y_ref_frac)
+        self.proc_ref = (self.x_ref, self.y_ref)
 
         roi = mask[y_top:y_bot, :]
 
@@ -285,28 +290,37 @@ class CamCar:
     def _calc_angle(self, vp):
         if vp is None:
             return None
-        mid_x = int(self.frame_width * 0.5)
-        mid_y = self.last_y_ref
-        dx = vp[0] - mid_x
-        dy = max(1.0, abs(vp[1] - mid_y))
-        sign = 1 if dx >= 0 else -1
-        return sign * math.degrees(math.atan2(abs(dx), dy))
+
+        dx = vp[0] - self.x_ref
+        dy = max(1.0, abs(vp[1] - self.y_ref))  # Schutz vor Division durch 0
+
+        return math.degrees(math.atan2(dx, dy))
 
 
     # ===========================================================
     # Overlay
     # ===========================================================
     def _draw_overlay(self, base_img):
+
         if len(base_img.shape)==2:
             out = cv2.cvtColor(base_img, cv2.COLOR_GRAY2BGR)
         else:
             out = base_img.copy()
 
+        if self.proc_ref is not None:
+            mid_x, mid_y = self.proc_ref
+
+            cv2.line(out, (mid_x - 10, mid_y), (mid_x + 10, mid_y),
+                    (0, 255, 0), 2, cv2.LINE_AA)
+
+            cv2.line(out, (mid_x, mid_y - 10), (mid_x, mid_y + 10),
+                    (0, 255, 0), 2, cv2.LINE_AA)
+
         H,W = out.shape[:2]
 
         y_top = self.last_y_top
         y_bot = self.last_y_bot
-        y_ref = self.last_y_ref
+        y_ref = self.y_ref
 
         cv2.line(out, (0,y_top),(W-1,y_top),(255,255,255),2)
         cv2.putText(out, "crop top",(6,y_top-6),
@@ -396,6 +410,7 @@ class CamCar:
 
     def get_status(self):
         return {
+            "ref": None if self.proc_ref is None else [int(self.proc_ref[0]), int(self.proc_ref[1])],
             "vp": None if self.proc_vp is None else [int(self.proc_vp[0]), int(self.proc_vp[1])],
             "angle": self.proc_angle,
             "lines": [
