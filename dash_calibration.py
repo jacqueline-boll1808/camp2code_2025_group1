@@ -62,7 +62,7 @@ def generate_stream():
 
 
 def calibrate_filter():
-    global lines, config_edge
+    global lines, config_edge, config_thresh_line
     while True:
         frame = cam_car.frame
         if frame is not None:
@@ -74,7 +74,7 @@ def calibrate_filter():
             median_blurred = cv2.medianBlur(filtered, 13)
             if config_edge is not None:
                 median_blurred = cv2.Canny(median_blurred, config_edge[0],config_edge[1])
-                lines = cv2.HoughLinesP(median_blurred, 1, np.pi/180, threshold = 20, minLineLength=20, maxLineGap=10)
+                lines = cv2.HoughLinesP(median_blurred, 1, np.pi/180, threshold = config_thresh_line, minLineLength=20, maxLineGap=10)
             _, frame_as_jpeg = cv2.imencode(".jpeg", median_blurred)
             frame_in_bytes = frame_as_jpeg.tobytes()
             frame_as_string = (b'--frame\r\n'
