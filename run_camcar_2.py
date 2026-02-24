@@ -1,15 +1,15 @@
 # run_camcar_2.py
 
-import threading
 import time
-from src.dash_app_2 import start_dash
-from src.camcar_2 import CamCar
+from src.dash_app_2 import start_dash, CAR   # DIE eine Instanz aus Dash nutzen
 
-car = CamCar()  # optional parallel für Logging etc.
+if __name__ == "__main__":
+    # Warm-up: auf erstes Frame warten (max. 5s)
+    t0 = time.time()
+    while CAR.get_raw_frame() is None and time.time() - t0 < 5:
+        time.sleep(0.05)
 
-dash_thread = threading.Thread(target=start_dash, daemon=True)
-dash_thread.start()
+    print("Frame verfügbar:", CAR.get_raw_frame() is not None)
 
-while True:
-    print("Frame verfügbar:", car.get_raw_frame() is not None)
-    time.sleep(1)
+    # Dash starten
+    start_dash()
