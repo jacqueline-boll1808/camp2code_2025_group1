@@ -20,14 +20,20 @@ def unterseite_test():
 
 def calculate_angle(lines):
     if isinstance(lines, np.ndarray):
-        line_number = 0
-        angles_sum = 0
+        angle_sum = 0
+        angle_count = 0
+        length_sum = 0
         for line in lines:
             x1, y1, x2, y2 = line[0]
-            angle = -math.degrees(math.atan2(y2-y1, x2-x1)) + 90
-            angles_sum += angle
-            line_number += 1
-        return angles_sum / line_number
+
+            length = math.sqrt((x2-x1)**2 + (y2-y1)**2)
+            length_sum += length
+
+            angle = -math.degrees(math.atan2(y2-y1, x2-x1))
+            angle_sum += angle * length
+            
+            angle_count += 1
+        return ((angle_sum / angle_count) / length_sum) + 90
     return 0
 
 
@@ -44,7 +50,7 @@ def generate_stream(cam):
 
 
         hsv_range_mask = cv2.inRange(hsv, hsv_lower, hsv_upper)
-        h_adaptive_thresh_mask = cv2.adaptiveThreshold(h, 255,cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 351, 2)
+        #h_adaptive_thresh_mask = cv2.adaptiveThreshold(h, 255,cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 351, 2)
         s_adaptive_thresh_mask = cv2.adaptiveThreshold(s, 255,cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 351, 2)
         v_adaptive_thresh_mask = cv2.adaptiveThreshold(v, 255,cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 351, 2)
 
@@ -61,9 +67,10 @@ def generate_stream(cam):
 
         edges = cv2.Canny(final_mask, 500, 1000)
 
-        lines = cv2.HoughLinesP(edges, 1, np.pi / 180, threshold=10, minLineLength=40, maxLineGap=10)
+        lines = cv2.HoughLinesP(edges, 1, np.pi / 180, threshold=10, minLineLength=10, maxLineGap=10)
 
-        drive_line_img = cv2.cvtColor(cv2.cvtColor(frame, cv2.COLOR_RGB2GRAY),cv2.COLOR_GRAY2RGB)
+        #drive_line_img = cv2.cvtColor(cv2.cvtColor(frame, cv2.COLOR_RGB2GRAY),cv2.COLOR_GRAY2RGB)
+        drive_line_img = frame.copy()
 
         if isinstance(lines, np.ndarray):
             for line in lines:
