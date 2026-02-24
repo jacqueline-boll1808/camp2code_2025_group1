@@ -47,12 +47,12 @@ def generate_stream():
         if frame is not None:
             resized = cv2.resize(frame, None, fx = 0.5, fy = 0.5)
             h, w, _ = resized.shape
-            resized = resized[int(crop_h[0]*h):int(crop_h[1]*h),int(crop_w[0]*w):int(crop_w[1]*w) :]
+            resized = resized[int(crop_h[0]*h):int(crop_h[1]*h),int(crop_w[0]*w):int(crop_w[1]*w)]
             if lines is not None:
                 for line in lines: 
                     x1, y1, x2, y2 = line[0]
                     cv2.line(resized, (x1, y1), (x2, y2), (0,255,0), 1)
-            #resized = cv2.resize(resized, None, fx = 0.5, fy = 0.5)
+            resized = cv2.resize(resized, None, fx = 0.5, fy = 0.5)
             _, frame_as_jpeg_unfiltered = cv2.imencode(".jpeg", resized)
             frame_in_bytes = frame_as_jpeg_unfiltered.tobytes()
             frame_as_string = (b'--frame\r\n'
@@ -68,7 +68,7 @@ def calibrate_filter():
             resized = cv2.resize(frame, None, fx = 0.5, fy = 0.5)
             hsv = cv2.cvtColor(resized, cv2.COLOR_BGR2HSV)
             h, w, _ = hsv.shape
-            hsv = hsv[int(crop_h[0]*h):int(crop_h[1]*h), int(crop_w[0]*w):int(crop_w[1]*w):]
+            hsv = hsv[int(crop_h[0]*h):int(crop_h[1]*h), int(crop_w[0]*w):int(crop_w[1]*w)]
             filtered = cv2.inRange(hsv, np.array([config_h[0], config_s[0], config_v[0]]), np.array([config_h[1], config_s[1], config_v[1]]))
             median_blurred = cv2.medianBlur(filtered, 13)
             edges = cv2.Canny(median_blurred, 100,200)
@@ -90,6 +90,15 @@ def filter_calibrate():
 app.layout = dbc.Container([
     dbc.Row([
         dbc.Col([
+            html.H2("Bildzuschnitt"),
+            html.Div(html.Img(src="/video_stream")),
+            html.H4("Bildausschnitt oben/unten"),
+            dcc.RangeSlider(id="slider-crop-h", min=0, max =1, allowCross = False),
+            html.H4("Bildausschnitt links/rechts"),
+            dcc.RangeSlider(id="slider-crop-w", min=0, max =1, allowCross = False),
+            html.P("Bitte die Slider für den gewünschten Bildausschnitt anpassen")
+        ]),
+        dbc.Col([
             html.H1("Filterkalibrierung"),
             html.H2("Filtereinstellungen für HSV"),
             html.P("", id="settings"),
@@ -100,17 +109,7 @@ app.layout = dbc.Container([
             html.P("Bitte den Slider für den gewünschten S-Filter anpassen"),
             dcc.RangeSlider(id="slider-v", min=0, max=255, allowCross = False),
             html.P("Bitte den Slider für den gewünschten V-Filter anpassen")
-        ]),
-        dbc.Col([
-            html.H2("Bildzuschnitt"),
-            html.Div(html.Img(src="/video_stream")),
-            html.H4("Bildausschnitt oben/unten"),
-            dcc.RangeSlider(id="slider-crop-h", min=0, max =1, allowCross = False),
-            html.H4("Bildausschnitt links/rechts"),
-            dcc.RangeSlider(id="slider-crop-w", min=0, max =1, allowCross = False),
-            html.P("Bitte die Slider für den gewünschten Bildausschnitt anpassen")
-        ],
-        width=6),
+        ])
     ]),
     dbc.Row([
         dbc.Col([
