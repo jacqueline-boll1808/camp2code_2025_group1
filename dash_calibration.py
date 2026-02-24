@@ -1,4 +1,4 @@
-from dash import Dash, html, dcc, Input, Output
+from dash import Dash, html, dcc, Input, Output, State
 import dash_bootstrap_components as dbc
 from flask import Flask, Response
 import cv2
@@ -38,6 +38,8 @@ config_v = [0,255]
 config_s = [0,255]
 crop_h = [0, 1]
 crop_w = [0, 1]
+config_edge = None
+config_thresh_line = 20
 lines = None
 
 def generate_stream():
@@ -52,7 +54,6 @@ def generate_stream():
                 for line in lines: 
                     x1, y1, x2, y2 = line[0]
                     cv2.line(resized, (x1, y1), (x2, y2), (0,255,0), 1)
-            resized = cv2.resize(resized, None, fx = 0.5, fy = 0.5)
             _, frame_as_jpeg_unfiltered = cv2.imencode(".jpeg", resized)
             frame_in_bytes = frame_as_jpeg_unfiltered.tobytes()
             frame_as_string = (b'--frame\r\n'
@@ -61,7 +62,7 @@ def generate_stream():
 
 
 def calibrate_filter():
-    global lines
+    global lines, config_edge
     while True:
         frame = cam_car.frame
         if frame is not None:
@@ -71,9 +72,10 @@ def calibrate_filter():
             hsv = hsv[int(crop_h[0]*h):int(crop_h[1]*h), int(crop_w[0]*w):int(crop_w[1]*w)]
             filtered = cv2.inRange(hsv, np.array([config_h[0], config_s[0], config_v[0]]), np.array([config_h[1], config_s[1], config_v[1]]))
             median_blurred = cv2.medianBlur(filtered, 13)
-            edges = cv2.Canny(median_blurred, 100,200)
-            lines = cv2.HoughLinesP(edges, 1, np.pi/180, threshold = 20, minLineLength=20, maxLineGap=10)
-            _, frame_as_jpeg = cv2.imencode(".jpeg", edges)
+            if config_edge is not None:
+                median_blurred = cv2.Canny(median_blurred, config_edge[0],config_edge[1])
+                lines = cv2.HoughLinesP(median_blurred, 1, np.pi/180, threshold = 20, minLineLength=20, maxLineGap=10)
+            _, frame_as_jpeg = cv2.imencode(".jpeg", median_blurred)
             frame_in_bytes = frame_as_jpeg.tobytes()
             frame_as_string = (b'--frame\r\n'
                     b'Content-Type: image/jpeg\r\n\r\n' + frame_in_bytes + b'\r\n\r\n')
@@ -102,37 +104,62 @@ navbar = dbc.NavbarSimple(
     className="mb-4"
 )
 
+
+line_thresh_input = html.Div(
+    [
+        html.P("Bitte eine Zahl für den Schwellwert der Linienerkennung angeben"),
+        dbc.Input(id="input-thresh", placeholder="20", type="number")
+    ]
+)
+
 app.layout = dbc.Container([
     navbar,
     dbc.Row([
         dbc.Col([
-            html.H2("Bildzuschnitt"),
+            html.H1("Bildzuschnitt"),
+            html.H4("Bitte Slider für Bildausschnitt einstellen!"),
             html.Div(html.Img(src="/video_stream")),
-            html.H4("Bildausschnitt oben/unten"),
+            html.P("Bildausschnitt oben/unten"),
             dcc.RangeSlider(id="slider-crop-h", min=0, max =1, allowCross = False),
-            html.H4("Bildausschnitt links/rechts"),
+            html.P("Bildausschnitt links/rechts"),
             dcc.RangeSlider(id="slider-crop-w", min=0, max =1, allowCross = False),
-            html.P("Bitte die Slider für den gewünschten Bildausschnitt anpassen")
+            line_thresh_input,
+            dbc.Button('Schwellwert übernehmen', id="btn-line-thresh", n_clicks = 0),
+            html.P("", id="status-thresh")
         ]),
         dbc.Col([
             html.H1("Filterkalibrierung"),
-            html.H2("Filtereinstellungen für HSV"),
-            html.P("", id="settings"),
+            html.H4("Bitte die Slider auf die gewünschten Werte einstellen!"),
             html.Div(html.Img(src="/filter_calibrate")),
+            html.P("", id="settings"),
+            html.P("H-Filter"),
             dcc.RangeSlider(id="slider-h", min=0, max=180, allowCross = False),
-            html.P("Bitte den Slider für den gewünschten H-Filter anpassen"),
+            html.P("S-Filter"),
             dcc.RangeSlider(id="slider-s", min=0, max=255, allowCross = False),
-            html.P("Bitte den Slider für den gewünschten S-Filter anpassen"),
+            html.P("V-Filter"),
             dcc.RangeSlider(id="slider-v", min=0, max=255, allowCross = False),
-            html.P("Bitte den Slider für den gewünschten V-Filter anpassen")
+            html.P("Kantenschwellwert"),
+            dcc.RangeSlider(id="slider-edge", min=0, max=255, allowCross = False),
         ])
     ]),
     dbc.Row([
         dbc.Col([
-            html.Button('Einstellungen speichern', id='save-values', n_clicks=0)
+            dbc.Button('Einstellungen speichern', id='save-values', n_clicks=0)
         ])
     ])
 ])
+
+@app.callback(
+        Output("status-thresh", "children"),
+        Input("btn-line-thresh", "n_clicks"), 
+        State("input-thresh", "value")
+)
+
+def read_thresh_line(n_clicks, value):
+    global config_thresh_line
+    if n_clicks>0:
+        config_thresh_line = value
+        return "Schwellwert übernommen."
 
 @app.callback(
     Output("settings", "children"),
@@ -141,9 +168,10 @@ app.layout = dbc.Container([
     Input("slider-v", "value"),
     Input("slider-crop-h", "value"),
     Input("slider-crop-w", "value"),
+    Input("slider-edge", "value")
 )
-def update_p(value_h, value_s, value_v, value_crop_h, value_crop_w):
-    global config_h, config_s, config_v, crop_h, crop_w
+def update_p(value_h, value_s, value_v, value_crop_h, value_crop_w, value_edge):
+    global config_h, config_s, config_v, crop_h, crop_w, config_edge
     return_value = f"H-Filter: {value_h}, S-Filter: {value_s}, V-Filter: {value_v}"
     if value_h is not None: 
         config_h = value_h 
@@ -155,6 +183,8 @@ def update_p(value_h, value_s, value_v, value_crop_h, value_crop_w):
         crop_h = value_crop_h
     if value_crop_w is not None: 
         crop_w = value_crop_w
+    if value_edge is not None: 
+        config_edge = value_edge
     return return_value
 
 # @app.callback(
