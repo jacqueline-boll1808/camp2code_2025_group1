@@ -87,7 +87,23 @@ def video_stream():
 def filter_calibrate():
     return Response(calibrate_filter(), mimetype='multipart/x-mixed-replace; boundary=frame')
 
+# -----------------------------
+# NAVIGATION BAR
+# -----------------------------
+navbar = dbc.NavbarSimple(
+    brand="Camp2Code Gruppe 1",
+    brand_href="#",
+    color="primary",
+    dark=True,
+    children=[
+        dbc.NavItem(dbc.NavLink("🏠", href="http://localhost:8055")),
+        dbc.NavItem(dbc.NavLink("Projektphase 1", href="http://localhost:8051")),
+    ],
+    className="mb-4"
+)
+
 app.layout = dbc.Container([
+    navbar,
     dbc.Row([
         dbc.Col([
             html.H2("Bildzuschnitt"),

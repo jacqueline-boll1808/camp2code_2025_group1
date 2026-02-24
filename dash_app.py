@@ -58,11 +58,30 @@ except:
 else:
     print("config.json geladen...")
 
+
+
 # Set up car and dash app
 car = SensorCar(turning_offset, forward_A, forward_B, references_high = calibrated_references, background_threshold=background_threshold, steering_multiplier=steering_multiplier)
-app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
+external_stylesheets = [dbc.themes.DARKLY]
+app = dash.Dash(__name__, external_stylesheets = external_stylesheets)
+
+# -----------------------------
+# NAVIGATION BAR
+# -----------------------------
+navbar = dbc.NavbarSimple(
+    brand="Camp2Code Gruppe 1",
+    brand_href="#",
+    color="primary",
+    dark=True,
+    children=[
+        dbc.NavItem(dbc.NavLink("🏠", href="http://localhost:8055")),
+        dbc.NavItem(dbc.NavLink("Kalibrierung Kamerafilter", href="http://localhost:8050")),
+    ],
+    className="mb-4"
+)
 
 app.layout = html.Div([
+    navbar,
     dbc.Row([html.H1('Fahren mit dem Raspberry PI')]),
     dbc.Row([
         dbc.Col(dcc.Input(id="csv_input", type="text", placeholder="Dateiname z.B. Mode_1.csv",
@@ -785,4 +804,4 @@ def toggle_buttons(status: str, value: int) -> tuple:
 # -------------------------------------------
 if __name__ == "__main__":
     threading.Thread(target=drive_thread_loop, daemon=True).start()
-    app.run(host="0.0.0.0", port=8051, debug=True)
+    app.run(host="0.0.0.0", port=8051, debug=False)
