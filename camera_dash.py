@@ -33,52 +33,51 @@ cam_car = CamCar(turning_offset, forward_A, forward_B)
 
 app = Dash(external_stylesheets=external_stylesheets, server=server)
 
-config_h = None
-config_v = None
-config_s = None
-crop = None
+config_h = [0, 180]
+config_v = [0,255]
+config_s = [0,255]
+crop_h = [0, 1]
+crop_w = [0, 1]
+lines = None
 
 def generate_stream():
-    global config_h, config_v, config_s, crop
+    global crop_h, crop_w, lines
     while True:
         frame = cam_car.frame
         if frame is not None:
-            resized = cv2.resize(frame, None, fx = 0.3, fy = 0.3)
-            if crop is not None:
-                h, w, _ = resized.shape
-                resized = resized[int(crop[0]*h):int(crop[1]*h), :]
-
-                _, frame_as_jpeg_unfiltered = cv2.imencode(".jpeg", resized)
-                frame_in_bytes = frame_as_jpeg_unfiltered.tobytes()
-                frame_as_string = (b'--frame\r\n'
-                            b'Content-Type: image/jpeg\r\n\r\n' + frame_in_bytes + b'\r\n\r\n')
-                yield frame_as_string
+            resized = cv2.resize(frame, None, fx = 0.5, fy = 0.5)
+            h, w, _ = resized.shape
+            resized = resized[int(crop_h[0]*h):int(crop_h[1]*h),int(crop_w[0]*w):int(crop_w[1]*w) :]
+            if lines is not None:
+                for line in lines: 
+                    x1, y1, x2, y2 = line[0]
+                    cv2.line(resized, (x1, y1), (x2, y2), (0,255,0), 1)
+            #resized = cv2.resize(resized, None, fx = 0.5, fy = 0.5)
+            _, frame_as_jpeg_unfiltered = cv2.imencode(".jpeg", resized)
+            frame_in_bytes = frame_as_jpeg_unfiltered.tobytes()
+            frame_as_string = (b'--frame\r\n'
+                        b'Content-Type: image/jpeg\r\n\r\n' + frame_in_bytes + b'\r\n\r\n')
+            yield frame_as_string
 
 
 def calibrate_filter():
+    global lines
     while True:
         frame = cam_car.frame
         if frame is not None:
             resized = cv2.resize(frame, None, fx = 0.5, fy = 0.5)
             hsv = cv2.cvtColor(resized, cv2.COLOR_BGR2HSV)
-            if config_h is not None and config_s is not None and config_v is not None:
-                filtered = cv2.inRange(hsv, np.array([config_h[0], config_s[0], config_v[0]]), np.array([config_h[1], config_s[1], config_v[1]]))
-                if crop is not None:
-                    h, w = filtered.shape
-                    filtered = filtered[int(crop[0]*h):int(crop[1]*h), :]
-                _, frame_as_jpeg = cv2.imencode(".jpeg", filtered)
-                frame_in_bytes = frame_as_jpeg.tobytes()
-                frame_as_string = (b'--frame\r\n'
-                        b'Content-Type: image/jpeg\r\n\r\n' + frame_in_bytes + b'\r\n\r\n')
-                yield frame_as_string
-            else:
-                _, frame_as_jpeg = cv2.imencode(".jpeg", hsv)
-
-                frame_in_bytes = frame_as_jpeg.tobytes()
-                frame_as_string = (b'--frame\r\n'
-                        b'Content-Type: image/jpeg\r\n\r\n' + frame_in_bytes + b'\r\n\r\n')
-                
-                yield frame_as_string
+            h, w, _ = hsv.shape
+            hsv = hsv[int(crop_h[0]*h):int(crop_h[1]*h), int(crop_w[0]*w):int(crop_w[1]*w):]
+            filtered = cv2.inRange(hsv, np.array([config_h[0], config_s[0], config_v[0]]), np.array([config_h[1], config_s[1], config_v[1]]))
+            median_blurred = cv2.medianBlur(filtered, 13)
+            edges = cv2.Canny(median_blurred, 100,200)
+            lines = cv2.HoughLinesP(edges, 1, np.pi/180, threshold = 20, minLineLength=20, maxLineGap=10)
+            _, frame_as_jpeg = cv2.imencode(".jpeg", edges)
+            frame_in_bytes = frame_as_jpeg.tobytes()
+            frame_as_string = (b'--frame\r\n'
+                    b'Content-Type: image/jpeg\r\n\r\n' + frame_in_bytes + b'\r\n\r\n')
+            yield frame_as_string
 
 @server.route("/video_stream")
 def video_stream():
@@ -92,17 +91,31 @@ app.layout = dbc.Container([
     dbc.Row([
         dbc.Col([
             html.H1("Filterkalibrierung"),
+            html.H2("Filtereinstellungen für HSV"),
             html.P("", id="settings"),
             html.Div(html.Img(src="/filter_calibrate")),
-            dcc.RangeSlider(id="slider-h", min=0, max=180),
-            dcc.RangeSlider(id="slider-s", min=0, max=255),
-            dcc.RangeSlider(id="slider-v", min=0, max=255),
+            dcc.RangeSlider(id="slider-h", min=0, max=180, allowCross = False),
+            html.P("Bitte den Slider für den gewünschten H-Filter anpassen"),
+            dcc.RangeSlider(id="slider-s", min=0, max=255, allowCross = False),
+            html.P("Bitte den Slider für den gewünschten S-Filter anpassen"),
+            dcc.RangeSlider(id="slider-v", min=0, max=255, allowCross = False),
+            html.P("Bitte den Slider für den gewünschten V-Filter anpassen")
         ]),
         dbc.Col([
+            html.H2("Bildzuschnitt"),
             html.Div(html.Img(src="/video_stream")),
-            dcc.RangeSlider(id="slider-crop", min=0, max =1)
+            html.H4("Bildausschnitt oben/unten"),
+            dcc.RangeSlider(id="slider-crop-h", min=0, max =1, allowCross = False),
+            html.H4("Bildausschnitt links/rechts"),
+            dcc.RangeSlider(id="slider-crop-w", min=0, max =1, allowCross = False),
+            html.P("Bitte die Slider für den gewünschten Bildausschnitt anpassen")
         ],
-        width=6)
+        width=6),
+    ]),
+    dbc.Row([
+        dbc.Col([
+            html.Button('Einstellungen speichern', id='save-values', n_clicks=0)
+        ])
     ])
 ])
 
@@ -111,16 +124,30 @@ app.layout = dbc.Container([
     Input("slider-h", "value"),
     Input("slider-s", "value"),
     Input("slider-v", "value"),
-    Input("slider-crop", "value")
+    Input("slider-crop-h", "value"),
+    Input("slider-crop-w", "value"),
 )
-def update_p(value_h, value_s, value_v, value_crop):
-    global config_h, config_s, config_v, crop
-    return_value = f"Die Einstelungen sind: {value_h}, {value_s}, {value_v}"
-    config_h = value_h 
-    config_s = value_s 
-    config_v = value_v
-    crop = value_crop
+def update_p(value_h, value_s, value_v, value_crop_h, value_crop_w):
+    global config_h, config_s, config_v, crop_h, crop_w
+    return_value = f"H-Filter: {value_h}, S-Filter: {value_s}, V-Filter: {value_v}"
+    if value_h is not None: 
+        config_h = value_h 
+    if value_s is not None:
+        config_s = value_s
+    if value_v is not None:  
+        config_v = value_v
+    if value_crop_h is not None:
+        crop_h = value_crop_h
+    if value_crop_w is not None: 
+        crop_w = value_crop_w
     return return_value
+
+# @app.callback(
+#     Input("save-values", "n-clicks")
+# )
+# def save_values(n_clicks):
+#     #function to save settings
+#     pass
 
 
 if __name__ == "__main__":
