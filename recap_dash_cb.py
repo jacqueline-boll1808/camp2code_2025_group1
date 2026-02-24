@@ -1,3 +1,4 @@
+import math
 from dash import Dash, html, dcc, Input, Output
 import dash_bootstrap_components as dbc
 from flask import Flask, Response
@@ -15,6 +16,19 @@ app = Dash(external_stylesheets=external_stylesheets, server=server)
 @server.route("/test")
 def unterseite_test():
     return "Hier ist die zweite Seite"
+
+
+def calculate_angle(lines):
+    if isinstance(lines, np.ndarray):
+        line_number = 0
+        angles_sum = 0
+        for line in lines:
+            x1, y1, x2, y2 = line[0]
+            angle = -math.degrees(math.atan2(y2-y1, x2-x1)) + 90
+            angles_sum += angle
+            line_number += 1
+        return angles_sum / line_number
+    return 0
 
 
 def generate_stream(cam):
@@ -47,7 +61,7 @@ def generate_stream(cam):
 
         edges = cv2.Canny(final_mask, 500, 1000)
 
-        lines = cv2.HoughLinesP(edges, 1, np.pi / 180, threshold=10, minLineLength=30, maxLineGap=10)
+        lines = cv2.HoughLinesP(edges, 1, np.pi / 180, threshold=10, minLineLength=40, maxLineGap=10)
 
         drive_line_img = cv2.cvtColor(cv2.cvtColor(frame, cv2.COLOR_RGB2GRAY),cv2.COLOR_GRAY2RGB)
 
@@ -55,6 +69,9 @@ def generate_stream(cam):
             for line in lines:
                 x1, y1, x2, y2 = line[0]
                 cv2.line(drive_line_img, (x1,y1), (x2,y2), (0,255,0), 2)
+        
+        angle=calculate_angle(lines)
+        cv2.putText(drive_line_img, f"{angle}" , (40, 40), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
 
         _, frame_as_jpeg = cv2.imencode(".jpeg", drive_line_img)
         frame_in_bytes = frame_as_jpeg.tobytes()
