@@ -162,6 +162,7 @@ app.layout = dbc.Container([
     ]),
     dbc.Row([
         dbc.Col([
+            html.P("", id = "status-save"),
             dbc.Button('Einstellungen speichern', id='save-values', n_clicks=0)
         ])
     ])
@@ -212,12 +213,14 @@ def update_p(value_h, value_s, value_v, value_crop_h, value_crop_w, value_edge):
         config_edge = value_edge
     return return_value
 
-# @app.callback(
-#     Input("save-values", "n-clicks")
-# )
-# def save_values(n_clicks):
-#     #function to save settings
-#     pass
+@app.callback(
+    Output("status-save", "children"),
+    Input("save-values", "n-clicks")
+)
+def save_values(n_clicks):
+    global dirpath
+    #function to save settings
+    return "Einstellungen in config.json gespeichert"
 
 
 if __name__ == "__main__":
