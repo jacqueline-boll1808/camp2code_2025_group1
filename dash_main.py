@@ -3,13 +3,15 @@ from dash import html, dcc
 import dash_bootstrap_components as dbc
 import subprocess
 import time
+import os
 
 external_stylesheets = [dbc.themes.DARKLY]
 app = dash.Dash(__name__, external_stylesheets = external_stylesheets)
+dirpath = os.path.dirname(os.path.abspath(__file__))
 
 # Dashboards starten
-subprocess.Popen(["python3", "/home/pi/Desktop/camp2code_2025_group1/dash_app.py"])
-subprocess.Popen(["python3", "/home/pi/Desktop/camp2code_2025_group1/dash_calibration.py"])
+subprocess.Popen(["python3", dirpath+"/dash_app.py"])
+subprocess.Popen(["python3", dirpath+"/dash_calibration.py"])
 
 time.sleep(2)
 
