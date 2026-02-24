@@ -40,6 +40,8 @@ crop_h = [0, 1]
 crop_w = [0, 1]
 config_edge = None
 config_thresh_line = 20
+config_min_line = 20
+config_max_gap = 10
 lines = None
 
 def generate_stream():
@@ -62,7 +64,7 @@ def generate_stream():
 
 
 def calibrate_filter():
-    global lines, config_edge, config_thresh_line
+    global lines, config_edge, config_thresh_line, config_min_line, config_max_gap
     while True:
         frame = cam_car.frame
         if frame is not None:
@@ -74,7 +76,7 @@ def calibrate_filter():
             median_blurred = cv2.medianBlur(filtered, 13)
             if config_edge is not None:
                 median_blurred = cv2.Canny(median_blurred, config_edge[0],config_edge[1])
-                lines = cv2.HoughLinesP(median_blurred, 1, np.pi/180, threshold = config_thresh_line, minLineLength=20, maxLineGap=10)
+                lines = cv2.HoughLinesP(median_blurred, 1, np.pi/180, threshold = config_thresh_line, minLineLength = config_min_line, maxLineGap = config_max_gap)
             _, frame_as_jpeg = cv2.imencode(".jpeg", median_blurred)
             frame_in_bytes = frame_as_jpeg.tobytes()
             frame_as_string = (b'--frame\r\n'
@@ -112,6 +114,20 @@ line_thresh_input = html.Div(
     ]
 )
 
+min_line_input = html.Div(
+    [
+        html.P("Bitte eine Zahl für die minimale Linienlänge angeben"),
+        dbc.Input(id="input-min-line", placeholder="20", type="number")
+    ]
+)
+
+max_line_gap_input = html.Div(
+    [
+        html.P("Bitte eine Zahl für die maximale Linienlücke angeben"),
+        dbc.Input(id="input-max-gap", placeholder="10", type="number")
+    ]
+)
+
 app.layout = dbc.Container([
     navbar,
     dbc.Row([
@@ -124,7 +140,9 @@ app.layout = dbc.Container([
             html.P("Bildausschnitt links/rechts"),
             dcc.RangeSlider(id="slider-crop-w", min=0, max =1, allowCross = False),
             line_thresh_input,
-            dbc.Button('Schwellwert übernehmen', id="btn-line-thresh", n_clicks = 0),
+            min_line_input,
+            max_line_gap_input,
+            dbc.Button('Linieneinstellung übernehmen', id="btn-line-thresh", n_clicks = 0),
             html.P("", id="status-thresh")
         ]),
         dbc.Col([
@@ -152,14 +170,21 @@ app.layout = dbc.Container([
 @app.callback(
         Output("status-thresh", "children"),
         Input("btn-line-thresh", "n_clicks"), 
-        State("input-thresh", "value")
+        State("input-thresh", "value"),
+        State("input-min-line", "value"),
+        State("input-max-gap", "value")
 )
 
-def read_thresh_line(n_clicks, value):
-    global config_thresh_line
+def read_line_settings(n_clicks, value_thresh, value_min_line, value_max_gap):
+    global config_thresh_line, config_min_line, config_max_gap
     if n_clicks>0:
-        config_thresh_line = value
-        return "Schwellwert übernommen."
+        if value_thresh is not None:
+            config_thresh_line = value_thresh
+        if value_min_line is not None:
+            config_min_line = value_min_line
+        if value_max_gap is not None:
+            config_max_gap = value_max_gap
+        return "Linieneinstellung übernommen."
 
 @app.callback(
     Output("settings", "children"),
