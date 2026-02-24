@@ -46,7 +46,7 @@ class CamCar:
 
         # HSV Range (steuert cv2.inRange)
         self.hsv_lower = np.array([0, 0, 0], dtype=np.uint8)
-        self.hsv_upper = np.array([179, 255, 70], dtype=np.uint8)
+        self.hsv_upper = np.array([179, 255, 255], dtype=np.uint8)
 
         # Canny parameters (Slider)
         self.canny_low = 100
