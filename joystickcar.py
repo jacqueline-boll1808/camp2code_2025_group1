@@ -1,11 +1,12 @@
-IMAGE_WIDTH=640         #width of images to save
-IMAGE_HEIGHT=480        #height of images to save
-RECORD_EACH_N_IMAGES=1  #only record each Nth image
-MIN_RECORDING_SPEED=20  #only record if car is driving at least this speed
-AXIS_ID_ANGLE = 0       #which joystick axis to use for the steering angle
-AXIS_ID_FORWARD = 4     #which joystick axis to use for the driving forward (attention: output -1 .. +1)
-AXIS_ID_BACKWARD = 5    #which joystick axis to use for the driving backward (attention: output -1 .. +1)
-PRINT_ALL_AXIS = True   #print all axis events (even if not assigned)
+IMAGE_WIDTH=640                 #width of images to save
+IMAGE_HEIGHT=480                #height of images to save
+RECORD_EACH_N_IMAGES=1          #only record each Nth image
+MIN_RECORDING_SPEED=20          #only record if car is driving at least this speed
+AXIS_ID_ANGLE = 0               #which joystick axis to use for the steering angle
+AXIS_ID_FORWARD = 4             #which joystick axis to use for the driving forward (attention: output -1 .. +1)
+AXIS_ID_BACKWARD = 5            #which joystick axis to use for the driving backward (attention: output -1 .. +1)
+PRINT_JOYSTICK_VALUES = False   #print all axis events (even if not assigned)
+SPEED_LIMIT = 50                #maximum speed to use for the joystick
 
 
 import json
@@ -111,17 +112,24 @@ def main():
             # check for changed joystick values and set angle and speed accordingly
             for event in pygame.event.get():
                 if event.type == pygame.JOYAXISMOTION:
-                    if PRINT_ALL_AXIS:
-                        print(event)
                     joy_angle = joysticks[0].get_axis(AXIS_ID_ANGLE)
                     joy_forward = joysticks[0].get_axis(AXIS_ID_FORWARD)
+                    if joy_forward == 0.0:          #when button hasn't been used before, joystick is returning 0.0 even if it's in -1.0 position
+                        joy_forward = -1.0
                     joy_backward = joysticks[0].get_axis(AXIS_ID_BACKWARD)
+                    if joy_backward == 0.0:          #when button hasn't been used before, joystick is returning 0.0 even if it's in -1.0 position
+                        joy_backward = -1.0
+                    if PRINT_JOYSTICK_VALUES:
+                        print(f"angle: {joy_angle} forward:{joy_forward} backward:{joy_backward}")
 
                     #calculation driving angle. Input: -1 (left) to +1 (right)
                     angle = int(90 + joy_angle * 45 + 0.5)
 
                     #calculation driving speed.
-                    speed = int(((joy_forward+1) -(joy_backward + 1))*50)
+                    #buttons forward and backward return -1.0 if not touched and +1.0 on max position
+                    #adding +1 to get 0.0 to 2.0 values
+                    #dividing by 2 to get 0.0 to 1.0 values
+                    speed = int(((joy_forward+1)/2 -(joy_backward + 1)/2)*SPEED_LIMIT)
 
                     if ((last_angle != angle) or (last_speed != speed)):
                         car.drive(angle, speed)
