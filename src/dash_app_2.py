@@ -151,27 +151,34 @@ app.layout = html.Div([
             "verticalAlign": "top"
         }),
 
-    ], style={"marginBottom": "40px"}),
+        # ========== SAVE / LOAD SETTINGS ==========
+        html.Div([
+            html.H3("Settings speichern / laden"),
 
-    # ========== SAVE / LOAD SETTINGS ==========
-    html.Div([
-        html.H3("Settings speichern / laden"),
+            dcc.Input(
+                id="settings-name",
+                type="text",
+                placeholder="z.B. settings_dunkel_spiegelnder_boden",
+                style={"width": "400px"}
+            ),
 
-        dcc.Input(
-            id="settings-name",
-            type="text",
-            placeholder="z.B. settings_dunkel_spiegelnder_boden",
-            style={"width": "400px"}
-        ),
+            html.Button("Save Settings", id="btn-save", n_clicks=0,
+                        style={"marginLeft": "10px"}),
 
-        html.Button("Save Settings", id="btn-save", n_clicks=0,
-                    style={"marginLeft": "10px"}),
+            html.Button("Load Settings", id="btn-load", n_clicks=0,
+                        style={"marginLeft": "10px"}),
 
-        html.Button("Load Settings", id="btn-load", n_clicks=0,
-                    style={"marginLeft": "10px"}),
+            html.Div(id="settings-status", style={"marginTop": "12px", "fontWeight": "bold"})
+        ], style={
+            "width": "350px",
+            "display": "inline-block",
+            "verticalAlign": "top"
+        }),
+        ], style={"marginBottom": "40px"}),
 
-        html.Div(id="settings-status", style={"marginTop": "12px", "fontWeight": "bold"})
-    ], style={"marginBottom": "40px"}),
+
+
+        
 
     # ========== IMAGE AREA ==========
     html.Div([

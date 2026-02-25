@@ -6,9 +6,9 @@ import requests
 import cv2
 import numpy as np
 import math
+from src.basecar import BaseCar 
 
-
-class CamCar:
+class CamCar(BaseCar):
     """
     Vision-Pipeline:
       - MJPEG Reader
@@ -25,14 +25,17 @@ class CamCar:
           /filtered_stream
           /preproc_stream
     """
-
+    
     def __init__(self,
                  stream_url="http://192.168.0.44:8080/?action=stream",
                  frame_width=320,
                  frame_height=240,
                  rotate_degrees=180,
                  reject_deg=4.0):
+        
+        BaseCar.__init__(self)
 
+        self.servo_angle_filtered = None
         # Streaming
         self.stream_url = stream_url
         self.frame_width = frame_width
@@ -292,9 +295,28 @@ class CamCar:
             return None
 
         dx = vp[0] - self.x_ref
-        dy = max(1.0, abs(vp[1] - self.y_ref))  # Schutz vor Division durch 0
+        dy = max(1.0, abs(vp[1] - self.y_ref))
+        angle_deg = math.degrees(math.atan2(dx, dy))
 
-        return math.degrees(math.atan2(dx, dy))
+        servo_angle_raw = int(90 + angle_deg)
+        servo_angle_raw = max(45, min(135, servo_angle_raw))
+
+        # --- FILTER ---
+        alpha = 0.25  # Glättungsfaktor einstellen
+        if self.servo_angle_filtered is None:
+            self.servo_angle_filtered = servo_angle_raw
+        else:
+            self.servo_angle_filtered = (
+                alpha * servo_angle_raw +
+                (1 - alpha) * self.servo_angle_filtered
+            )
+
+        servo_angle = int(self.servo_angle_filtered)
+
+        # Auto-drive
+        self.drive(angle=servo_angle, speed=0)
+
+        return angle_deg
 
 
     # ===========================================================
