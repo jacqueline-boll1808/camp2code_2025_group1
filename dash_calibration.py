@@ -7,7 +7,7 @@ import numpy as np
 import json
 import os
 
-from src.camcar import CamCar
+from src.opencvcar import OpenCvCar
 
 external_stylesheets = [dbc.themes.DARKLY]
 server = Flask(__name__)
@@ -30,7 +30,7 @@ except:
 else:
     print("config.json geladen...")
 
-cam_car = CamCar(turning_offset, forward_A, forward_B)
+opencv_car = OpenCvCar(turning_offset, forward_A, forward_B)
 
 app = Dash(external_stylesheets=external_stylesheets, server=server)
 
@@ -44,12 +44,13 @@ config_thresh_line = 20
 config_min_line = 20
 config_max_gap = 10
 lines = None
+state_toggle = False
 
 
 def generate_stream():
     global crop_h, crop_w, lines
     while True:
-        frame = cam_car.frame
+        frame = opencv_car.frame
         if frame is not None:
             resized = cv2.resize(frame, None, fx=0.5, fy=0.5)
             h, w, _ = resized.shape
@@ -76,30 +77,13 @@ def generate_stream():
 def calibrate_filter():
     global lines, config_edge, config_thresh_line, config_min_line, config_max_gap
     while True:
-        frame = cam_car.frame
+        frame = opencv_car.frame
         if frame is not None:
             resized = cv2.resize(frame, None, fx=0.5, fy=0.5)
-            hsv = cv2.cvtColor(resized, cv2.COLOR_BGR2HSV)
-            h, w, _ = hsv.shape
-            hsv = hsv[
-                int(crop_h[0] * h):int(crop_h[1] * h),
-                int(crop_w[0] * w):int(crop_w[1] * w)
-            ]
-            filtered = cv2.inRange(
-                hsv,
-                np.array([config_h[0], config_s[0], config_v[0]]),
-                np.array([config_h[1], config_s[1], config_v[1]])
-            )
-            median_blurred = cv2.medianBlur(filtered, 13)
-            if config_edge is not None:
-                median_blurred = cv2.Canny(median_blurred, config_edge[0], config_edge[1])
-                lines = cv2.HoughLinesP(
-                    median_blurred, 1, np.pi / 180,
-                    threshold=config_thresh_line,
-                    minLineLength=config_min_line,
-                    maxLineGap=config_max_gap
-                )
-            _, frame_as_jpeg = cv2.imencode(".jpeg", median_blurred)
+            median_blurred = opencv_car.compute_filters(resized, config_h, config_s, config_v, crop_h, crop_w)
+            edges, lines = opencv_car.get_lines(median_blurred, config_edge, config_thresh_line, config_min_line, config_max_gap)
+
+            _, frame_as_jpeg = cv2.imencode(".jpeg", edges)
             frame_in_bytes = frame_as_jpeg.tobytes()
             frame_as_string = (
                 b'--frame\r\n'
@@ -160,7 +144,7 @@ app.layout = dbc.Container([
             ),
 
             dbc.Col(
-                daq.ToggleSwitch(id="toggle-adaptive"),
+                daq.ToggleSwitch(id="toggle-adaptive", color="#7CFC00"),
                 width="auto",
                 style={
                     "display": "flex",
@@ -227,6 +211,10 @@ app.layout = dbc.Container([
             html.H1("Filterkalibrierung"),
             html.H4("Bitte die Slider auf die gewünschten Werte einstellen!"),
             html.Div(html.Img(src="/filter_calibrate")),
+            html.P("Bitte gewünschte Block Size eingeben.", id="p-block-size"),
+            dbc.Input(id="input-block-size", placeholder="351", type="number", style={"display":"none"}),
+            html.P("Bitte gewünschte Constant eingeben.", id="p-constant"),
+            dbc.Input(id="input-constant-adaptive", placeholder="2", type="number", style={"display":"none"}),
             html.P("H-Filter", id="p-h-filter"),
             dcc.RangeSlider(id="slider-h", min=0, max=180, value=[0, 180], allowCross=False),
             html.P("S-Filter", id="p-s-filter"),
@@ -253,13 +241,37 @@ app.layout = dbc.Container([
     Output("p-h-filter", "style"),
     Output("p-s-filter", "style"),
     Output("p-v-filter", "style"),
+    Output("input-block-size", "style"),
+    Output("input-constant-adaptive", "style"),
+    Output("p-block-size", "style"),
+    Output("p-constant", "style"),
     Input("toggle-adaptive","value")
 )
 def switch_adaptive(value):
+    global state_toggle
     if value:
-        return ({"display":"none"}, {"display":"none"}, {"display":"none"}, {"display":"none"}, {"display":"none"}, {"display":"none"})
+        state_toggle = True
+        return ({"display":"none"}, 
+                {"display":"none"}, 
+                {"display":"none"}, 
+                {"display":"none"}, 
+                {"display":"none"}, 
+                {"display":"none"}, 
+                {"display":"block"}, 
+                {"display":"block"}, 
+                {"display":"block"}, 
+                {"display":"block"})
     else:
-        return ({"display":"block"}, {"display":"block"}, {"display":"block"}, {"display":"block"}, {"display":"block"}, {"display":"block"})
+        return ({"display":"block"}, 
+                {"display":"block"}, 
+                {"display":"block"}, 
+                {"display":"block"}, 
+                {"display":"block"}, 
+                {"display":"block"}, 
+                {"display":"none"}, 
+                {"display":"none"}, 
+                {"display":"none"}, 
+                {"display":"none"})
 
 @app.callback(
     Output("status-save", "children"),
