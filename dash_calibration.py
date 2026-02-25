@@ -45,6 +45,12 @@ config_min_line = 20
 config_max_gap = 10
 lines = None
 state_toggle = False
+config_blocksize_h = 351
+config_blocksize_s = 351
+config_blocksize_v = 351
+config_constant_h = 2
+config_constant_s = 2
+config_constant_v = 2
 
 
 def generate_stream():
@@ -75,13 +81,17 @@ def generate_stream():
 
 
 def calibrate_filter():
-    global lines, config_edge, config_thresh_line, config_min_line, config_max_gap
+    global lines, config_edge, config_thresh_line, config_min_line, config_max_gap, state_toggle
     while True:
         frame = opencv_car.frame
         if frame is not None:
             resized = cv2.resize(frame, None, fx=0.5, fy=0.5)
-            median_blurred = opencv_car.compute_filters(resized, config_h, config_s, config_v, crop_h, crop_w)
-            edges, lines = opencv_car.get_lines(median_blurred, config_edge, config_thresh_line, config_min_line, config_max_gap)
+            if state_toggle:
+                median_blurred , hsv = opencv_car.compute_filters(resized, config_h, config_s, config_v, crop_h, crop_w)
+                mask = opencv_car.adaptive_filter(hsv, median_blurred, config_blocksize_h, config_constant_h, config_blocksize_s, config_constant_s, config_blocksize_v, config_constant_v)
+            else:
+                mask, _ = opencv_car.compute_filters(resized, config_h, config_s, config_v, crop_h, crop_w)
+            edges, lines = opencv_car.get_lines(mask, config_edge, config_thresh_line, config_min_line, config_max_gap)
 
             _, frame_as_jpeg = cv2.imencode(".jpeg", edges)
             frame_in_bytes = frame_as_jpeg.tobytes()
@@ -116,17 +126,17 @@ navbar = dbc.NavbarSimple(
 
 line_thresh_input = html.Div([
     html.P("Bitte eine Zahl für den Schwellwert der Linienerkennung angeben"),
-    dbc.Input(id="input-thresh", placeholder="20", type="number")
+    dbc.Input(id="input-thresh", placeholder="20", type="number", style={"width": "25%"})
 ])
 
 min_line_input = html.Div([
     html.P("Bitte eine Zahl für die minimale Linienlänge angeben"),
-    dbc.Input(id="input-min-line", placeholder="20", type="number")
+    dbc.Input(id="input-min-line", placeholder="20", type="number", style={"width": "25%"})
 ])
 
 max_line_gap_input = html.Div([
     html.P("Bitte eine Zahl für die maximale Linienlücke angeben"),
-    dbc.Input(id="input-max-gap", placeholder="10", type="number")
+    dbc.Input(id="input-max-gap", placeholder="10", type="number", style={"width": "25%"})
 ])
 
 app.layout = dbc.Container([
@@ -206,15 +216,24 @@ app.layout = dbc.Container([
             dbc.Button('Linieneinstellung übernehmen', id="btn-line-thresh", n_clicks=0),
             html.P("", id="status-thresh")
         ]),
-
+        html.P(id="dummy-div", style={"display": "none"}), # dummy for callbacks with nothing to return
         dbc.Col([
             html.H1("Filterkalibrierung"),
             html.H4("Bitte die Slider auf die gewünschten Werte einstellen!"),
             html.Div(html.Img(src="/filter_calibrate")),
-            html.P("Bitte gewünschte Block Size eingeben.", id="p-block-size"),
-            dbc.Input(id="input-block-size", placeholder="351", type="number", style={"display":"none"}),
-            html.P("Bitte gewünschte Constant eingeben.", id="p-constant"),
-            dbc.Input(id="input-constant-adaptive", placeholder="2", type="number", style={"display":"none"}),
+            dbc.Row([
+                html.P("Bitte gewünschte Block Size eingeben.", id="p-block-size", style={"display": "none"}),
+                dbc.Input(id="input-block-size-h", placeholder="351", type="number", style={"display":"none", "width": "25%"}),
+                dbc.Input(id="input-block-size-s", placeholder="351", type="number", style={"display":"none", "width": "25%"}),
+                dbc.Input(id="input-block-size-v", placeholder="351", type="number", style={"display":"none", "width": "25%"})
+            ]),
+            dbc.Row([
+                html.P("Bitte gewünschte Constant eingeben.", id="p-constant", style={"display":"none"}),
+                dbc.Input(id="input-constant-adaptive-h", placeholder="2", type="number", style={"display":"none", "width": "25%"}),
+                dbc.Input(id="input-constant-adaptive-s", placeholder="2", type="number", style={"display":"none", "width": "25%"}),
+                dbc.Input(id="input-constant-adaptive-v", placeholder="2", type="number", style={"display":"none", "width": "25%"})
+            ]),
+            dbc.Button('Adaptive Filtereinstellungen speichern',id="btn-set-adaptive", n_clicks = 0, style={"display":"none"}),
             html.P("H-Filter", id="p-h-filter"),
             dcc.RangeSlider(id="slider-h", min=0, max=180, value=[0, 180], allowCross=False),
             html.P("S-Filter", id="p-s-filter"),
@@ -235,47 +254,86 @@ app.layout = dbc.Container([
 ])
 
 @app.callback(
-    Output("slider-h", "style"),
-    Output("slider-s", "style"),
-    Output("slider-v", "style"),
-    Output("p-h-filter", "style"),
-    Output("p-s-filter", "style"),
-    Output("p-v-filter", "style"),
-    Output("input-block-size", "style"),
-    Output("input-constant-adaptive", "style"),
+    # Output("slider-h", "style"),
+    # Output("slider-s", "style"),
+    # Output("slider-v", "style"),
+    # Output("p-h-filter", "style"),
+    # Output("p-s-filter", "style"),
+    # Output("p-v-filter", "style"),
+    Output("input-block-size-h", "style"),
+    Output("input-constant-adaptive-h", "style"),
+    Output("input-block-size-s", "style"),
+    Output("input-constant-adaptive-s", "style"),
+    Output("input-block-size-v", "style"),
+    Output("input-constant-adaptive-v", "style"),
     Output("p-block-size", "style"),
     Output("p-constant", "style"),
+    Output("btn-set-adaptive", "style"),
     Input("toggle-adaptive","value")
 )
 def switch_adaptive(value):
     global state_toggle
     if value:
         state_toggle = True
-        return ({"display":"none"}, 
-                {"display":"none"}, 
-                {"display":"none"}, 
-                {"display":"none"}, 
-                {"display":"none"}, 
-                {"display":"none"}, 
-                {"display":"block"}, 
-                {"display":"block"}, 
-                {"display":"block"}, 
+        return (
+            # {"display":"none"}, 
+            #     {"display":"none"}, 
+            #     {"display":"none"}, 
+            #     {"display":"none"}, 
+            #     {"display":"none"}, 
+            #     {"display":"none"}, 
+                {"display":"block", "width": "25%"}, 
+                {"display":"block", "width": "25%"},
+                {"display":"block", "width": "25%"}, 
+                {"display":"block", "width": "25%"},
+                {"display":"block", "width": "25%"}, 
+                {"display":"block", "width": "25%"}, 
+                {"display":"block"},
+                {"display":"block"},
                 {"display":"block"})
     else:
-        return ({"display":"block"}, 
-                {"display":"block"}, 
-                {"display":"block"}, 
-                {"display":"block"}, 
-                {"display":"block"}, 
-                {"display":"block"}, 
+        state_toggle = False
+        return (
+            # {"display":"block"}, 
+            #     {"display":"block"}, 
+            #     {"display":"block"}, 
+            #     {"display":"block"}, 
+            #     {"display":"block"}, 
+            #     {"display":"block"}, 
+                {"display":"none", "width": "25%"}, 
+                {"display":"none", "width": "25%"},
+                {"display":"none", "width": "25%"}, 
+                {"display":"none", "width": "25%"},
+                {"display":"none", "width": "25%"}, 
+                {"display":"none", "width": "25%"}, 
                 {"display":"none"}, 
-                {"display":"none"}, 
-                {"display":"none"}, 
+                {"display":"none"},
                 {"display":"none"})
+    
+@app.callback(
+        Output("dummy-div", "children"),
+        Input("btn-set-adaptive", "n_clicks"),
+        State("input-blocksize-h", "value"),
+        State("input-blocksize-s", "value"),
+        State("input-blocksize-v", "value"),
+        State("input-constant-h", "value"),
+        State("input-constant-s", "value"),
+        State("input-constant-v", "value"),
+)
+def btn_set_adaptive(n_clicks, value_blksz_h, value_blksz_s, value_blksz_v, value_const_h, value_const_s, value_const_v):
+    global config_blocksize_h, config_blocksize_s, config_blocksize_v, config_constant_h, config_constant_s, config_constant_v
+    if n_clicks>0:
+        config_blocksize_h = value_blksz_h if value_blksz_h is not None else config_blocksize_h
+        config_blocksize_s = value_blksz_s if value_blksz_s is not None else config_blocksize_s
+        config_blocksize_v = value_blksz_v if value_blksz_v is not None else config_blocksize_v
+        config_constant_h = value_const_h if value_const_h is not None else config_constant_h
+        config_constant_s = value_const_s if value_const_s is not None else config_constant_s
+        config_constant_v = value_const_v if value_const_v is not None else config_constant_v
+        return ""
 
 @app.callback(
     Output("status-save", "children"),
-    Input("btn-save-values", "n_clicks")
+    Input("btn-save-values", "n_clicks")   
 )
 def save_values(n_clicks):
     global path, data, config_edge, config_h, config_v, config_s, config_thresh_line, config_max_gap, config_min_line, crop_h, crop_w
@@ -289,6 +347,12 @@ def save_values(n_clicks):
         data['min_line'] = config_min_line
         data['crop_h'] = crop_h
         data['crop_w'] = crop_w
+        data['config_blocksize_h'] = config_blocksize_h
+        data['config_blocksize_s'] = config_blocksize_s
+        data['config_blocksize_v'] = config_blocksize_v
+        data['config_constant_h'] = config_constant_h
+        data['config_constant_s'] = config_constant_s
+        data['config_constant_v'] = config_constant_v
 
         with open(path, 'w') as file:
             json.dump(data, file, indent=4)

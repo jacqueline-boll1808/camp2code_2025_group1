@@ -55,9 +55,9 @@ class OpenCvCar(CamCar):
             return frame, lines
         
     def compute_filters(self,frame, filter_h:list= [0,180], filter_s: list =[0,255], filter_v: list =[0,255], crop_h:list =[0,1], crop_w: list = [0,1]):
+        hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+        h, w, _ = hsv.shape
         if self.flag_calibrated:
-            hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
-            h, w, _ = hsv.shape
             hsv = hsv[
                 int(self.__crop_h[0] * h):int(self.__crop_h[1] * h),
                 int(self.__crop_w[0] * w):int(self.__crop_w[1] * w)
@@ -69,10 +69,8 @@ class OpenCvCar(CamCar):
             )
             median_blurred = cv2.medianBlur(filtered, 13)
 
-            return median_blurred
+            return median_blurred, hsv
         else:
-            hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
-            h, w, _ = hsv.shape
             hsv = hsv[
                 int(crop_h[0] * h):int(crop_h[1] * h),
                 int(crop_w[0] * w):int(crop_w[1] * w)
@@ -84,5 +82,21 @@ class OpenCvCar(CamCar):
             )
             median_blurred = cv2.medianBlur(filtered, 13)
 
-            return median_blurred
+            return median_blurred, hsv
+        
+    def adaptive_filter(self, frame_hsv, mask_hsv, blocksize_h: int=3, constant_h: int =2, blocksize_s: int=3, constant_s: int =2, blocksize_v: int=3, constant_v: int =2):
+        h, s, v = cv2.split(frame_hsv)
+        #h_adaptive_thresh_mask = cv2.adaptiveThreshold(h, 255,cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, blocksize_h, constant_h)
+        s_adaptive_thresh_mask = cv2.adaptiveThreshold(s, 255,cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, blocksize_s, constant_s)
+        v_adaptive_thresh_mask = cv2.adaptiveThreshold(v, 255,cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, blocksize_v, constant_v)
+
+        kernel = np.ones((5, 5), np.uint8)
+        s_adaptive_thresh_mask = cv2.dilate(s_adaptive_thresh_mask, kernel, iterations=1)
+        v_adaptive_thresh_mask = cv2.dilate(v_adaptive_thresh_mask, kernel, iterations=1)
+        
+        final_mask = cv2.bitwise_and(mask_hsv, s_adaptive_thresh_mask)
+        final_mask = cv2.bitwise_and(final_mask, v_adaptive_thresh_mask)
+
+        final_mask = cv2.erode(final_mask, kernel, iterations=1)
+        return final_mask
 
