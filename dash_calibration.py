@@ -118,8 +118,9 @@ navbar = dbc.NavbarSimple(
     color="primary",
     dark=True,
     children=[
-        dbc.NavItem(dbc.NavLink("🏠", href="http://localhost:8055")),
+        dbc.NavItem(dbc.NavLink("🏠", href="http://localhost:8050")),
         dbc.NavItem(dbc.NavLink("Projektphase 1", href="http://localhost:8051")),
+        dbc.NavItem(dbc.NavLink("Projektphase 2", href="http://localhost:8052")),
     ],
     className="mb-4"
 )
@@ -139,119 +140,385 @@ max_line_gap_input = html.Div([
     dbc.Input(id="input-max-gap", placeholder="10", type="number", style={"width": "25%"})
 ])
 
-app.layout = dbc.Container([
-    navbar,
-        dbc.Row([
-            dbc.Col(
-                html.Span("non-adaptiv"),
-                width="auto",
-                style={
-                    "display": "flex",
-                    "alignItems": "center",
-                    "padding": "0 6px 3px 0",
-                    "margin": "0"
-                }
-            ),
+# app.layout = dbc.Container([
+#     navbar,
+#     dbc.Row([
+#         dbc.Col(
+#             children=[
+#                 html.Div(
+#                     dbc.Checklist(
+#                         id="adaptive-switch",
+#                         options=[{"label": "", "value": "on"}],
+#                         value=[],
+#                         switch=True,
+#                         inline=True,
+#                         style={"margin": "0"}
+#                     ),
+#                     style={
+#                         "width": "60px",
+#                         "display": "flex",
+#                         "justifyContent": "flex-start",
+#                         "alignItems": "center"
+#                     }
+#                 ),
+#             ],
+#             width="auto",
+#             style={
+#                 "display": "flex",
+#                 "alignItems": "center",
+#                 "padding": "0 6px 3px 0",
+#                 "margin": "0"
+#             }
+#         ),
 
-            dbc.Col(
-                daq.ToggleSwitch(id="toggle-adaptive", color="#7CFC00"),
-                width="auto",
-                style={
-                    "display": "flex",
-                    "alignItems": "center",
-                    "margin": "0",
-                    "padding": "0"
-                }
-            ),
+#         dbc.Col(
+#             html.Div(
+#                 html.Span(
+#                     id="adaptive-label",
+#                     children="non-adaptive",
+#                     style={
+#                         "fontSize": "18px",
+#                         "paddingLeft": "5px",
+#                         "textAlign": "left"
+#                     }
+#                 ),
+#                 style={
+#                     "minWidth": "120px",
+#                     "display": "flex",
+#                     "alignItems": "center"
+#                 }
+#             ),
+#             width="auto"
+#         )
+#     ],
+#     justify="end",
+#     style={"display": "flex", "alignItems": "center", "marginBottom": "10px"}
+#     ),
 
-            dbc.Col(
-                html.Span("adaptiv"),
-                width="auto",
-                style={
-                    "display": "flex",
-                    "alignItems": "center",
-                    "padding": "0 0 3px 6px",
-                    "margin": "0"
-                }
-            )
-        ], justify="end"),
+#     dbc.Row([
+#         dbc.Col([
+#             html.H1("Bildzuschnitt"),
+#             html.H4("Bitte Slider für Bildausschnitt einstellen!"),
 
-    dbc.Row([
-        dbc.Col([
-            html.H1("Bildzuschnitt"),
-            html.H4("Bitte Slider für Bildausschnitt einstellen!"),
+#             dbc.Row([
+#                 dbc.Col(
+#                     [
+#                         dcc.RangeSlider(
+#                             id="slider-crop-h",
+#                             min=0, max=1, value=[0, 1],
+#                             allowCross=False,
+#                             vertical=True,
+#                             verticalHeight=300
+#                         )
+#                     ],
+#                     width="auto",
+#                     style={"padding": "0", "margin": "0"}
+#                 ),
 
-            dbc.Row([
+#                 dbc.Col(
+#                     [
+#                         html.Div(
+#                             html.Img(src="/video_stream", style={"maxWidth": "100%"}),
+#                             style={"textAlign": "center"}
+#                         )
+#                     ],
+#                     width=True
+#                 )
+#             ]),
+
+#             html.Br(),
+#             dcc.RangeSlider(id="slider-crop-w", min=0, max=1, value=[0, 1], allowCross=False),
+
+#             line_thresh_input,
+#             min_line_input,
+#             max_line_gap_input,
+#             dbc.Button('Linieneinstellung übernehmen', id="btn-line-thresh", n_clicks=0),
+#             html.P("", id="status-thresh")
+#         ]),
+
+#         dbc.Col([
+#             html.H1("Filterkalibrierung"),
+#             html.H4("Bitte die Slider auf die gewünschten Werte einstellen!"),
+#             html.Div(html.Img(src="/filter_calibrate")),
+#             html.P("Bitte gewünschte Block Size eingeben.", id="p-block-size"),
+#             dbc.Input(id="input-block-size", placeholder="351", type="number", style={"display":"none"}),
+#             html.P("Bitte gewünschte Constant eingeben.", id="p-constant"),
+#             dbc.Input(id="input-constant-adaptive", placeholder="2", type="number", style={"display":"none"}),
+#             html.P("H-Filter", id="p-h-filter"),
+#             dcc.RangeSlider(id="slider-h", min=0, max=180, value=[0, 180], allowCross=False),
+#             html.P("S-Filter", id="p-s-filter"),
+#             dcc.RangeSlider(id="slider-s", min=0, max=255, value=[0, 255], allowCross=False),
+#             html.P("V-Filter", id="p-v-filter"),
+#             dcc.RangeSlider(id="slider-v", min=0, max=255, value=[0, 255], allowCross=False),
+#             html.P("Kantenschwellwert", id="p-edge"),
+#             dcc.RangeSlider(id="slider-edge", min=0, max=255, value=[0, 255], allowCross=False),
+#         ])
+#     ]),
+
+#     dbc.Row([
+#         dbc.Col([
+#             html.P("", id="status-save"),
+#             dbc.Button('Einstellungen speichern', id="btn-save-values", n_clicks=0)
+#         ])
+#     ])
+# ])
+app.layout = dbc.Container(
+    [
+        navbar,
+
+        # Zeile für Adaptive-Switch (vorerst nur optisch leicht beruhigt)
+        dbc.Row(
+            [
                 dbc.Col(
-                    [
-                        dcc.RangeSlider(
-                            id="slider-crop-h",
-                            min=0, max=1, value=[0, 1],
-                            allowCross=False,
-                            vertical=True,
-                            verticalHeight=300
-                        )
-                    ],
+                    html.Div(
+                        dbc.Checklist(
+                            id="adaptive-switch",
+                            options=[{"label": "", "value": "on"}],
+                            value=[],
+                            switch=True,
+                            inline=True,
+                            style={"margin": "0"}
+                        ),
+                        style={
+                            "width": "60px",
+                            "display": "flex",
+                            "justifyContent": "flex-start",
+                            "alignItems": "center"
+                        }
+                    ),
                     width="auto",
-                    style={"padding": "0", "margin": "0"}
+                    style={
+                        "display": "flex",
+                        "alignItems": "center",
+                        "padding": "0 6px 3px 0",
+                        "margin": "0"
+                    }
+                ),
+                dbc.Col(
+                    html.Div(
+                        html.Span(
+                            id="adaptive-label",
+                            children="non-adaptive",
+                            style={
+                                "fontSize": "18px",
+                                "paddingLeft": "5px",
+                                "textAlign": "left"
+                            }
+                        ),
+                        style={
+                            "minWidth": "120px",
+                            "display": "flex",
+                            "alignItems": "center"
+                        }
+                    ),
+                    width="auto"
+                )
+            ],
+            justify="end",
+            style={
+                "display": "flex",
+                "alignItems": "center",
+                "marginBottom": "10px"
+            }
+        ),
+
+        # Hauptbereich: Bildzuschnitt + Filterkalibrierung
+        dbc.Row(
+            [
+                # ---------------- Bildzuschnitt ----------------
+                dbc.Col(
+                    dbc.Card(
+                        [
+                            dbc.CardHeader(html.H4("Bildzuschnitt")),
+                            dbc.CardBody(
+                                [
+                                    html.P("Bitte Slider für Bildausschnitt einstellen!"),
+
+                                    dbc.Row(
+                                        [
+                                            dbc.Col(
+                                                dcc.RangeSlider(
+                                                    id="slider-crop-h",
+                                                    min=0,
+                                                    max=1,
+                                                    value=[0, 1],
+                                                    allowCross=False,
+                                                    vertical=True,
+                                                    verticalHeight=300
+                                                ),
+                                                width="auto",
+                                                style={"padding": "0", "margin": "0"}
+                                            ),
+                                            dbc.Col(
+                                                html.Div(
+                                                    html.Img(
+                                                        src="/video_stream",
+                                                        style={
+                                                            "maxWidth": "100%",
+                                                            "borderRadius": "8px",
+                                                            "border": "1px solid #444",
+                                                            "boxShadow": "0 0 12px rgba(0,0,0,0.5)"
+                                                        }
+                                                    ),
+                                                    style={"textAlign": "center"}
+                                                ),
+                                                width=True
+                                            )
+                                        ]
+                                    ),
+
+                                    html.Br(),
+                                    dcc.RangeSlider(
+                                        id="slider-crop-w",
+                                        min=0,
+                                        max=1,
+                                        value=[0, 1],
+                                        allowCross=False
+                                    ),
+
+                                    html.Br(),
+                                    line_thresh_input,
+                                    min_line_input,
+                                    max_line_gap_input,
+
+                                    html.Br(),
+                                    dbc.Button(
+                                        "Linieneinstellung übernehmen",
+                                        id="btn-line-thresh",
+                                        n_clicks=0,
+                                        color="success",
+                                        className="me-2"
+                                    ),
+                                    html.P("", id="status-thresh")
+                                ]
+                            )
+                        ],
+                        className="mb-4"
+                    ),
+                    md=6
                 ),
 
+                # ---------------- Filterkalibrierung ----------------
                 dbc.Col(
-                    [
-                        html.Div(
-                            html.Img(src="/video_stream", style={"maxWidth": "100%"}),
-                            style={"textAlign": "center"}
-                        )
-                    ],
-                    width=True
-                )
-            ]),
-
-            html.Br(),
-            dcc.RangeSlider(id="slider-crop-w", min=0, max=1, value=[0, 1], allowCross=False),
-
-            line_thresh_input,
-            min_line_input,
-            max_line_gap_input,
-            dbc.Button('Linieneinstellung übernehmen', id="btn-line-thresh", n_clicks=0),
-            html.P("", id="status-thresh")
-        ]),
+                    dbc.Card(
+                        [
+                            dbc.CardHeader(html.H4("Filterkalibrierung")),
+                            dbc.CardBody(
+                                [
+                                    html.P("Bitte die Slider auf die gewünschten Werte einstellen!"),
+                                    html.Div(
+                                        html.Img(
+                                            src="/filter_calibrate",
+                                            style={
+                                                "maxWidth": "100%",
+                                                "borderRadius": "8px",
+                                                "border": "1px solid #444",
+                                                "boxShadow": "0 0 12px rgba(0,0,0,0.5)"
+                                            }
+                                        ),
+                                        style={"textAlign": "center", "marginBottom": "15px"}
+                                    ),
         html.P(id="dummy-div", style={"display": "none"}), # dummy for callbacks with nothing to return
-        dbc.Col([
-            html.H1("Filterkalibrierung"),
-            html.H4("Bitte die Slider auf die gewünschten Werte einstellen!"),
-            html.Div(html.Img(src="/filter_calibrate")),
-            dbc.Row([
+                                    dbc.Row([
                 html.P("Bitte gewünschte Block Size eingeben.", id="p-block-size", style={"display": "none"}),
-                dbc.Input(id="input-block-size-h", placeholder="351", type="number", style={"display":"none", "width": "25%"}),
-                dbc.Input(id="input-block-size-s", placeholder="351", type="number", style={"display":"none", "width": "25%"}),
+                                        dbc.Input(
+                                        id="input-block-size-h",
+                                        placeholder="351",
+                                        type="number",
+                                        style={"display": "none", "width": "25%"}
+                                    ),
+
+                                        dbc.Input(id="input-block-size-s", placeholder="351", type="number", style={"display":"none", "width": "25%"}),
                 dbc.Input(id="input-block-size-v", placeholder="351", type="number", style={"display":"none", "width": "25%"})
             ]),
             dbc.Row([
                 html.P("Bitte gewünschte Constant eingeben.", id="p-constant", style={"display":"none"}),
-                dbc.Input(id="input-constant-adaptive-h", placeholder="2", type="number", style={"display":"none", "width": "25%"}),
+                                        dbc.Input(
+                                        id="input-constant-adaptive-h",
+                                        placeholder="2",
+                                        type="number",
+                                        style={"display":"none", "width": "25%"}),
                 dbc.Input(id="input-constant-adaptive-s", placeholder="2", type="number", style={"display":"none", "width": "25%"}),
                 dbc.Input(id="input-constant-adaptive-v", placeholder="2", type="number", style={"display":"none", "width": "25%"})
             ]),
-            dbc.Button('Adaptive Filtereinstellungen speichern',id="btn-set-adaptive", n_clicks = 0, style={"display":"none"}),
-            html.P("H-Filter", id="p-h-filter"),
-            dcc.RangeSlider(id="slider-h", min=0, max=180, value=[0, 180], allowCross=False),
-            html.P("S-Filter", id="p-s-filter"),
-            dcc.RangeSlider(id="slider-s", min=0, max=255, value=[0, 255], allowCross=False),
-            html.P("V-Filter", id="p-v-filter"),
-            dcc.RangeSlider(id="slider-v", min=0, max=255, value=[0, 255], allowCross=False),
-            html.P("Kantenschwellwert", id="p-edge"),
-            dcc.RangeSlider(id="slider-edge", min=0, max=255, value=[0, 255], allowCross=False),
-        ])
-    ]),
+            dbc.Button('Adaptive Filtereinstellungen speichern',id="btn-set-adaptive", n_clicks = 0, style={"display": "none"}
+                                    ),
 
-    dbc.Row([
-        dbc.Col([
-            html.P("", id="status-save"),
-            dbc.Button('Einstellungen speichern', id="btn-save-values", n_clicks=0)
-        ])
-    ])
-])
+                                    html.P("H-Filter", id="p-h-filter"),
+                                    dcc.RangeSlider(
+                                        id="slider-h",
+                                        min=0,
+                                        max=180,
+                                        value=[0, 180],
+                                        allowCross=False
+                                    ),
+
+                                    html.P("S-Filter", id="p-s-filter"),
+                                    dcc.RangeSlider(
+                                        id="slider-s",
+                                        min=0,
+                                        max=255,
+                                        value=[0, 255],
+                                        allowCross=False
+                                    ),
+
+                                    html.P("V-Filter", id="p-v-filter"),
+                                    dcc.RangeSlider(
+                                        id="slider-v",
+                                        min=0,
+                                        max=255,
+                                        value=[0, 255],
+                                        allowCross=False
+                                    ),
+
+                                    html.P("Kantenschwellwert", id="p-edge"),
+                                    dcc.RangeSlider(
+                                        id="slider-edge",
+                                        min=0,
+                                        max=255,
+                                        value=[0, 255],
+                                        allowCross=False
+                                    ),
+                                ]
+                            )
+                        ],
+                        className="mb-4"
+                    ),
+                    md=6
+                )
+            ]
+        ),
+
+        # Speichern-Button unten
+        dbc.Row(
+            [
+                dbc.Col(
+                    [
+                        html.P("", id="status-save"),
+                        dbc.Button(
+                            "Einstellungen speichern",
+                            id="btn-save-values",
+                            n_clicks=0,
+                            color="primary"
+                        )
+                    ]
+                )
+            ]
+        )
+    ],
+    fluid=True
+)
+
+
+@app.callback(
+    Output("adaptive-label", "children"), 
+    Input("adaptive-switch", "value")
+)
+def update_label(value): 
+    if "on" in value: 
+        return "adaptive" 
+    return "non-adaptive"
+
 
 @app.callback(
     # Output("slider-h", "style"),
@@ -413,4 +680,4 @@ def update_p(value_h, value_s, value_v, value_crop_h, value_crop_w, value_edge):
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", debug=False)
+    app.run(host="0.0.0.0", port=8053, debug=False)
