@@ -1,7 +1,7 @@
 # run_camcar_2.py
 
 import time
-from src.dash_app_2 import start_dash, CAR   # DIE eine Instanz aus Dash nutzen
+from src.dash_app_3 import start_dash, CAR   # DIE eine Instanz aus Dash nutzen
 
 if __name__ == "__main__":
     # Warm-up: auf erstes Frame warten (max. 5s)
