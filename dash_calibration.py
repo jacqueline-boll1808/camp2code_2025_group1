@@ -147,23 +147,41 @@ max_line_gap_input = html.Div([
 
 app.layout = dbc.Container([
     navbar,
-    dbc.Row([
-        dbc.Col([
-        html.P("non-adaptiv")
-        ],
-        width="auto",
-        style={"padding": "5", "margin": "0"}),
-        dbc.Col([
-        daq.ToggleSwitch(id="toggle-adaptive")
-        ],
-        width="auto",
-        style={"padding": "0", "margin": "0"}),
-        dbc.Col([
-        html.P("adaptiv")
-        ],
-        width="auto",
-        style={"padding": "5", "margin": "0"},)
-    ], justify="end"),
+        dbc.Row([
+            dbc.Col(
+                html.Span("non-adaptiv"),
+                width="auto",
+                style={
+                    "display": "flex",
+                    "alignItems": "center",
+                    "padding": "0 6px 3px 0",
+                    "margin": "0"
+                }
+            ),
+
+            dbc.Col(
+                daq.ToggleSwitch(id="toggle-adaptive"),
+                width="auto",
+                style={
+                    "display": "flex",
+                    "alignItems": "center",
+                    "margin": "0",
+                    "padding": "0"
+                }
+            ),
+
+            dbc.Col(
+                html.Span("adaptiv"),
+                width="auto",
+                style={
+                    "display": "flex",
+                    "alignItems": "center",
+                    "padding": "0 0 3px 6px",
+                    "margin": "0"
+                }
+            )
+        ], justify="end"),
+
     dbc.Row([
         dbc.Col([
             html.H1("Bildzuschnitt"),
