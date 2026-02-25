@@ -14,7 +14,7 @@ server = Flask(__name__)
 # Get path of dash app to load json
 dirpath = os.path.dirname(os.path.abspath(__file__))
 path = dirpath+"/helpers/config.json"
-
+data = {}
 try:
     with open(path, "r") as f:
         data = json.load(f)
@@ -38,7 +38,7 @@ config_v = [0,255]
 config_s = [0,255]
 crop_h = [0, 1]
 crop_w = [0, 1]
-config_edge = None
+config_edge = [0,255]
 config_thresh_line = 20
 config_min_line = 20
 config_max_gap = 10
@@ -136,9 +136,9 @@ app.layout = dbc.Container([
             html.H4("Bitte Slider für Bildausschnitt einstellen!"),
             html.Div(html.Img(src="/video_stream")),
             html.P("Bildausschnitt oben/unten"),
-            dcc.RangeSlider(id="slider-crop-h", min=0, max =1, allowCross = False),
+            dcc.RangeSlider(id="slider-crop-h", min=0, max =1, value=[0,1], allowCross = False),
             html.P("Bildausschnitt links/rechts"),
-            dcc.RangeSlider(id="slider-crop-w", min=0, max =1, allowCross = False),
+            dcc.RangeSlider(id="slider-crop-w", min=0, max =1, value=[0,1], allowCross = False),
             line_thresh_input,
             min_line_input,
             max_line_gap_input,
@@ -151,29 +151,50 @@ app.layout = dbc.Container([
             html.Div(html.Img(src="/filter_calibrate")),
             html.P("", id="settings"),
             html.P("H-Filter"),
-            dcc.RangeSlider(id="slider-h", min=0, max=180, allowCross = False),
+            dcc.RangeSlider(id="slider-h", min=0, max=180, value=[0,180], allowCross = False),
             html.P("S-Filter"),
-            dcc.RangeSlider(id="slider-s", min=0, max=255, allowCross = False),
+            dcc.RangeSlider(id="slider-s", min=0, max=255, value=[0,255], allowCross = False),
             html.P("V-Filter"),
-            dcc.RangeSlider(id="slider-v", min=0, max=255, allowCross = False),
+            dcc.RangeSlider(id="slider-v", min=0, max=255, value=[0,255], allowCross = False),
             html.P("Kantenschwellwert"),
-            dcc.RangeSlider(id="slider-edge", min=0, max=255, allowCross = False),
+            dcc.RangeSlider(id="slider-edge", min=0, max=255, value=[0,255], allowCross = False),
         ])
     ]),
     dbc.Row([
         dbc.Col([
             html.P("", id = "status-save"),
-            dbc.Button('Einstellungen speichern', id='save-values', n_clicks=0)
+            dbc.Button('Einstellungen speichern', id="btn-save-values", n_clicks = 0)
         ])
     ])
 ])
+@app.callback(
+    Output("status-save", "children"),
+    Input("btn-save-values", "n_clicks")
+)
+def save_values(n_clicks):
+    global path, data, config_edge, config_h, config_v, config_s, config_thresh_line, config_max_gap, config_min_line, crop_h, crop_w
+    #function to save settings
+    if n_clicks >0:
+        data['filter_h'] = config_h
+        data['filter_s'] = config_s
+        data['filter_v'] = config_v
+        data['thresh_line'] = config_thresh_line
+        data['thresh_edge'] = config_edge
+        data['max_line_gap'] = config_max_gap
+        data['min_line'] = config_min_line
+        data['crop_h'] = crop_h
+        data['crop_w'] = crop_w
+
+        with open(path, 'w') as file:
+            json.dump(data, file, indent=4)
+        return "Einstellungen in config.json gespeichert"
 
 @app.callback(
-        Output("status-thresh", "children"),
-        Input("btn-line-thresh", "n_clicks"), 
-        State("input-thresh", "value"),
-        State("input-min-line", "value"),
-        State("input-max-gap", "value")
+    Output("status-thresh", "children"),
+    Input("btn-line-thresh", "n_clicks"), 
+    State("input-thresh", "value"),
+    State("input-min-line", "value"),
+    State("input-max-gap", "value")
 )
 
 def read_line_settings(n_clicks, value_thresh, value_min_line, value_max_gap):
@@ -186,6 +207,7 @@ def read_line_settings(n_clicks, value_thresh, value_min_line, value_max_gap):
         if value_max_gap is not None:
             config_max_gap = value_max_gap
         return "Linieneinstellung übernommen."
+    return ""
 
 @app.callback(
     Output("settings", "children"),
@@ -213,14 +235,6 @@ def update_p(value_h, value_s, value_v, value_crop_h, value_crop_w, value_edge):
         config_edge = value_edge
     return return_value
 
-@app.callback(
-    Output("status-save", "children"),
-    Input("save-values", "n-clicks")
-)
-def save_values(n_clicks):
-    global dirpath
-    #function to save settings
-    return "Einstellungen in config.json gespeichert"
 
 
 if __name__ == "__main__":
