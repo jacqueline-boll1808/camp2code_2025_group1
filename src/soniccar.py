@@ -10,30 +10,19 @@ class SonicCar(BaseCar):
         super().__init__(turning_offset, forward_A, forward_B, steering_angle)
         self.driving_dataframe = pd.DataFrame(columns=["timestamp", "speed", "steering_angle", "direction", "distance"])
         self.__ultrasonic = Ultrasonic()
-        self.__distance = None
 
     @property
     def distance(self):
         time.sleep(self.SENSOR_SLEEP)
-        try:
-            self.__distance = self.__ultrasonic.distance()
-        except RuntimeError:
-            self.__distance = None
-
+        self.__distance = self.__ultrasonic.distance()
         return self.__distance
-    
-    def get_log(self):
-        log = [datetime.now(), self.speed, self.steering_angle, self.direction]
-        return log
     
     def collect_data(self):
         date_time = datetime.now()
         date_time_string = date_time.strftime("%Y-%d-%m %H:%M:%S")
-        # print()
-        # print(f"{date_time_string}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {self.distance}")
+        print()
+        print(f"{date_time_string}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: {self.distance}")
         self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction, self.distance]
-
-        return self.driving_dataframe.iloc[-1].to_numpy()
 
     def drive_mode_3(self, min_distance, angle:int = 90, speed:int = 30):
         """
