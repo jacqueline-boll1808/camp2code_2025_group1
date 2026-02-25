@@ -140,128 +140,6 @@ max_line_gap_input = html.Div([
     dbc.Input(id="input-max-gap", placeholder="10", type="number", style={"width": "25%"})
 ])
 
-# app.layout = dbc.Container([
-#     navbar,
-#     dbc.Row([
-#         dbc.Col(
-#             children=[
-#                 html.Div(
-#                     dbc.Checklist(
-#                         id="adaptive-switch",
-#                         options=[{"label": "", "value": "on"}],
-#                         value=[],
-#                         switch=True,
-#                         inline=True,
-#                         style={"margin": "0"}
-#                     ),
-#                     style={
-#                         "width": "60px",
-#                         "display": "flex",
-#                         "justifyContent": "flex-start",
-#                         "alignItems": "center"
-#                     }
-#                 ),
-#             ],
-#             width="auto",
-#             style={
-#                 "display": "flex",
-#                 "alignItems": "center",
-#                 "padding": "0 6px 3px 0",
-#                 "margin": "0"
-#             }
-#         ),
-
-#         dbc.Col(
-#             html.Div(
-#                 html.Span(
-#                     id="adaptive-label",
-#                     children="non-adaptive",
-#                     style={
-#                         "fontSize": "18px",
-#                         "paddingLeft": "5px",
-#                         "textAlign": "left"
-#                     }
-#                 ),
-#                 style={
-#                     "minWidth": "120px",
-#                     "display": "flex",
-#                     "alignItems": "center"
-#                 }
-#             ),
-#             width="auto"
-#         )
-#     ],
-#     justify="end",
-#     style={"display": "flex", "alignItems": "center", "marginBottom": "10px"}
-#     ),
-
-#     dbc.Row([
-#         dbc.Col([
-#             html.H1("Bildzuschnitt"),
-#             html.H4("Bitte Slider für Bildausschnitt einstellen!"),
-
-#             dbc.Row([
-#                 dbc.Col(
-#                     [
-#                         dcc.RangeSlider(
-#                             id="slider-crop-h",
-#                             min=0, max=1, value=[0, 1],
-#                             allowCross=False,
-#                             vertical=True,
-#                             verticalHeight=300
-#                         )
-#                     ],
-#                     width="auto",
-#                     style={"padding": "0", "margin": "0"}
-#                 ),
-
-#                 dbc.Col(
-#                     [
-#                         html.Div(
-#                             html.Img(src="/video_stream", style={"maxWidth": "100%"}),
-#                             style={"textAlign": "center"}
-#                         )
-#                     ],
-#                     width=True
-#                 )
-#             ]),
-
-#             html.Br(),
-#             dcc.RangeSlider(id="slider-crop-w", min=0, max=1, value=[0, 1], allowCross=False),
-
-#             line_thresh_input,
-#             min_line_input,
-#             max_line_gap_input,
-#             dbc.Button('Linieneinstellung übernehmen', id="btn-line-thresh", n_clicks=0),
-#             html.P("", id="status-thresh")
-#         ]),
-
-#         dbc.Col([
-#             html.H1("Filterkalibrierung"),
-#             html.H4("Bitte die Slider auf die gewünschten Werte einstellen!"),
-#             html.Div(html.Img(src="/filter_calibrate")),
-#             html.P("Bitte gewünschte Block Size eingeben.", id="p-block-size"),
-#             dbc.Input(id="input-block-size", placeholder="351", type="number", style={"display":"none"}),
-#             html.P("Bitte gewünschte Constant eingeben.", id="p-constant"),
-#             dbc.Input(id="input-constant-adaptive", placeholder="2", type="number", style={"display":"none"}),
-#             html.P("H-Filter", id="p-h-filter"),
-#             dcc.RangeSlider(id="slider-h", min=0, max=180, value=[0, 180], allowCross=False),
-#             html.P("S-Filter", id="p-s-filter"),
-#             dcc.RangeSlider(id="slider-s", min=0, max=255, value=[0, 255], allowCross=False),
-#             html.P("V-Filter", id="p-v-filter"),
-#             dcc.RangeSlider(id="slider-v", min=0, max=255, value=[0, 255], allowCross=False),
-#             html.P("Kantenschwellwert", id="p-edge"),
-#             dcc.RangeSlider(id="slider-edge", min=0, max=255, value=[0, 255], allowCross=False),
-#         ])
-#     ]),
-
-#     dbc.Row([
-#         dbc.Col([
-#             html.P("", id="status-save"),
-#             dbc.Button('Einstellungen speichern', id="btn-save-values", n_clicks=0)
-#         ])
-#     ])
-# ])
 app.layout = dbc.Container(
     [
         navbar,
@@ -521,12 +399,6 @@ def update_label(value):
 
 
 @app.callback(
-    # Output("slider-h", "style"),
-    # Output("slider-s", "style"),
-    # Output("slider-v", "style"),
-    # Output("p-h-filter", "style"),
-    # Output("p-s-filter", "style"),
-    # Output("p-v-filter", "style"),
     Output("input-block-size-h", "style"),
     Output("input-constant-adaptive-h", "style"),
     Output("input-block-size-s", "style"),
@@ -536,19 +408,13 @@ def update_label(value):
     Output("p-block-size", "style"),
     Output("p-constant", "style"),
     Output("btn-set-adaptive", "style"),
-    Input("toggle-adaptive","value")
+    Input("adaptive-switch","value")
 )
 def switch_adaptive(value):
     global state_toggle
-    if value:
+    if "on" in value:
         state_toggle = True
         return (
-            # {"display":"none"}, 
-            #     {"display":"none"}, 
-            #     {"display":"none"}, 
-            #     {"display":"none"}, 
-            #     {"display":"none"}, 
-            #     {"display":"none"}, 
                 {"display":"block", "width": "25%"}, 
                 {"display":"block", "width": "25%"},
                 {"display":"block", "width": "25%"}, 
@@ -560,13 +426,7 @@ def switch_adaptive(value):
                 {"display":"block"})
     else:
         state_toggle = False
-        return (
-            # {"display":"block"}, 
-            #     {"display":"block"}, 
-            #     {"display":"block"}, 
-            #     {"display":"block"}, 
-            #     {"display":"block"}, 
-            #     {"display":"block"}, 
+        return ( 
                 {"display":"none", "width": "25%"}, 
                 {"display":"none", "width": "25%"},
                 {"display":"none", "width": "25%"}, 
