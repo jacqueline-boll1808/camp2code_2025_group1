@@ -1,6 +1,7 @@
 from dash import Dash, html, dcc, Input, Output, State
 import dash_bootstrap_components as dbc
 from flask import Flask, Response
+import dash_daq as daq
 import cv2
 import numpy as np
 import json
@@ -146,6 +147,23 @@ max_line_gap_input = html.Div([
 
 app.layout = dbc.Container([
     navbar,
+    dbc.Row([
+        dbc.Col([
+        html.P("non-adaptiv")
+        ],
+        width="auto",
+        style={"padding": "5", "margin": "0"}),
+        dbc.Col([
+        daq.ToggleSwitch(id="toggle-adaptive")
+        ],
+        width="auto",
+        style={"padding": "0", "margin": "0"}),
+        dbc.Col([
+        html.P("adaptiv")
+        ],
+        width="auto",
+        style={"padding": "5", "margin": "0"},)
+    ], justify="end"),
     dbc.Row([
         dbc.Col([
             html.H1("Bildzuschnitt"),
