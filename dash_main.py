@@ -6,13 +6,13 @@ import time
 import os
 
 external_stylesheets = [dbc.themes.DARKLY]
-app = dash.Dash(__name__, external_stylesheets = external_stylesheets)
+app = dash.Dash(__name__, external_stylesheets=external_stylesheets)
 dirpath = os.path.dirname(os.path.abspath(__file__))
 
 # Dashboards starten
-subprocess.Popen(["python3", dirpath+"/dash_app.py"])
-subprocess.Popen(["python3", dirpath+"/dash_calibration.py"])
-subprocess.Popen(["python3", dirpath+"/dash_projektphase_2.py"])
+subprocess.Popen(["python3", dirpath + "/dash_app.py"])
+subprocess.Popen(["python3", dirpath + "/dash_calibration.py"])
+subprocess.Popen(["python3", dirpath + "/dash_projektphase_2.py"])
 
 time.sleep(2)
 
@@ -35,14 +35,25 @@ navbar = dbc.NavbarSimple(
 # -----------------------------
 # LAYOUT
 # -----------------------------
-app.layout = dbc.Container([
-    navbar,
+app.layout = dbc.Container(
+    [
+        navbar,
 
-    html.H2("Dash-Übersicht"),
-    html.P(
-        "Test 123"
-    )
-    ])
+        dbc.Card(
+            [
+                dbc.CardHeader(html.H4("Dash-Übersicht")),
+                dbc.CardBody(
+                    [
+                        html.P("Willkommen im Camp2Code Dashboard!"),
+                        html.P("Bitte wählen Sie eine der Anwendungen oben in der Navigation.")
+                    ]
+                )
+            ],
+            className="mb-4"
+        )
+    ],
+    fluid=True
+)
 
 # -----------------------------
 # MAIN

@@ -3,7 +3,7 @@ from dash import html, dcc
 import dash_bootstrap_components as dbc
 
 external_stylesheets = [dbc.themes.DARKLY]
-app = dash.Dash(__name__, external_stylesheets = external_stylesheets)
+app = dash.Dash(__name__, external_stylesheets=external_stylesheets)
 
 # -----------------------------
 # NAVIGATION BAR
@@ -24,21 +24,42 @@ navbar = dbc.NavbarSimple(
 # -----------------------------
 # LAYOUT
 # -----------------------------
-app.layout = dbc.Container([
-    navbar,
+app.layout = dbc.Container(
+    [
+        navbar,
 
-    html.H2("Projektphase 2"),
-    html.P("Livebild der Kamera:"),
+        dbc.Row(
+            dbc.Col(
+                dbc.Card(
+                    [
+                        dbc.CardHeader(html.H4("Projektphase 2")),
+                        dbc.CardBody(
+                            [
+                                html.P("Livebild der Kamera:"),
 
-    html.Div(
-        html.Img(
-            src="http://localhost:8053/video_stream",
-            style={"maxWidth": "100%", "border": "2px solid #444"}
-        ),
-        style={"textAlign": "center", "marginTop": "20px"}
-    )
-])
-
+                                html.Div(
+                                    html.Img(
+                                        src="http://localhost:8053/video_stream",
+                                        style={
+                                            "maxWidth": "100%",
+                                            "borderRadius": "8px",
+                                            "border": "1px solid #444",
+                                            "boxShadow": "0 0 12px rgba(0,0,0,0.5)"
+                                        }
+                                    ),
+                                    style={"textAlign": "center", "marginTop": "20px"}
+                                )
+                            ]
+                        )
+                    ],
+                    className="mb-4"
+                ),
+                md=8
+            )
+        )
+    ],
+    fluid=True
+)
 
 # -----------------------------
 # MAIN
