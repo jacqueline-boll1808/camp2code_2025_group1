@@ -292,6 +292,7 @@ class CamCar(BaseCar):
     # ===========================================================
     def _calc_angle(self, vp):
         if vp is None:
+            self.drive(angle=None, speed=0)
             return None
 
         dx = vp[0] - self.x_ref
@@ -314,7 +315,7 @@ class CamCar(BaseCar):
         servo_angle = int(self.servo_angle_filtered)
 
         # Auto-drive
-        self.drive(angle=servo_angle, speed=0)
+        self.drive(angle=servo_angle, speed=10)
 
         return angle_deg
 
