@@ -28,10 +28,17 @@ app.layout = dbc.Container([
     navbar,
 
     html.H2("Projektphase 2"),
-    html.P(
-        "Test 123"
+    html.P("Livebild der Kamera:"),
+
+    html.Div(
+        html.Img(
+            src="http://localhost:8053/video_stream",
+            style={"maxWidth": "100%", "border": "2px solid #444"}
+        ),
+        style={"textAlign": "center", "marginTop": "20px"}
     )
-    ])
+])
+
 
 # -----------------------------
 # MAIN
