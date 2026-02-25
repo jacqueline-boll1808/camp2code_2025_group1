@@ -153,6 +153,7 @@ def main():
             else:
                 pass
     except KeyboardInterrupt:
+        car.drive(0,0)
         print("...detected CTRL+C")
         print("Exit...")
 
