@@ -131,9 +131,7 @@ max_line_gap_input = html.Div([
 
 app.layout = dbc.Container([
     navbar,
-        dbc.Row(
-        [
-            # Feste Box für den Switch – NICHT vom Text beeinflusst
+        dbc.Row([
             dbc.Col(
                 html.Div(
                     dbc.Checklist(
@@ -167,7 +165,6 @@ app.layout = dbc.Container([
                 style={"display": "flex", "alignItems": "center"}
             ),
 
-            # Text rechts daneben – linksbündig, unabhängig vom Switch
             dbc.Col(
                 html.Div(
                     html.Span(
