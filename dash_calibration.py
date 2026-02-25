@@ -147,40 +147,54 @@ max_line_gap_input = html.Div([
 
 app.layout = dbc.Container([
     navbar,
-        dbc.Row([
+        dbc.Row(
+        [
+            # Feste Box für den Switch – NICHT vom Text beeinflusst
             dbc.Col(
-                html.Span("non-adaptiv"),
+                html.Div(
+                    dbc.Checklist(
+                        id="adaptive-switch",
+                        options=[{"label": "", "value": "on"}],
+                        value=[],
+                        switch=True,
+                        inline=True,
+                        style={"margin": "0"}
+                    ),
+                    style={
+                        "width": "60px",
+                        "display": "flex",
+                        "justifyContent": "flex-start",
+                        "alignItems": "center"
+                    }
+                ),
                 width="auto",
-                style={
-                    "display": "flex",
-                    "alignItems": "center",
-                    "padding": "0 6px 3px 0",
-                    "margin": "0"
-                }
+                style={"display": "flex", "alignItems": "center"}
             ),
 
+            # Text rechts daneben – linksbündig, unabhängig vom Switch
             dbc.Col(
-                daq.ToggleSwitch(id="toggle-adaptive"),
-                width="auto",
-                style={
-                    "display": "flex",
-                    "alignItems": "center",
-                    "margin": "0",
-                    "padding": "0"
-                }
-            ),
-
-            dbc.Col(
-                html.Span("adaptiv"),
-                width="auto",
-                style={
-                    "display": "flex",
-                    "alignItems": "center",
-                    "padding": "0 0 3px 6px",
-                    "margin": "0"
-                }
+                html.Div(
+                    html.Span(
+                        id="adaptive-label",
+                        children="non-adaptive",
+                        style={
+                            "fontSize": "18px",
+                            "paddingLeft": "5px",
+                            "textAlign": "left"
+                        }
+                    ),
+                    style={
+                        "minWidth": "120px",
+                        "display": "flex",
+                        "alignItems": "center"
+                    }
+                ),
+                width="auto"
             )
-        ], justify="end"),
+        ],
+        justify="end",
+        style={"display": "flex", "alignItems": "center", "marginBottom": "10px"}
+    ),
 
     dbc.Row([
         dbc.Col([
@@ -245,6 +259,16 @@ app.layout = dbc.Container([
         ])
     ])
 ])
+
+@app.callback(
+    Output("adaptive-label", "children"), 
+    Input("adaptive-switch", "value")
+)
+def update_label(value): 
+    if "on" in value: 
+        return "adaptive" 
+    return "non-adaptive"
+
 
 @app.callback(
     Output("slider-h", "style"),
