@@ -12,6 +12,7 @@ dirpath = os.path.dirname(os.path.abspath(__file__))
 # Dashboards starten
 subprocess.Popen(["python3", dirpath+"/dash_app.py"])
 subprocess.Popen(["python3", dirpath+"/dash_calibration.py"])
+subprocess.Popen(["python3", dirpath+"/dash_projektphase_2.py"])
 
 time.sleep(2)
 
@@ -25,7 +26,8 @@ navbar = dbc.NavbarSimple(
     dark=True,
     children=[
         dbc.NavItem(dbc.NavLink("Projektphase 1", href="http://localhost:8051")),
-        dbc.NavItem(dbc.NavLink("Kalibrierung Kamerafilter", href="http://localhost:8050")),
+        dbc.NavItem(dbc.NavLink("Projektphase 2", href="http://localhost:8052")),
+        dbc.NavItem(dbc.NavLink("Kalibrierung Kamerafilter", href="http://localhost:8053")),
     ],
     className="mb-4"
 )
@@ -46,4 +48,4 @@ app.layout = dbc.Container([
 # MAIN
 # -----------------------------
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=8055, debug=False)
+    app.run(host="0.0.0.0", port=8050, debug=False)

@@ -74,8 +74,9 @@ navbar = dbc.NavbarSimple(
     color="primary",
     dark=True,
     children=[
-        dbc.NavItem(dbc.NavLink("🏠", href="http://localhost:8055")),
-        dbc.NavItem(dbc.NavLink("Kalibrierung Kamerafilter", href="http://localhost:8050")),
+        dbc.NavItem(dbc.NavLink("🏠", href="http://localhost:8050")),
+        dbc.NavItem(dbc.NavLink("Projektphase 2", href="http://localhost:8052")),
+        dbc.NavItem(dbc.NavLink("Kalibrierung Kamerafilter", href="http://localhost:8053")),
     ],
     className="mb-4"
 )

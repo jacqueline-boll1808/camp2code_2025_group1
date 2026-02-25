@@ -108,8 +108,9 @@ navbar = dbc.NavbarSimple(
     color="primary",
     dark=True,
     children=[
-        dbc.NavItem(dbc.NavLink("🏠", href="http://localhost:8055")),
+        dbc.NavItem(dbc.NavLink("🏠", href="http://localhost:8050")),
         dbc.NavItem(dbc.NavLink("Projektphase 1", href="http://localhost:8051")),
+        dbc.NavItem(dbc.NavLink("Projektphase 2", href="http://localhost:8052")),
     ],
     className="mb-4"
 )
@@ -379,4 +380,4 @@ def update_p(value_h, value_s, value_v, value_crop_h, value_crop_w, value_edge):
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", debug=False)
+    app.run(host="0.0.0.0", port=8053, debug=False)
