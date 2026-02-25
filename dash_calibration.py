@@ -227,14 +227,13 @@ app.layout = dbc.Container([
             html.H1("Filterkalibrierung"),
             html.H4("Bitte die Slider auf die gewünschten Werte einstellen!"),
             html.Div(html.Img(src="/filter_calibrate")),
-            html.P("", id="settings"),
-            html.P("H-Filter"),
+            html.P("H-Filter", id="p-h-filter"),
             dcc.RangeSlider(id="slider-h", min=0, max=180, value=[0, 180], allowCross=False),
-            html.P("S-Filter"),
+            html.P("S-Filter", id="p-s-filter"),
             dcc.RangeSlider(id="slider-s", min=0, max=255, value=[0, 255], allowCross=False),
-            html.P("V-Filter"),
+            html.P("V-Filter", id="p-v-filter"),
             dcc.RangeSlider(id="slider-v", min=0, max=255, value=[0, 255], allowCross=False),
-            html.P("Kantenschwellwert"),
+            html.P("Kantenschwellwert", id="p-edge"),
             dcc.RangeSlider(id="slider-edge", min=0, max=255, value=[0, 255], allowCross=False),
         ])
     ]),
@@ -247,6 +246,20 @@ app.layout = dbc.Container([
     ])
 ])
 
+@app.callback(
+    Output("slider-h", "style"),
+    Output("slider-s", "style"),
+    Output("slider-v", "style"),
+    Output("p-h-filter", "style"),
+    Output("p-s-filter", "style"),
+    Output("p-v-filter", "style"),
+    Input("toggle-adaptive","value")
+)
+def switch_adaptive(value):
+    if value:
+        return ({"display":"none"}, {"display":"none"}, {"display":"none"}, {"display":"none"}, {"display":"none"}, {"display":"none"})
+    else:
+        return ({"display":"block"}, {"display":"block"}, {"display":"block"}, {"display":"block"}, {"display":"block"}, {"display":"block"})
 
 @app.callback(
     Output("status-save", "children"),
@@ -291,7 +304,10 @@ def read_line_settings(n_clicks, value_thresh, value_min_line, value_max_gap):
 
 
 @app.callback(
-    Output("settings", "children"),
+    Output("p-h-filter", "children"),
+    Output("p-s-filter", "children"),
+    Output("p-v-filter", "children"),
+    Output("p-edge", "children"),
     Input("slider-h", "value"),
     Input("slider-s", "value"),
     Input("slider-v", "value"),
@@ -317,7 +333,7 @@ def update_p(value_h, value_s, value_v, value_crop_h, value_crop_w, value_edge):
     if value_edge is not None:
         config_edge = value_edge
 
-    return f"H-Filter: {value_h}, S-Filter: {value_s}, V-Filter: {value_v}"
+    return (f"H-Filter: {config_h}", f"S-Filter: {config_s}", f"V-Filter: {config_v}", f"Kantenschwellwert: {config_edge}")
 
 
 if __name__ == "__main__":
