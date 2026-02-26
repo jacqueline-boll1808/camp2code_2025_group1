@@ -81,241 +81,6 @@ navbar = dbc.NavbarSimple(
     className="mb-4"
 )
 
-# app.layout = html.Div([
-#     navbar,
-#     dbc.Row([html.H1('Fahren mit dem Raspberry PI')]),
-#     dbc.Row([
-#         dbc.Col(dcc.Input(id="csv_input", type="text", placeholder="Dateiname z.B. Mode_1.csv",
-#             style={
-#                 "height": "50px",     
-#                 "fontSize": "18px",
-#                 "padding": "10px",
-#                 "borderRadius": "12px",
-#                 "border": "1px solid #aaa",
-#                 "width": "100%"         
-#             }
-#         )),
-
-#         dbc.Col(
-#             html.Button(
-#                 html.Div(
-#                     [
-#                         html.Div(
-#                             "⏳",  # Sanduhr-Symbol
-#                             style={
-#                                 "fontSize": "20px",
-#                                 "marginRight": "10px"
-#                             }
-#                         ),
-#                         html.Span("LADEN", style={"fontSize": "18px", "fontWeight": "bold"})
-#                     ],
-#                     style={"display": "flex", "alignItems": "center", "justifyContent": "center"}
-#                 ),
-#                 id="load_button",
-#                 n_clicks=0,
-#                 style={
-#                     "display": "flex",
-#                     "alignItems": "center",
-#                     "justifyContent": "center",
-#                     "width": "180px",
-#                     "borderRadius": "12px",
-#                     "padding": "10px",
-#                     "cursor": "pointer"
-#                 }
-#             )
-#         ),
-#         dbc.Col(dcc.Dropdown(
-#             id='data_drop',
-#             placeholder='Angezgeigte Daten'
-#         )),
-#     ]),
-
-#     dbc.Row([dcc.Graph(id='plot_csv')]),
-#     dbc.Row([
-#         dbc.Col([html.P('Speed-Max')]),
-#         dbc.Col([html.P('Speed-Min')]),
-#         dbc.Col([html.P('Average-Speed')]),
-#         dbc.Col([html.P('Strecke')]),
-#         dbc.Col([html.P('Fahrzeit')])
-#     ]),
-#     dbc.Row([
-#         dbc.Col([html.Div(id='spd_max')]),
-#         dbc.Col([html.Div(id='spd_min')]),
-#         dbc.Col([html.Div(id='spd_aver')]),
-#         dbc.Col([html.Div(id='way')]),
-#         dbc.Col([html.Div(id='full_time')])
-#     ]),   
-
-    
-#     dbc.Row([dcc.Graph(id='plot')]),
-#     dbc.Row([
-#         dbc.Col([html.P('Live Speed-Max')]),
-#         dbc.Col([html.P('Live Speed-Min')]),
-#         dbc.Col([html.P('Live Average-Speed')]),
-#         dbc.Col([html.P('Live Strecke')]),
-#         dbc.Col([html.P('Live Fahrzeit')])
-#     ]),
-#     dbc.Row([
-#         dbc.Col([html.Div(id='live_spd_max')]),
-#         dbc.Col([html.Div(id='live_spd_min')]),
-#         dbc.Col([html.Div(id='live_spd_aver')]),
-#         dbc.Col([html.Div(id='live_way')]),
-#         dbc.Col([html.Div(id='live_full_time')])
-#     ]),   
-
-#         dbc.Row([
-#         dbc.Col([html.P('Wählen Sie einen Mode')]),
-#         dbc.Col([html.P('Geben Sie für Fahrmodi 3, 4 und 7 eine Distanz ein')]),
-#         dbc.Col([html.P('Kalibrierbutton und Kalibrierfortschritt')])  
-#     ]),
-
-#     dbc.Row([
-#         dbc.Col(dcc.Dropdown(
-#             id='mode',
-#             options=[{'label': f'Mode {i}', 'value': f'mode{i}'} for i in range(1, 8)],
-#             placeholder='Mode auswählen'
-#         )),
-#         dbc.Col(dcc.Input(id="input_distance", type="number", placeholder="Distanz [cm]")),
-#         dbc.Col(dbc.Progress(id="calib_progress", value=0, striped=True, animated=True,
-#             style={
-#                 "width": "60%",           
-#                 "borderRadius": "12px",
-#             })) 
-#     ]),
-
-#     dbc.Row([
-#         # START Button
-#         dbc.Col(
-#             html.Button(
-#                 html.Div(
-#                     [
-#                         html.Div(
-#                             "",
-#                             style={
-#                                 "width": "22px",
-#                                 "height": "22px",
-#                                 "borderRadius": "50%",
-#                                 "backgroundColor": "green",
-#                                 "marginRight": "10px"
-#                             }
-#                         ),
-#                         html.Span("START", style={"fontSize": "18px", "fontWeight": "bold"})
-#                     ],
-#                     style={"display": "flex", "alignItems": "center", "justifyContent": "center"}
-#                 ),
-#                 id="start_button",
-#                 n_clicks=0,
-#                 style={
-#                     "width": "180px",
-#                     "borderRadius": "12px",
-#                     "padding": "10px",
-#                     "cursor": "pointer"
-#                 }
-#             )
-#         ),
-
-#         # STOP Button
-#         dbc.Col(
-#             html.Button(
-#                 [
-#                     html.Div(
-#                         "",
-#                         style={
-#                             "width": "22px",
-#                             "height": "22px",
-#                             "borderRadius": "50%",
-#                             "backgroundColor": "red",
-#                             "marginRight": "10px"
-#                         }
-#                     ),
-#                     html.Span("STOP", style={"fontSize": "18px", "fontWeight": "bold"})
-#                 ],
-#                 id="stop_button",
-#                 style={
-#                     "display": "flex",
-#                     "alignItems": "center",
-#                     "justifyContent": "center",
-#                     "width": "180px",
-#                     "borderRadius": "12px",
-#                     "padding": "10px",
-#                     "cursor": "pointer"
-#                 }
-#             )
-#         ),
-
-        
-#         dbc.Col(
-#         html.Button(
-#             html.Div(
-#                 [
-#                     html.Div("⚙️", style={
-#                         "fontSize": "20px",
-#                         "marginRight": "10px"
-#                     }),
-#                     html.Span(id="calib_button_text", children="KALIBRIEREN", 
-#                             style={"fontSize": "18px", "fontWeight": "bold"})
-#                 ],
-#                 style={"display": "flex", "alignItems": "center", "justifyContent": "center"}
-#             ),
-#             id="calibrate_button",
-#             n_clicks=0,
-#             style={
-#                 "display": "flex",
-#                 "alignItems": "center",
-#                 "justifyContent": "center",
-#                 "width": "280px",
-#                 "borderRadius": "12px",
-#                 "padding": "10px",
-#                 "cursor": "pointer"
-#                 }
-#             )
-#         )
-
-
-#     ]),
-#     dbc.Row([
-#         dbc.Col(dcc.Input(id="csv_save", type="text", placeholder="Dateiname z.B. Mode_1.csv",
-#             style={
-#                 "height": "50px",     
-#                 "fontSize": "18px",
-#                 "padding": "10px",
-#                 "borderRadius": "12px",
-#                 "border": "1px solid #aaa",
-#                 "width": "100%"         
-#             }
-#         )),
-#         dbc.Col(
-#             html.Button(
-#                 html.Div(
-#                     [
-#                         html.Div(
-#                             "💾",  # Disketten-Symbol
-#                             style={
-#                                 "fontSize": "20px",
-#                                 "marginRight": "10px"
-#                             }
-#                         ),
-#                         html.Span("SPEICHERN", style={"fontSize": "18px", "fontWeight": "bold"})
-#                     ],
-#                     style={"display": "flex", "alignItems": "center", "justifyContent": "center"}
-#                 ),
-#                 id="save_button",
-#                 n_clicks=0,
-#                 style={
-#                     "display": "flex",
-#                     "alignItems": "center",
-#                     "justifyContent": "center",
-#                     "width": "200px",
-#                     "borderRadius": "12px",
-#                     "padding": "10px",
-#                     "cursor": "pointer",
-#                 }
-#             )
-#         )
-#     ]),
-#     dbc.Row([html.Div(id="status", style={"marginTop": "15px", "fontWeight": "bold"})]),
-#     dbc.Row([dcc.Interval(id="interval-update", interval=500, n_intervals=0)])
-# ])
 app.layout = dbc.Container(
     [
         navbar,
@@ -366,7 +131,7 @@ app.layout = dbc.Container(
                                     md=3
                                 ),
                                 dbc.Col(
-                                    dcc.Dropdown(id="data_drop", placeholder="Angezeigte Daten"),
+                                    dbc.Select(id="data_drop", placeholder="Angezeigte Daten"),
                                     md=3
                                 )
                             ],
@@ -426,7 +191,8 @@ app.layout = dbc.Container(
                         dbc.Row(
                             [
                                 dbc.Col(
-                                    dcc.Dropdown(
+
+                                    dbc.Select(
                                         id="mode",
                                         options=[{"label": f"Mode {i}", "value": f"mode{i}"} for i in range(1, 8)],
                                         placeholder="Mode auswählen"
@@ -644,6 +410,7 @@ def update_live_graph(n) -> go.Figure:
 
     df_live = car.driving_dataframe
     fig = go.Figure()
+    fig.layout.template = "plotly_dark"
     if not df_live.empty:
         for col in df_live.columns:
             template = f"<b>{col}: %{{y}}</b><br>%{{x|%Y/%m/%d<br>%H:%M:%S.%L}}"
@@ -713,7 +480,7 @@ def update_stats(n) -> tuple:
 # LOAD CSV
 # -------------------------------------------
 @app.callback(Output("plot_csv", "figure", allow_duplicate=True), Output("data_drop", "options"), Input("load_button", "n_clicks"),
-              State("csv_input", "value"), prevent_initial_call=True)
+              State("csv_input", "value"), prevent_initial_call="initial_duplicate")
 def load_csv(n: int, filename: str) -> go.Figure:
     """
     Loads csv and returns go.Figure with csv data. 
@@ -728,11 +495,14 @@ def load_csv(n: int, filename: str) -> go.Figure:
     global df
 
     if not filename:
-        return go.Figure(layout=go.Layout(title="Bitte Dateiname eingeben")), []
+        fig = go.Figure(layout=go.Layout(title="Bitte Dateiname eingeben"))
+        fig.layout.template = "plotly_dark"
+        return fig, []
     
     try:
         df = pd.read_csv(filename)
-        fig = go.Figure()     
+        fig = go.Figure()    
+        fig.layout.template = "plotly_dark" 
         for col in df.columns:
             template = f"<b>{col}: %{{y}}</b><br>%{{x|%Y/%m/%d%H:%M:%S.%L}}"
             if col != "timestamp":
@@ -751,11 +521,12 @@ def load_csv(n: int, filename: str) -> go.Figure:
             for col in df.columns
             if col != "timestamp"
         ]
-        
         return fig, options
     
     except Exception as e:
-        return go.Figure(layout=go.Layout(title=f"Fehler: {e}")), []
+        fig = go.Figure(layout=go.Layout(title=f"Fehler: {e}"))
+        fig.layout.template = "plotly_dark"
+        return fig, []
 
 
 # -------------------------------------------
@@ -775,7 +546,8 @@ def show_csv_value(selected: str) -> go.Figure:
         go.Figure: Updated figure
     """
     global df
-    fig = go.Figure()  
+    fig = go.Figure()
+    fig.layout.template = "plotly_dark"  
     template = f"<b>{selected}: %{{y}}</b><br>%{{x|%Y/%m/%d%H:%M:%S.%L}}"
     fig.add_trace(go.Scatter(
                     x=pd.to_datetime(df["timestamp"]),
