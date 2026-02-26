@@ -103,8 +103,49 @@ class OpenCvCar(CamCar):
         final_mask = cv2.erode(final_mask, kernel, iterations=1)
         return final_mask
 
+    def calculate_angle_with_contours(self, contours, hierarchy) -> int:
+        try:
+            angle_sum = 0
+            weight_sum = 0
+            average_angle = 0
 
-    def calculate_angle(self, lines) -> int:
+            for cnt in contours:
+                if cv2.contourArea(cnt) < self.min_area:
+                    continue
+                rect = cv2.minAreaRect(cnt)
+                rw, rh = rect[1]
+                length = math.sqrt(rw**2 + rh**2)
+                if length < self.min_length:
+                    continue
+                ratio = min(rw,rh)/max(rw,rh)
+                if ratio < self.max_ratio:
+                    continue
+
+                cx = int(rect[0][0])
+                vx, vy, _, _ = cv2.fitLine(cnt, cv2.DIST_L2, 0, 0.01, 0.01)
+                angle_rad = np.arctan2(vy, vx)
+                angle = np.degrees(angle_rad)
+                if angle < 0:
+                    angle += 180
+                
+                vertical_position = cx[0]
+
+                weight = vertical_position**2 + length**2
+
+                angle_sum += angle * weight
+                weight_sum += weight
+                if self.__DEBUG:
+                    print(f"angle:{angle:.2f} length:{length:.2f} weight:{weight:.2f} x1;y1: {cx[0]};{cx[1]} vx;vy: {vx};{vy} angle_sum:{angle_sum}")
+            if weight_sum > 0:
+                average_angle = angle_sum / weight_sum
+                if self.__DEBUG:
+                    print(average_angle)
+                    print("*"*30)
+                return int(average_angle + 0.5)
+        except:
+            return None
+
+    def calculate_angle_with_lines(self, lines: np.ndarray) -> int:
         if isinstance(lines, np.ndarray):
             angle_sum = 0
             weight_sum = 0
