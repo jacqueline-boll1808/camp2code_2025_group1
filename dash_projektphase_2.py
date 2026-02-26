@@ -1,9 +1,42 @@
 import dash
-from dash import html, dcc
+from dash import html, dcc, Input, Output, State
 import dash_bootstrap_components as dbc
+import json
+import os
+
+from src.opencvcar import OpenCvCar
+
+# Get path of dash app to load json
+dirpath = os.path.dirname(os.path.abspath(__file__))
+path = dirpath + "/helpers/config.json"
+data = {}
+try:
+    with open(path, "r") as f:
+        data = json.load(f)
+        turning_offset = data["turning_offset"]
+        forward_A = data["forward_A"]
+        forward_B = data["forward_B"]   
+        filter_h = data["filter_h"]
+        filter_s = data["filter_s"]
+        filter_v = data["filter_v"]
+        thresh_line = data["thresh_line"]
+        thresh_edge = data["thresh_edge"]
+        max_line_gap = data["max_line_gap"]
+        min_line = data["min_line"]
+        crop_h = data["crop_h"]
+        crop_w = data["crop_w"]
+except:
+    print("Keine geeignete Datei config.json gefunden, Abbruch!")
+    exit()
+else:
+    print("config.json geladen...")
 
 external_stylesheets = [dbc.themes.DARKLY]
 app = dash.Dash(__name__, external_stylesheets=external_stylesheets)
+
+opencv_car = OpenCvCar(turning_offset, forward_A, forward_B, flag_calibrated=True,
+                       filter_h = filter_h, filter_s=filter_s, filter_v=filter_v, crop_h = crop_h,
+                       crop_w=crop_w, min_len_line=min_line, max_line_gap=max_line_gap, line_thresh=thresh_line, edge=thresh_edge)
 
 # -----------------------------
 # NAVIGATION BAR
@@ -48,9 +81,72 @@ app.layout = dbc.Container(
                                         }
                                     ),
                                     style={"textAlign": "center", "marginTop": "20px"}
-                                )
-                            ]
-                        )
+                                ),
+                        # ---------------- Buttons ----------------
+                        html.H5("Steuerung"),
+                        dbc.Row(
+                            [
+                                dbc.Col(
+                                    html.Button(
+                                        html.Div(
+                                            [
+                                                html.Div(
+                                                    "",
+                                                    style={
+                                                        "width": "22px",
+                                                        "height": "22px",
+                                                        "borderRadius": "50%",
+                                                        "backgroundColor": "green",
+                                                        "marginRight": "10px"
+                                                    }
+                                                ),
+                                                html.Span("START", style={"fontSize": "18px", "fontWeight": "bold"})
+                                            ],
+                                            style={"display": "flex", "alignItems": "center", "justifyContent": "center"}
+                                        ),
+                                        id="start_button",
+                                        n_clicks=0,
+                                        style={
+                                            "width": "180px",
+                                            "borderRadius": "12px",
+                                            "padding": "10px",
+                                            "cursor": "pointer"
+                                        }
+                                    ),
+                                    md=4
+                                ),
+                                dbc.Col(
+                                    html.Button(
+                                        [
+                                            html.Div(
+                                                "",
+                                                style={
+                                                    "width": "22px",
+                                                    "height": "22px",
+                                                    "borderRadius": "50%",
+                                                    "backgroundColor": "red",
+                                                    "marginRight": "10px"
+                                                }
+                                            ),
+                                            html.Span("STOP", style={"fontSize": "18px", "fontWeight": "bold"})
+                                        ],
+                                        id="stop_button",
+                                        style={
+                                            "display": "flex",
+                                            "alignItems": "center",
+                                            "justifyContent": "center",
+                                            "width": "180px",
+                                            "borderRadius": "12px",
+                                            "padding": "10px",
+                                            "cursor": "pointer"
+                                        }
+                                    ),
+                                    md=4
+                                ),
+                            ],
+                            className="mb-4"
+                        ),
+                        ])
                     ],
                     className="mb-4"
                 ),
