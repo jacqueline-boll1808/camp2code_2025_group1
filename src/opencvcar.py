@@ -1,6 +1,7 @@
 from src.camcar import CamCar
 import cv2
 import numpy as np
+import math
 
 class OpenCvCar(CamCar):
     def __init__(self, turning_offset: int = 0, 
@@ -17,7 +18,8 @@ class OpenCvCar(CamCar):
                  min_len_line: int= 20,
                  max_line_gap: int = 10,
                  line_thresh: int = 20,
-                 edge: list= [0,255]) -> None:
+                 edge: list= [0,255],
+                 debug = False) -> None:
         super().__init__(turning_offset, forward_A, forward_B, steering_angle, speed)
         self.__flag_calibrated = flag_calibrated
         self.__filter_h = filter_h
@@ -29,6 +31,7 @@ class OpenCvCar(CamCar):
         self.__max_line_gap = max_line_gap
         self.__line_thresh = line_thresh
         self.__edge = edge
+        self.__DEBUG = debug
     
     @property
     def flag_calibrated(self):
@@ -100,3 +103,32 @@ class OpenCvCar(CamCar):
         final_mask = cv2.erode(final_mask, kernel, iterations=1)
         return final_mask
 
+
+    def calculate_angle(self, lines):
+        if isinstance(lines, np.ndarray):
+            angle_sum = 0
+            weight_sum = 0
+            average_angle = 0
+            for line in lines:
+                x1, y1, x2, y2 = line[0]
+
+                angle = math.degrees(math.atan2(y2-y1, x2-x1))
+                if angle < 0:
+                    angle +=180
+
+                length = math.sqrt((x2-x1)**2 + (y2-y1)**2)
+                vertical_position = y1 + y2
+
+                weight = vertical_position**2 + length**2
+
+                angle_sum += angle * weight
+                weight_sum += weight
+                if self.__DEBUG:
+                    print(f"angle:{angle:.2f} length:{length:.2f} weight:{weight:.2f} x1;y1: {x1};{y1} x2;y2: {x2};{y2} angle_sum:{angle_sum}")
+            if weight_sum > 0:
+                average_angle = angle_sum / weight_sum
+                if self.__DEBUG:
+                    print(average_angle)
+                    print("*"*30)
+                return int(average_angle + 0.5)
+        return 0
