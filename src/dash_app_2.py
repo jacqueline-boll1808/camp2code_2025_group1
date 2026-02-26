@@ -7,7 +7,7 @@ from dash import Dash, html, dcc
 from dash.dependencies import Input, Output, State
 from dash import callback_context, no_update
 
-from src.camcar_2 import CamCar
+from src.camcar_2_polygon import CamCar
 
 
 CAR = CamCar(

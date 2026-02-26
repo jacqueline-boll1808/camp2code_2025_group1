@@ -398,6 +398,26 @@ class CamCar(BaseCar):
         return out
 
 
+    def get_raw_frame(self):
+        return self.proc_frame
+
+
+    def get_status(self):
+        return {
+            "ref": None if self.proc_ref is None else [int(self.proc_ref[0]), int(self.proc_ref[1])],
+            "vp": None if self.proc_vp is None else [int(self.proc_vp[0]), int(self.proc_vp[1])],
+            "angle": self.proc_angle,
+            "lines": [
+                {"x1":int(x1),"y1":int(y1),"x2":int(x2),"y2":int(y2)}
+                for (x1,y1,x2,y2,*_) in (self.proc_lines or [])
+            ],
+            "lines_count": len(self.proc_lines)
+        }
+
+
+    def stop(self):
+        self._stop = True
+
     # ===========================================================
     # Streams
     # ===========================================================
@@ -427,22 +447,3 @@ class CamCar(BaseCar):
                 yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + jpeg.tobytes() + b"\r\n\r\n"
 
 
-    def get_raw_frame(self):
-        return self.proc_frame
-
-
-    def get_status(self):
-        return {
-            "ref": None if self.proc_ref is None else [int(self.proc_ref[0]), int(self.proc_ref[1])],
-            "vp": None if self.proc_vp is None else [int(self.proc_vp[0]), int(self.proc_vp[1])],
-            "angle": self.proc_angle,
-            "lines": [
-                {"x1":int(x1),"y1":int(y1),"x2":int(x2),"y2":int(y2)}
-                for (x1,y1,x2,y2,*_) in (self.proc_lines or [])
-            ],
-            "lines_count": len(self.proc_lines)
-        }
-
-
-    def stop(self):
-        self._stop = True

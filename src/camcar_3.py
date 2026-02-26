@@ -1,89 +1,108 @@
-# src/camcar_4.py
-
+# src/camcar_3.py
 import threading
 import time
 import requests
 import cv2
 import numpy as np
 import math
-
 from src.basecar import BaseCar
-
 
 class CamCar(BaseCar):
     """
-    Vision + Autosteering + Manual override + Polygon ROI
+    CamCar v3 – inhaltlich wie camcar_2_polygon, aber mit Manual-Override.
     """
 
-    def __init__(
-        self,
-        stream_url="http://192.168.0.44:8080/?action=stream",
-        frame_width=320,
-        frame_height=240,
-        rotate_degrees=180,
-    ):
+    def __init__(self,
+                 stream_url="http://192.168.0.44:8080/?action=stream",
+                 frame_width=320,
+                 frame_height=240,
+                 rotate_degrees=180,
+                 reject_deg=4.0):
+
         BaseCar.__init__(self)
 
+        self.servo_angle_filtered = None
+        # Streaming
         self.stream_url = stream_url
         self.frame_width = frame_width
         self.frame_height = frame_height
         self.rotate_degrees = rotate_degrees
+        self.reject_deg = reject_deg
 
-        # ---- MANUAL OVERRIDE ----
-        self.manual_override = False
-        self.manual_angle = 90
-        self.manual_speed = 0
+        # Polygon-ROI (wie camcar_2_polygon)
+        self.crop_poly = [
+            (int(self.frame_width*0.3), int(self.frame_height*0.2)),
+            (int(self.frame_width*0.7), int(self.frame_height*0.2)),
+            (self.frame_width-1,        int(self.frame_height*0.9)),
+            (0,                         int(self.frame_height*0.9))
+        ]
 
-        # ---- Steering reference ----
-        self.x_ref = int(frame_width * 0.5)
-        self.y_ref_frac = 0.70
-        self.y_ref = int(frame_height * self.y_ref_frac)
+        # HSV
+        self.hsv_lower = np.array([0, 0, 0], dtype=np.uint8)
+        self.hsv_upper = np.array([179, 255, 255], dtype=np.uint8)
 
-        # ---- Polygonales ROI (Trapez) ----
-        self.roi_polygon = np.array([
-            [int(self.frame_width*0.15), int(self.frame_height*0.3)],
-            [int(self.frame_width*0.85), int(self.frame_height*0.3)],
-            [self.frame_width-1,         self.frame_height-20],
-            [0,                          self.frame_height-20]
-        ], dtype=np.int32)
-
-        # Visualization helpers
-        self.last_y_ref = self.y_ref
-
-        # Filter für Servo
-        self.servo_angle_filtered = None
-
-        # Vision Thresholds
-        self.hsv_lower = np.array([0,0,0], dtype=np.uint8)
-        self.hsv_upper = np.array([179,255,70], dtype=np.uint8)
-
+        # Canny / Hough
         self.canny_low = 100
         self.canny_high = 200
-
         self.hough_threshold = 20
         self.hough_minlength = 20
         self.hough_maxgap = 10
 
-        # Pipeline states
-        self.latest_frame = None
+        # Pipeline state
         self.proc_frame = None
         self.proc_edges = None
         self.proc_pre = None
         self.proc_lines = []
         self.proc_vp = None
         self.proc_angle = None
-        self.proc_frame_id = 0
+        self.proc_ref = None
 
-        # Thread control
+        # Referenzpunkt
+        self.y_ref_frac = 0.70
+
+        # Manual override
+        self.manual_override = False
+        self.manual_angle = 90
+        self.manual_speed = 0
+
+        # Debug-Metriken
+        self.debug_mask_ratio = None   # Anteil 1er in pre_full
+        self.debug_edges_nz  = None    # Anzahl Kantenpixel
+
+        # Reader
+        self.latest_frame = None
         self._stop = False
 
         threading.Thread(target=self._reader, daemon=True).start()
         threading.Thread(target=self._processing_loop, daemon=True).start()
 
+    # -------------------- Public Setter --------------------
+    def set_hsv_range(self, h_low, s_low, v_low, h_high, s_high, v_high):
+        h_low  = max(0, min(179, int(h_low)))
+        h_high = max(0, min(179, int(h_high)))
+        s_low  = max(0, min(255, int(s_low)))
+        s_high = max(0, min(255, int(s_high)))
+        v_low  = max(0, min(255, int(v_low)))
+        v_high = max(0, min(255, int(v_high)))
+        hl, hh = sorted([h_low, h_high])
+        sl, sh = sorted([s_low, s_high])
+        vl, vh = sorted([v_low, v_high])
+        self.hsv_lower = np.array([hl, sl, vl], dtype=np.uint8)
+        self.hsv_upper = np.array([hh, sh, vh], dtype=np.uint8)
 
-    # =====================================================================
-    # READER
-    # =====================================================================
+    def set_canny_params(self, low, high):
+        self.canny_low = max(0, min(300, int(low)))
+        self.canny_high = max(1, min(300, int(high)))
+
+    def set_hough_params(self, threshold, minlength, maxgap):
+        self.hough_threshold = int(threshold)
+        self.hough_minlength = int(minlength)
+        self.hough_maxgap = int(maxgap)
+
+    def set_crop_polygon(self, points):
+        self.crop_poly = [(int(x), int(y)) for (x, y) in points]
+
+    # -------------------- Threads --------------------
     def _reader(self):
         buf = b""
         while not self._stop:
@@ -98,336 +117,295 @@ class CamCar(BaseCar):
                     if a != -1 and b != -1 and b > a:
                         jpg = buf[a:b+2]
                         buf = buf[b+2:]
-                        img = cv2.imdecode(np.frombuffer(jpg, np.uint8),
-                                           cv2.IMREAD_COLOR)
+                        img = cv2.imdecode(np.frombuffer(jpg, np.uint8), cv2.IMREAD_COLOR)
                         if img is not None:
                             self.latest_frame = img
-            except:
+            except Exception:
                 time.sleep(0.05)
 
-
-    # =====================================================================
-    # PROCESS LOOP
-    # =====================================================================
     def _processing_loop(self):
         while not self._stop:
             self.process()
             time.sleep(0.02)
 
-
-    # =====================================================================
-    # PROCESS()
-    # =====================================================================
+    # -------------------- Core --------------------
     def process(self):
         frame = self._prepare_frame()
         if frame is None:
+            self.proc_frame = None
+            self.proc_pre = None
+            self.proc_edges = None
+            self.proc_lines = []
+            self.proc_vp = None
+            self.proc_angle = None
+            self.proc_ref = None
             return
 
         self.proc_frame = frame.copy()
 
-        H, W = frame.shape[:2]
-
-        # dynamisch y_ref aktualisieren
-        self.y_ref = int(self.y_ref_frac * H)
-        self.last_y_ref = self.y_ref
-
-        # -------------------------------------------------------------
-        # POLYGON-MASKE (ROI)
-        # -------------------------------------------------------------
-        mask_poly = np.zeros((H, W), dtype=np.uint8)
-        cv2.fillPoly(mask_poly, [self.roi_polygon], 255)
-
-        # frame maskieren
-        frame_roi = cv2.bitwise_and(frame, frame, mask=mask_poly)
-
         # HSV & Maske
-        hsv = cv2.cvtColor(frame_roi, cv2.COLOR_BGR2HSV)
+        hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
         mask = cv2.inRange(hsv, self.hsv_lower, self.hsv_upper)
+        H, W = mask.shape[:2]
 
-        # median blur
-        med = cv2.medianBlur(mask, 13)
+        # Referenzpunkt
+        self.x_ref = int(self.frame_width * 0.5)
+        self.y_ref = int(self.frame_height * self.y_ref_frac)
+        self.proc_ref = (self.x_ref, self.y_ref)
 
-        # preproc image speichern
-        self.proc_pre = cv2.cvtColor(med, cv2.COLOR_GRAY2BGR)
+        # Polygon-Maske
+        poly_np = np.array(self.crop_poly, dtype=np.int32)
+        roi_mask = np.zeros((H, W), dtype=np.uint8)
+        cv2.fillPoly(roi_mask, [poly_np], 255)
 
-        # Canny
-        edges = cv2.Canny(med, self.canny_low, self.canny_high)
+        # Preproc in ROI
+        median_blurred = cv2.medianBlur(mask, 13)
+        pre_full = cv2.bitwise_and(median_blurred, roi_mask)
+        self.proc_pre = cv2.cvtColor(pre_full, cv2.COLOR_GRAY2BGR)
 
-        # edges ebenfalls polys maskieren
-        edges = cv2.bitwise_and(edges, edges, mask=mask_poly)
-        self.proc_edges = edges
+        # Fallback-Logik (wenn Maske „zu offen“ ist)
+        mask_ratio = float(np.count_nonzero(pre_full)) / (pre_full.size + 1e-9)
+        self.debug_mask_ratio = mask_ratio
 
-        # -------------------------------------------------------------
-        # HOUGH
-        # -------------------------------------------------------------
+        if mask_ratio > 0.95:
+            gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+            src_for_canny = cv2.bitwise_and(gray, roi_mask)
+        else:
+            src_for_canny = pre_full
+
+        # Canny + ROI
+        edges_full = cv2.Canny(src_for_canny, self.canny_low, self.canny_high)
+        edges_full = cv2.bitwise_and(edges_full, roi_mask)
+        self.proc_edges = edges_full
+        self.debug_edges_nz = int(np.count_nonzero(edges_full))
+
+        # Hough
         raw = cv2.HoughLinesP(
-            edges, 1, np.pi/180,
+            edges_full, 1, np.pi/180,
             threshold=self.hough_threshold,
             minLineLength=self.hough_minlength,
             maxLineGap=self.hough_maxgap
         )
 
-        if raw is None:
-            self.proc_lines = []
-            return
+        # Endpunkte im Polygon halten
+        remapped = []
+        if raw is not None:
+            for L in raw:
+                x1, y1, x2, y2 = L[0]
+                inside1 = cv2.pointPolygonTest(poly_np, (float(x1), float(y1)), False) >= 0
+                inside2 = cv2.pointPolygonTest(poly_np, (float(x2), float(y2)), False) >= 0
+                if inside1 and inside2:
+                    remapped.append([[x1, y1, x2, y2]])
+        raw = np.array(remapped, dtype=np.int32) if remapped else None
+        self.proc_lines = self._filter_lines(raw)
 
-        # shape: (N,1,4) -> (N,4)
-        lines = raw.reshape(-1, 4)
-
-        # ---- ROI Grenzen nur EINMAL berechnen ----
-        xmin = self.roi_polygon[:, 0].min()
-        xmax = self.roi_polygon[:, 0].max()
-        margin = 40
-
-        left_limit  = xmin + margin
-        right_limit = xmax - margin
-
-        # ---- Polygon-Randlinien entfernen (vektorisiert) ----
-        x1 = lines[:, 0]
-        x2 = lines[:, 2]
-
-        mask_not_left  = ~((x1 < left_limit)  & (x2 < left_limit))
-        mask_not_right = ~((x1 > right_limit) & (x2 > right_limit))
-
-        mask_roi = mask_not_left & mask_not_right
-
-        lines = lines[mask_roi]
-
-        dx = lines[:, 2] - lines[:, 0]
-        dy = lines[:, 3] - lines[:, 1]
-
-        # Toleranz (z.B. 10°)
-        angle_tol = np.deg2rad(3)
-        tan_tol = np.tan(angle_tol)
-
-        # Horizontal: |dy/dx| klein
-        mask_horizontal = np.abs(dy) <= np.abs(dx) * tan_tol
-
-        # Vertikal: |dx/dy| klein
-        mask_vertical = np.abs(dx) <= np.abs(dy) * tan_tol
-
-        # je nachdem was du willst:
-        mask_hv = mask_horizontal | mask_vertical
-        self.proc_lines = lines[~mask_hv].tolist()
-        # -------------------------------------------------------------
-        # VP
-        # -------------------------------------------------------------
-        vp = self._calc_vp(self.proc_lines)
-        self.proc_vp = None if vp is None else vp
-
-        # -------------------------------------------------------------
-        # ANGLE
-        # -------------------------------------------------------------
+        # VP & Winkel
+        segs = [np.array([[x1, y1], [x2, y2]]) for x1, y1, x2, y2, *_ in self.proc_lines]
+        vp = self._calc_vp(segs)
+        self.proc_vp = None if vp is None else vp.astype(int)
         self.proc_angle = self._calc_angle(self.proc_vp)
 
-        self.proc_frame_id += 1
-
-
-    # =====================================================================
-    # PREPARE FRAME
-    # =====================================================================
     def _prepare_frame(self):
         if self.latest_frame is None:
             return None
-        img = cv2.resize(self.latest_frame,
-                         (self.frame_width, self.frame_height))
-        if self.rotate_degrees == 180:
+        img = cv2.resize(self.latest_frame, (self.frame_width, self.frame_height))
+        if self.rotate_degrees == 90:
+            img = cv2.rotate(img, cv2.ROTATE_90_CLOCKWISE)
+        elif self.rotate_degrees == 180:
             img = cv2.rotate(img, cv2.ROTATE_180)
+        elif self.rotate_degrees == 270:
+            img = cv2.rotate(img, cv2.ROTATE_90_COUNTERCLOCKWISE)
         return img
 
+    def _filter_lines(self, raw):
+        if raw is None:
+            return []
+        MIN_M = math.tan(math.radians(self.reject_deg))
+        MAX_M = math.tan(math.radians(90 - self.reject_deg))
+        out = []
+        for L in raw:
+            x1, y1, x2, y2 = L[0]
+            dx, dy = x2 - x1, y2 - y1
+            m = 1e9 if dx == 0 else dy / dx
+            if not (MIN_M <= abs(m) <= MAX_M):
+                continue
+            length2 = dx*dx + dy*dy
+            if length2 < 25*25:
+                continue
+            c = y2 - m*x2
+            out.append([x1, y1, x2, y2, m, c, length2])
+        out.sort(key=lambda x: x[6], reverse=True)
+        return out[:10]
 
-    # =====================================================================
-    # CALC VP
-    # =====================================================================
-    def _calc_vp(self, lines):
-        if not lines:
+    def _perp(self, a):
+        return np.array([-a[1], a[0]])
+
+    def _calc_vp(self, segs):
+        if not segs:
             return None
-
         ints = []
-        for i,(x1,y1,x2,y2) in enumerate(lines):
-            p1 = np.array([x1,y1])
-            p2 = np.array([x2,y2])
-            da = p1 - p2
-
-            for (x3,y3,x4,y4) in lines[i+1:]:
-                p3 = np.array([x3,y3])
-                p4 = np.array([x4,y4])
-                db = p3 - p4
-                dp = p1 - p3
-
-                dap = np.array([-da[1], da[0]])
+        for i, s1 in enumerate(segs):
+            for s2 in segs[i+1:]:
+                da = s1[0] - s1[1]
+                db = s2[0] - s2[1]
+                dp = s1[0] - s2[0]
+                dap = self._perp(da)
                 denom = np.dot(dap, db)
                 if denom == 0:
                     continue
-
-                pt = (np.dot(dap, dp) / denom) * db + p3
+                pt = (np.dot(dap, dp) / denom) * db + s2[0]
                 ints.append(pt)
+        return None if not ints else np.median(np.array(ints), axis=0)
 
-        if not ints:
-            return None
-
-        return np.median(np.array(ints), axis=0).astype(int)
-
-
-    # =====================================================================
-    # CALC ANGLE (always calculate, only drive when auto)
-    # =====================================================================
     def _calc_angle(self, vp):
+        # Manuell? -> Slider fahren, Autowinkel trotzdem berechnen (nur nicht anwenden)
+        manual = getattr(self, 'manual_override', False)
+        if manual:
+            try:
+                self.drive(angle=int(self.manual_angle), speed=int(self.manual_speed))
+            except Exception:
+                pass
 
         if vp is None:
-            self.proc_angle = None
-            if not self.manual_override:
+            if not manual:
                 self.drive(angle=None, speed=0)
             return None
 
         dx = vp[0] - self.x_ref
         dy = max(1.0, abs(vp[1] - self.y_ref))
-
         angle_deg = math.degrees(math.atan2(dx, dy))
-        self.proc_angle = angle_deg
 
-        servo_raw = int(90 + angle_deg)
-        servo_raw = max(45, min(135, servo_raw))
+        servo_angle_raw = int(90 + angle_deg)
+        servo_angle_raw = max(45, min(135, servo_angle_raw))
 
-        alpha = 0.3
+        # Filter
+        alpha = 0.25
         if self.servo_angle_filtered is None:
-            self.servo_angle_filtered = servo_raw
+            self.servo_angle_filtered = servo_angle_raw
         else:
-            self.servo_angle_filtered = \
-                alpha*servo_raw + (1-alpha)*self.servo_angle_filtered
-
+            self.servo_angle_filtered = (
+                alpha * servo_angle_raw + (1 - alpha) * self.servo_angle_filtered
+            )
         servo_angle = int(self.servo_angle_filtered)
 
-        if not self.manual_override:
+        # Auto-drive nur wenn nicht manuell
+        if not manual:
             self.drive(angle=servo_angle, speed=10)
 
         return angle_deg
 
-
-    # =====================================================================
-    # OVERLAY
-    # =====================================================================
-    def _draw_overlay(self, base):
-        if base is None:
-            return None
-
-        if len(base.shape)==2:
-            out = cv2.cvtColor(base, cv2.COLOR_GRAY2BGR)
+    # -------------------- Overlay --------------------
+    def _draw_overlay(self, base_img):
+        if len(base_img.shape) == 2:
+            out = cv2.cvtColor(base_img, cv2.COLOR_GRAY2BGR)
         else:
-            out = base.copy()
+            out = base_img.copy()
+
+        # Referenzkreuz
+        if self.proc_ref is not None:
+            mid_x, mid_y = self.proc_ref
+            cv2.line(out, (mid_x - 10, mid_y), (mid_x + 10, mid_y), (0, 255, 0), 2, cv2.LINE_AA)
+            cv2.line(out, (mid_x, mid_y - 10), (mid_x, mid_y + 10), (0, 255, 0), 2, cv2.LINE_AA)
 
         H, W = out.shape[:2]
 
-        # Polygon ROI
-        cv2.polylines(out, [self.roi_polygon], True, (255,255,255), 2)
+        # Polygon
+        if getattr(self, "crop_poly", None):
+            pts = np.array(self.crop_poly, dtype=np.int32).reshape((-1, 1, 2))
+            cv2.polylines(out, [pts], True, (255, 255, 255), 2)
+            x0, y0 = self.crop_poly[0]
+            cv2.putText(out, "ROI polygon", (min(max(0, x0+6), W-100), max(12, y0-6)),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
 
-        # Ref cross
-        cv2.line(out,
-                 (self.x_ref-10, self.y_ref),
-                 (self.x_ref+10, self.y_ref),
-                 (0,255,0),2)
+        # Referenzlinie
+        y_ref = getattr(self, 'y_ref', int(H * self.y_ref_frac))
+        cv2.line(out, (0, y_ref), (W - 1, y_ref), (0, 200, 255), 1)
+        cv2.putText(out, "ref", (6, max(10, y_ref - 5)),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 200, 255), 1)
 
-        cv2.line(out,
-                 (self.x_ref, self.y_ref-10),
-                 (self.x_ref, self.y_ref+10),
-                 (0,255,0),2)
+        # Linien
+        for (x1, y1, x2, y2, *_) in (self.proc_lines or []):
+            cv2.line(out, (x1, y1), (x2, y2), (0, 255, 255), 3)
 
-        # Lines
-        for x1,y1,x2,y2 in self.proc_lines:
-            cv2.line(out,(x1,y1),(x2,y2),(0,255,255),2)
-
-        # VP
+        # VP & Infos
         vp_txt = "VP: -"
         if self.proc_vp is not None:
-            cx,cy = int(self.proc_vp[0]), int(self.proc_vp[1])
-            cv2.circle(out,(cx,cy),5,(255,0,255),-1)
-            vp_txt = f"VP:({cx},{cy})"
+            cx, cy = int(self.proc_vp[0]), int(self.proc_vp[1])
+            cv2.circle(out, (cx, cy), 5, (255, 0, 255), -1)
+            vp_txt = f"VP: ({cx},{cy})"
 
-        # Textbox
         angle_txt = "Angle: -"
         if self.proc_angle is not None:
-            angle_txt = f"Angle: {self.proc_angle:.2f}"
-
-        lines_txt = f"Lines: {len(self.proc_lines)}"
+            angle_txt = f"Angle: {self.proc_angle:.2f} deg"
+        lines_txt = f"Lines: {len(self.proc_lines or [])}"
 
         pad = 6
-        lh = 18
+        line_h = 18
         x = 6
-        y_base = H-6
-
-        box_w = max(len(vp_txt),len(angle_txt),len(lines_txt))*9 + pad*2
-        box_h = lh*3 + pad*2
+        y_base = H - 6
+        box_w = max(len(s) for s in (vp_txt, angle_txt, lines_txt)) * 9 + pad * 2
+        box_h = line_h * 3 + pad * 2
 
         overlay = out.copy()
-        cv2.rectangle(overlay,(x,y_base-box_h),(x+box_w,y_base),(0,0,0),-1)
-        out[y_base-box_h:y_base, x:x+box_w] = cv2.addWeighted(
-            overlay[y_base-box_h:y_base, x:x+box_w], 0.55,
-            out[y_base-box_h:y_base, x:x+box_w],     0.45,
-            0
+        cv2.rectangle(overlay, (x, y_base - box_h), (x + box_w, y_base), (0, 0, 0), -1)
+        out[y_base - box_h:y_base, x:x + box_w] = cv2.addWeighted(
+            overlay[y_base - box_h:y_base, x:x + box_w], 0.55,
+            out[y_base - box_h:y_base, x:x + box_w], 0.45, 0
         )
-
-        cv2.putText(out, vp_txt,
-                    (x+pad, y_base-pad-lh*2),
-                    cv2.FONT_HERSHEY_SIMPLEX,0.5,
-                    (255,255,255),1)
-
-        cv2.putText(out, angle_txt,
-                    (x+pad, y_base-pad-lh),
-                    cv2.FONT_HERSHEY_SIMPLEX,0.5,
-                    (255,255,255),1)
-
-        cv2.putText(out, lines_txt,
-                    (x+pad, y_base-pad),
-                    cv2.FONT_HERSHEY_SIMPLEX,0.5,
-                    (255,255,255),1)
+        cv2.putText(out, vp_txt, (x + pad, y_base - pad - line_h * 2),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+        cv2.putText(out, angle_txt, (x + pad, y_base - pad - line_h),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+        cv2.putText(out, lines_txt, (x + pad, y_base - pad),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
 
         return out
 
+    # -------------------- Status & Streams --------------------
+    def get_raw_frame(self):
+        return self.proc_frame
 
-    # =====================================================================
-    # STREAM OUTPUTS
-    # =====================================================================
+    def get_status(self):
+        return {
+            "ref": None if self.proc_ref is None else [int(self.proc_ref[0]), int(self.proc_ref[1])],
+            "vp": None if self.proc_vp is None else [int(self.proc_vp[0]), int(self.proc_vp[1])],
+            "angle": self.proc_angle,
+            "lines": [
+                {"x1": int(x1), "y1": int(y1), "x2": int(x2), "y2": int(y2)}
+                for (x1, y1, x2, y2, *_) in (self.proc_lines or [])
+            ],
+            "lines_count": len(self.proc_lines),
+            # Debug:
+            "mask_ratio": self.debug_mask_ratio,
+            "edges_nz": self.debug_edges_nz,
+            "manual_override": bool(self.manual_override)
+        }
+
+    def stop(self):
+        self._stop = True
+
+    # Streams
     def generate_rotated_stream(self):
         while True:
             if self.proc_frame is None:
                 time.sleep(0.02); continue
-            ok,jpg = cv2.imencode(".jpg", self.proc_frame)
+            ok, jpeg = cv2.imencode(".jpg", self.proc_frame)
             if ok:
-                yield (b"--frame\r\nContent-Type: image/jpeg\r\n\r\n"
-                       + jpg.tobytes() + b"\r\n\r\n")
+                yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + jpeg.tobytes() + b"\r\n\r\n"
 
     def generate_filtered_stream(self):
         while True:
             if self.proc_edges is None:
                 time.sleep(0.02); continue
             vis = self._draw_overlay(self.proc_edges)
-            ok,jpg = cv2.imencode(".jpg", vis)
+            ok, jpeg = cv2.imencode(".jpg", vis)
             if ok:
-                yield (b"--frame\r\nContent-Type: image/jpeg\r\n\r\n"
-                       + jpg.tobytes() + b"\r\n\r\n")
+                yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + jpeg.tobytes() + b"\r\n\r\n"
 
     def generate_preproc_stream(self):
         while True:
             if self.proc_pre is None:
                 time.sleep(0.02); continue
-            ok,jpg = cv2.imencode(".jpg", self.proc_pre)
+            ok, jpeg = cv2.imencode(".jpg", self.proc_pre)
             if ok:
-                yield (b"--frame\r\nContent-Type: image/jpeg\r\n\r\n"
-                       + jpg.tobytes() + b"\r\n\r\n")
-
-
-    # =====================================================================
-    # STATUS
-    # =====================================================================
-    def get_status(self):
-        return {
-            "vp": None if self.proc_vp is None
-                  else [int(self.proc_vp[0]), int(self.proc_vp[1])],
-            "angle": self.proc_angle,
-            "frame_id": self.proc_frame_id,
-            "manual_override": self.manual_override
-        }
-
-
-    def stop(self):
-        self._stop = True
+                yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + jpeg.tobytes() + b"\r\n\r\n"
