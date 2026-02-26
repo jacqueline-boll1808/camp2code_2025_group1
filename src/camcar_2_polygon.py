@@ -46,10 +46,10 @@ class CamCar(BaseCar):
         # Polygon-ROI (in Bildkoordinaten)
         # Standard: horizontaler Streifen zwischen 20% und 90% Höhe, volle Breite
         self.crop_poly = [
-            (int(self.frame_width*0.3), int(self.frame_height*0.2)),  # linke obere Ecke
-            (int(self.frame_width*0.7), int(self.frame_height*0.2)),  # rechte obere Ecke
-            (self.frame_width-1, int(self.frame_height*0.9)),         # rechte untere Ecke
-            (0, int(self.frame_height*0.9))                            # linke untere Ecke
+            (int(self.frame_width*0.2), int(self.frame_height*0.2)),  # linke obere Ecke
+            (int(self.frame_width*0.8), int(self.frame_height*0.2)),  # rechte obere Ecke
+            (self.frame_width-1, int(self.frame_height*0.85)),         # rechte untere Ecke
+            (0, int(self.frame_height*0.85))                            # linke untere Ecke
         ]
 
         # HSV Range (steuert cv2.inRange)

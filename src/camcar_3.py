@@ -31,10 +31,10 @@ class CamCar(BaseCar):
 
         # Polygon-ROI (wie camcar_2_polygon)
         self.crop_poly = [
-            (int(self.frame_width*0.3), int(self.frame_height*0.2)),
-            (int(self.frame_width*0.7), int(self.frame_height*0.2)),
-            (self.frame_width-1,        int(self.frame_height*0.9)),
-            (0,                         int(self.frame_height*0.9))
+            (int(self.frame_width*0.2), int(self.frame_height*0.2)),
+            (int(self.frame_width*0.8), int(self.frame_height*0.2)),
+            (self.frame_width-1,        int(self.frame_height*0.85)),
+            (0,                         int(self.frame_height*0.85))
         ]
 
         # HSV
