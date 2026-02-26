@@ -140,150 +140,135 @@ max_line_gap_input = html.Div([
     dbc.Input(id="input-max-gap", placeholder="10", type="number", style={"width": "25%"})
 ])
 
-app.layout = dbc.Container(
-    [
-        navbar,
-
-        # Zeile für Adaptive-Switch (vorerst nur optisch leicht beruhigt)
-        dbc.Row(
-            [
-                dbc.Col(
-                    html.Div(
-                        dbc.Checklist(
-                            id="adaptive-switch",
-                            options=[{"label": "", "value": "on"}],
-                            value=[],
-                            switch=True,
-                            inline=True,
-                            style={"margin": "0"}
-                        ),
-                        style={
-                            "width": "60px",
-                            "display": "flex",
-                            "justifyContent": "flex-start",
-                            "alignItems": "center"
-                        }
-                    ),
-                    width="auto",
-                    style={
-                        "display": "flex",
-                        "alignItems": "center",
-                        "padding": "0 6px 3px 0",
-                        "margin": "0"
-                    }
-                ),
-                dbc.Col(
-                    html.Div(
-                        html.Span(
-                            id="adaptive-label",
-                            children="non-adaptive",
-                            style={
-                                "fontSize": "18px",
-                                "paddingLeft": "5px",
-                                "textAlign": "left"
-                            }
-                        ),
-                        style={
-                            "minWidth": "120px",
-                            "display": "flex",
-                            "alignItems": "center"
-                        }
-                    ),
-                    width="auto"
-                )
-            ],
-            justify="end",
-            style={
-                "display": "flex",
-                "alignItems": "center",
-                "marginBottom": "10px"
-            }
-        ),
-
-        # Hauptbereich: Bildzuschnitt + Filterkalibrierung
-        dbc.Row(
-            [
+app.layout = dbc.Container([
+    navbar,
+        dbc.Row([
                 # ---------------- Bildzuschnitt ----------------
-                dbc.Col(
-                    dbc.Card(
-                        [
-                            dbc.CardHeader(html.H4("Bildzuschnitt")),
-                            dbc.CardBody(
-                                [
-                                    html.P("Bitte Slider für Bildausschnitt einstellen!"),
-
-                                    dbc.Row(
-                                        [
-                                            dbc.Col(
-                                                dcc.RangeSlider(
-                                                    id="slider-crop-h",
-                                                    min=0,
-                                                    max=1,
-                                                    value=[0, 1],
-                                                    allowCross=False,
-                                                    vertical=True,
-                                                    verticalHeight=300
-                                                ),
-                                                width="auto",
-                                                style={"padding": "0", "margin": "0"}
+            dbc.Col(
+                dbc.Card([
+                    dbc.CardHeader(html.H4("Bildzuschnitt")),
+                        dbc.CardBody([
+                            html.P("Bitte Slider für Bildausschnitt einstellen!"),
+                                dbc.Row([
+                                    dbc.Col(
+                                        dcc.RangeSlider(
+                                            id="slider-crop-h",
+                                            min=0,
+                                            max=1,
+                                            value=[0, 1],
+                                            allowCross=False,
+                                            vertical=True,
+                                            verticalHeight=300
                                             ),
-                                            dbc.Col(
-                                                html.Div(
-                                                    html.Img(
-                                                        src="/video_stream",
-                                                        style={
-                                                            "maxWidth": "100%",
-                                                            "borderRadius": "8px",
-                                                            "border": "1px solid #444",
-                                                            "boxShadow": "0 0 12px rgba(0,0,0,0.5)"
+                                            width="auto",
+                                            style={"padding": "0", "margin": "0"}
+                                        ),
+                                        dbc.Col(
+                                            html.Div(
+                                                html.Img(
+                                                    src="/video_stream",
+                                                    style={
+                                                        "maxWidth": "100%",
+                                                        "borderRadius": "8px",
+                                                        "border": "1px solid #444",
+                                                        "boxShadow": "0 0 12px rgba(0,0,0,0.5)"
                                                         }
                                                     ),
                                                     style={"textAlign": "center"}
-                                                ),
-                                                width=True
-                                            )
-                                        ]
-                                    ),
-
-                                    html.Br(),
-                                    dcc.RangeSlider(
-                                        id="slider-crop-w",
-                                        min=0,
-                                        max=1,
-                                        value=[0, 1],
-                                        allowCross=False
-                                    ),
-
-                                    html.Br(),
-                                    line_thresh_input,
-                                    min_line_input,
-                                    max_line_gap_input,
-
-                                    html.Br(),
-                                    dbc.Button(
-                                        "Linieneinstellung übernehmen",
-                                        id="btn-line-thresh",
-                                        n_clicks=0,
-                                        color="success",
-                                        className="me-2"
-                                    ),
-                                    html.P("", id="status-thresh")
-                                ]
-                            )
-                        ],
-                        className="mb-4"
-                    ),
-                    md=6
-                ),
+                                                    ),
+                                                    width=True
+                                                )]),
+                                                html.Br(),
+                                                    dcc.RangeSlider(
+                                                        id="slider-crop-w",
+                                                        min=0,
+                                                        max=1,
+                                                        value=[0, 1],
+                                                        allowCross=False
+                                                        ),
+                                                        html.Br(),
+                                                            line_thresh_input,
+                                                            min_line_input,
+                                                            max_line_gap_input,
+                                                            html.Br(),
+                                                                dbc.Button(
+                                                                    "Linieneinstellung übernehmen",
+                                                                    id="btn-line-thresh",
+                                                                    n_clicks=0,
+                                                                    color="success",
+                                                                    className="me-2"
+                                                                    ),
+                                                                    html.P("", id="status-thresh")
+                                                                ])],
+                                                                    className="mb-4"
+                                                            ),
+                                                            md=6
+                                                        ),
 
                 # ---------------- Filterkalibrierung ----------------
                 dbc.Col(
                     dbc.Card(
                         [
                             dbc.CardHeader(html.H4("Filterkalibrierung")),
-                            dbc.CardBody(
-                                [
-                                    html.P("Bitte die Slider auf die gewünschten Werte einstellen!"),
+                                dbc.CardBody([
+                                    dbc.Row([
+                                        dbc.Col(
+                                            html.P("Bitte die Slider auf die gewünschten Werte einstellen!")
+                                            ), 
+                                        dbc.Col(
+                                            html.Div(
+                                                dbc.Checklist(
+                                                    id="adaptive-switch",
+                                                    options=[{"label": "", "value": "on"}],
+                                                    value=[],
+                                                    switch=True,
+                                                    inline=True,
+                                                    style={"margin": "0"}
+                                                ),
+                                                style={
+                                                    "width": "60px",
+                                                    "display": "flex",
+                                                    "justifyContent": "flex-start",
+                                                    "alignItems": "center"
+                                                }
+                                            ),
+                                            width="auto",
+                                            style={
+                                                "display": "flex",
+                                                "alignItems": "center",
+                                                "padding": "0 6px 3px 0",
+                                                "margin": "0"
+                                            }
+                                        ),
+                                        dbc.Col(
+                                            html.Div(
+                                                html.Span(
+                                                    id="adaptive-label",
+                                                    children="non-adaptive",
+                                                    style={
+                                                        "fontSize": "18px",
+                                                        "paddingLeft": "5px",
+                                                        "textAlign": "left"
+                                                    }
+                                                ),
+                                                style={
+                                                    "minWidth": "120px",
+                                                    "display": "flex",
+                                                    "alignItems": "center"
+                                                }
+                                            ),
+                                            width="auto"
+                                        ), 
+                                    ],
+                                    justify="end",
+                                    style={
+                                        "display": "flex",
+                                        "alignItems": "center",
+                                        "marginBottom": "10px"
+                                    }
+                                
+                                ),
+ 
                                     html.Div(
                                         html.Img(
                                             src="/filter_calibrate",
@@ -368,22 +353,17 @@ app.layout = dbc.Container(
         ),
 
         # Speichern-Button unten
-        dbc.Row(
-            [
-                dbc.Col(
-                    [
-                        html.P("", id="status-save"),
-                        dbc.Button(
-                            "Einstellungen speichern",
-                            id="btn-save-values",
-                            n_clicks=0,
-                            color="primary"
-                        )
-                    ]
-                )
-            ]
-        )
-    ],
+        dbc.Row([
+            dbc.Col([
+                html.P("", id="status-save"),
+                dbc.Button(
+                    "Einstellungen speichern",
+                    id="btn-save-values",
+                    n_clicks=0,
+                    color="primary"
+                )]
+            )]
+        )],
     fluid=True
 )
 
