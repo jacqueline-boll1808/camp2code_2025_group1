@@ -7,9 +7,10 @@ import cv2
 import numpy as np
 from src.basecar import BaseCar
 import os
+import json
 
 ACTIVATE_DRIVING = True
-DEBUG = False
+DEBUG = True
 DRIVING_SPEED = 35
 TOP_CROP = 90
 BOTTOM_CROP = 360
@@ -61,20 +62,15 @@ def calculate_angle(lines):
 
             angle_sum += angle * weight
             weight_sum += weight
-            if not ACTIVATE_DRIVING:
+            if DEBUG:
                 print(f"angle:{angle:.2f} length:{length:.2f} weight:{weight:.2f} x1;y1: {x1};{y1} x2;y2: {x2};{y2} angle_sum:{angle_sum}")
         if weight_sum > 0:
             average_angle = angle_sum / weight_sum
-            # if average_angle < 45:
-            #     average_angle = 45
-            # elif average_angle > 135:
-            #     average_angle = 135
-            if not ACTIVATE_DRIVING:
+            if DEBUG:
                 print(average_angle)
                 print("*"*30)
             return int(average_angle + 0.5)
     return 0
-
 
 def generate_stream(cam):
     try:
@@ -104,18 +100,30 @@ def generate_stream(cam):
             h, s, v = cv2.split(hsv)
 
             h_range_mask = cv2.inRange(h, H_LOWER, H_UPPER)
+
+            # kernel = np.ones((5, 5), np.uint8)
+            # h_range_mask = cv2.morphologyEx(h_range_mask, cv2.MORPH_OPEN, kernel)
+            # h_range_mask = cv2.morphologyEx(h_range_mask, cv2.MORPH_CLOSE, kernel)
+
             s_range_mask = cv2.inRange(s, S_LOWER, S_UPPER)
             v_range_mask = cv2.inRange(v, V_LOWER, V_UPPER)
 
             final_mask = cv2.bitwise_and(h_range_mask, v_range_mask)
             final_mask = cv2.bitwise_and(final_mask, s_range_mask)
             
+            
             edges = cv2.Canny(final_mask[TOP_CROP:BOTTOM_CROP, LEFT_CROP:RIGHT_CROP], 500, 1000)
-
-            lines = cv2.HoughLinesP(edges, 1, np.pi / 180, threshold=10, minLineLength=50, maxLineGap=20)
+            #contours, _ = cv2.findContours(edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+            #for cnt in contours:
+                #vx, vy, x0, y0 = cv2.fitLine(cnt, cv2.DIST_L2, 0, 0.01, 0.01)
+                #angle_rad = np.arctan2(vy, vx)   # in Bogenmaß
+                #angle_deg = np.degrees(angle_rad) # in Grad
+                #if angle_deg < 0:
+                    #angle_deg += 180
+            #angles_list.append(angle_deg)
+            lines = cv2.HoughLinesP(edges, 1, np.pi / 180, threshold=10, minLineLength=20, maxLineGap=5)
 
             drive_line_img = frame.copy()
-            
 
             if isinstance(lines, np.ndarray):
                 for line in lines:
