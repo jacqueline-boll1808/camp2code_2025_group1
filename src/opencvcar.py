@@ -104,7 +104,7 @@ class OpenCvCar(CamCar):
         return final_mask
 
 
-    def calculate_angle(self, lines):
+    def calculate_angle(self, lines) -> int:
         if isinstance(lines, np.ndarray):
             angle_sum = 0
             weight_sum = 0
@@ -131,4 +131,4 @@ class OpenCvCar(CamCar):
                     print(average_angle)
                     print("*"*30)
                 return int(average_angle + 0.5)
-        return 0
+        return None
