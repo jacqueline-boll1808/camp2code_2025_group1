@@ -45,7 +45,7 @@ class CamCar(BaseCar):
         self.canny_low = 100
         self.canny_high = 200
         self.hough_threshold = 20
-        self.hough_minlength = 20
+        self.hough_minlength = 29
         self.hough_maxgap = 10
 
         # Pipeline state
@@ -56,12 +56,13 @@ class CamCar(BaseCar):
         self.proc_vp = None
         self.proc_angle = None
         self.proc_ref = None
+        self.side = None
 
         # Referenzpunkt
         self.y_ref_frac = 0.70
 
         # Manual override
-        self.manual_override = False
+        self.manual_override = True
         self.manual_angle = 90
         self.manual_speed = 0
 
@@ -69,6 +70,7 @@ class CamCar(BaseCar):
         self.debug_mask_ratio = None   # Anteil 1er in pre_full
         self.debug_edges_nz  = None    # Anzahl Kantenpixel
 
+     
         # Reader
         self.latest_frame = None
         self._stop = False
@@ -101,6 +103,28 @@ class CamCar(BaseCar):
 
     def set_crop_polygon(self, points):
         self.crop_poly = [(int(x), int(y)) for (x, y) in points]
+
+    def line_side_signal(self, lines):
+        """
+        lines: Liste wie [x1,y1,x2,y2,m,c,length2]
+        return: "left", "right", "mixed", "none"
+        """
+        if not lines:
+            return "none"
+
+        x_ref = self.x_ref
+
+        mids = [(x1 + x2) / 2 for (x1,y1,x2,y2,m,c,length2) in lines]
+
+        all_left  = all(mx < x_ref for mx in mids)
+        all_right = all(mx > x_ref for mx in mids)
+
+        if all_left:
+            return "left"
+        if all_right:
+            return "right"
+
+        return "mixed"
 
     # -------------------- Threads --------------------
     def _reader(self):
@@ -217,6 +241,91 @@ class CamCar(BaseCar):
             img = cv2.rotate(img, cv2.ROTATE_90_COUNTERCLOCKWISE)
         return img
 
+    def _merge_by_mc(self, lines, m_thresh=0.2, c_thresh=30):
+        """
+        lines: Liste von [x1, y1, x2, y2, m, c, length2]
+        m_thresh: Toleranz für Steigung
+        c_thresh: Toleranz für Offset (y-Achsenabschnitt)
+        """
+        if len(lines) <= 1:
+            return lines
+
+        groups = []
+
+        for ln in lines:
+            x1, y1, x2, y2, m, c, length2 = ln
+
+            added = False
+            for g in groups:
+                gm = g[0][4]  # m
+                gc = g[0][5]  # c
+
+                # beide Bedingungen müssen erfüllt sein:
+                if abs(m - gm) < m_thresh and abs(c - gc) < c_thresh:
+                    g.append(ln)
+                    added = True
+                    break
+
+            if not added:
+                groups.append([ln])
+
+        # Jetzt pro Gruppe eine repräsentative Linie wählen
+        merged = []
+        for g in groups:
+            # Option A (empfohlen): längste Linie der Gruppe
+            best = max(g, key=lambda e: e[6])  # length2
+            merged.append(best)
+
+        return merged
+    
+    def _intersect_line_with_polygon(self, x1, y1, x2, y2, poly):
+        """
+        Gibt den Schnittpunkt der unendlichen Linie (x1,y1)-(x2,y2)
+        mit dem Polygon poly zurück.
+        Gibt den Schnittpunkt zurück, der "am weitesten oben" liegt (kleinstes y).
+        """
+        def intersect(p1, p2, p3, p4):
+            # Liniensegment p1->p2 mit p3->p4 (unendlich) schneiden
+            x1,y1 = p1
+            x2,y2 = p2
+            x3,y3 = p3
+            x4,y4 = p4
+
+            denom = (x1-x2)*(y3-y4) - (y1-y2)*(x3-x4)
+            if denom == 0:
+                return None
+
+            px = ((x1*y2 - y1*x2)*(x3-x4) - (x1-x2)*(x3*y4 - y3*x4)) / denom
+            py = ((x1*y2 - y1*x2)*(y3-y4) - (y1-y2)*(x3*y4 - y3*x4)) / denom
+            return (px, py)
+
+        # unendliche Linie
+        p1 = (x1,y1)
+        p2 = (x2,y2)
+
+        # Schnitt mit allen Kanten
+        intersections = []
+        n = len(poly)
+        for i in range(n):
+            a = poly[i]
+            b = poly[(i+1)%n]
+            pt = intersect(p1,p2,a,b)
+            if pt is None:
+                continue
+            px,py = pt
+
+            # prüfen ob der Punkt tatsächlich auf dem ROI-Segment liegt
+            if (min(a[0],b[0]) -1 <= px <= max(a[0],b[0]) +1 and
+                min(a[1],b[1]) -1 <= py <= max(a[1],b[1]) +1):
+                intersections.append(pt)
+
+        if not intersections:
+            return None
+
+        # Wir wollen den "höchsten" sichtbaren Schnittpunkt => minimaler y
+        intersections.sort(key=lambda P: P[1])
+        return intersections[0]
+
     def _filter_lines(self, raw):
         if raw is None:
             return []
@@ -235,15 +344,45 @@ class CamCar(BaseCar):
             c = y2 - m*x2
             out.append([x1, y1, x2, y2, m, c, length2])
         out.sort(key=lambda x: x[6], reverse=True)
+        
+        # --- NEU: parallele Linien zusammenführen ---
+        #out = self._merge_parallel_lines(out)
+        out = self._merge_by_mc(out, 0.4, 50)
+
         return out[:10]
 
     def _perp(self, a):
         return np.array([-a[1], a[0]])
 
     def _calc_vp(self, segs):
+        """
+        segs: Liste von Liniensegmenten als [[x1,y1],[x2,y2]]
+        """
+        
+
+        # === FALL A: keine Segmente ===
         if not segs:
             return None
+
+        # === FALL B: nur EIN Segment => Ersatz-VP rechnen ===
+        if len(segs) == 1:
+            (p1,p2) = segs[0]
+            x1,y1 = p1
+            x2,y2 = p2
+            pt = self._intersect_line_with_polygon(
+                x1,y1, x2,y2,
+                self.crop_poly
+            )
+            if pt is not None:
+                return np.array(pt, dtype=float)
+            else:
+                # Falls Polygon-Schnitt fehlschlägt: fallback auf Linienverlängerung
+                return np.array([(x1+x2)/2, min(y1,y2)], dtype=float)
+
+        # === FALL C: mehrere Segmente => normale VP-Berechnung ===
         ints = []
+
+        # 1) echte Schnittpunkte aus allen Segment-Kombinationen
         for i, s1 in enumerate(segs):
             for s2 in segs[i+1:]:
                 da = s1[0] - s1[1]
@@ -255,9 +394,48 @@ class CamCar(BaseCar):
                     continue
                 pt = (np.dot(dap, dp) / denom) * db + s2[0]
                 ints.append(pt)
-        return None if not ints else np.median(np.array(ints), axis=0)
+
+        # 2) --- NEU: künstliche ROI-Schnittpunkte hinzufügen ---
+        # obere Kante des Polygons
+        p0 = np.array(self.crop_poly[0], dtype=float)
+        p1 = np.array(self.crop_poly[1], dtype=float)
+
+        for (p_start, p_end) in segs:
+            x1, y1 = p_start
+            x2, y2 = p_end
+
+            # künstlicher Schnittpunkt Segment-Linie ↔ obere ROI-Kante
+            roi_pt = self._intersect_line_with_polygon(x1, y1, x2, y2, [p0, p1, p1, p0])
+            if roi_pt is not None:
+                ints.append(np.array(roi_pt, dtype=float))
+
+        # 3) Wenn keine Schnittpunkte: kein VP
+        if not ints:
+            return None
+
+        # 4) Vor Median filtern: nur echte VP oberhalb der Referenzlinie
+        valid = [pt for pt in ints if pt[1] < self.y_ref]
+
+        if not valid:
+            return None
+
+        # 5) Median nur über gültige Punkte
+        return np.median(np.array(valid), axis=0)
+
 
     def _calc_angle(self, vp):
+
+        # ---------- NEU: Side-Signal berechnen ----------
+        # liefert: "left", "right", "mixed", "none"
+        self.side = self.line_side_signal(self.proc_lines)
+        if self.side == None: print("keine Seite erkannt")
+        
+        # Faktoren (kannst du nach Wunsch anpassen)
+        LEFT_FACTOR  = 1   # Linien nur links → Linkslenken verstärken
+        RIGHT_FACTOR = 1   # Linien nur rechts → Rechtslenken verstärken
+        MIXED_FACTOR = 1.5   # Normalfall
+
+        # -------------------------------------------------
         # Manuell? -> Slider fahren, Autowinkel trotzdem berechnen (nur nicht anwenden)
         manual = getattr(self, 'manual_override', False)
         if manual:
@@ -274,9 +452,18 @@ class CamCar(BaseCar):
         dx = vp[0] - self.x_ref
         dy = max(1.0, abs(vp[1] - self.y_ref))
         angle_deg = math.degrees(math.atan2(dx, dy))
+        straight_driving = abs(self.steering_angle < 95) and abs(self.steering_angle > 85)
 
+        if self.side == "left" and dx < 0 and straight_driving: #Geradeaus, nur linke Linie
+            angle_deg = 10
+        elif self.side == "right" and dx > 0 and straight_driving: #Geradeaus, nur rechte Linie 
+            angle_deg = -10
+        else:
+            angle_deg *= MIXED_FACTOR
+        
         servo_angle_raw = int(90 + angle_deg)
         servo_angle_raw = max(45, min(135, servo_angle_raw))
+        self.last_servo_angle_raw = servo_angle_raw
 
         # Filter
         alpha = 0.25
@@ -290,7 +477,7 @@ class CamCar(BaseCar):
 
         # Auto-drive nur wenn nicht manuell
         if not manual:
-            self.drive(angle=servo_angle, speed=10)
+            self.drive(angle=servo_angle, speed=25)
 
         return angle_deg
 
@@ -338,13 +525,15 @@ class CamCar(BaseCar):
         if self.proc_angle is not None:
             angle_txt = f"Angle: {self.proc_angle:.2f} deg"
         lines_txt = f"Lines: {len(self.proc_lines or [])}"
+        side_txt = f"Side: {getattr(self, 'side', '-')}"
+        servo_raw_txt = f"ServoRaw: {getattr(self, 'last_servo_angle_raw', '-')}"
 
         pad = 6
         line_h = 18
         x = 6
         y_base = H - 6
         box_w = max(len(s) for s in (vp_txt, angle_txt, lines_txt)) * 9 + pad * 2
-        box_h = line_h * 3 + pad * 2
+        box_h = line_h * 5 + pad * 2
 
         overlay = out.copy()
         cv2.rectangle(overlay, (x, y_base - box_h), (x + box_w, y_base), (0, 0, 0), -1)
@@ -352,11 +541,15 @@ class CamCar(BaseCar):
             overlay[y_base - box_h:y_base, x:x + box_w], 0.55,
             out[y_base - box_h:y_base, x:x + box_w], 0.45, 0
         )
-        cv2.putText(out, vp_txt, (x + pad, y_base - pad - line_h * 2),
+        cv2.putText(out, vp_txt, (x + pad, y_base - pad - line_h * 4),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
-        cv2.putText(out, angle_txt, (x + pad, y_base - pad - line_h),
+        cv2.putText(out, angle_txt, (x + pad, y_base - pad - line_h * 3),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
-        cv2.putText(out, lines_txt, (x + pad, y_base - pad),
+        cv2.putText(out, lines_txt, (x + pad, y_base - pad - line_h * 2),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+        cv2.putText(out, side_txt, (x + pad, y_base - pad - line_h),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+        cv2.putText(out, servo_raw_txt, (x + pad, y_base - pad),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
 
         return out
