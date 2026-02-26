@@ -6,6 +6,24 @@ from helpers.basisklassen_cam import Camera
 import cv2
 import numpy as np
 from src.basecar import BaseCar
+import os
+
+ACTIVATE_DRIVING = True
+DEBUG = False
+DRIVING_SPEED = 35
+TOP_CROP = 90
+BOTTOM_CROP = 360
+LEFT_CROP = 60
+RIGHT_CROP = 580
+
+H_LOWER = int(200/2) #h in degree
+H_UPPER = int(230/2) #h in degree
+
+S_LOWER = int(20*255*0.01) #s in %
+S_UPPER = int(100*255*0.01) #s in %
+
+V_LOWER = int(30*255*0.01) #v in %
+V_UPPER = int(60*255*0.01) #v in %
 
 external_stylesheets = [dbc.themes.DARKLY]
 server = Flask(__name__)
@@ -13,6 +31,11 @@ server = Flask(__name__)
 cam = Camera()
 
 app = Dash(external_stylesheets=external_stylesheets, server=server)
+
+debugFolder = "./debug/"
+if not os.path.isdir(debugFolder):
+    os.mkdir(debugFolder)
+    print("create", debugFolder)
 
 @server.route("/test")
 def unterseite_test():
@@ -22,21 +45,34 @@ def unterseite_test():
 def calculate_angle(lines):
     if isinstance(lines, np.ndarray):
         angle_sum = 0
-        length_sum = 0
+        weight_sum = 0
+        average_angle = 0
         for line in lines:
             x1, y1, x2, y2 = line[0]
 
-            length = math.sqrt((x2-x1)**2 + (y2-y1)**2)
-            length_sum += length
+            angle = math.degrees(math.atan2(y2-y1, x2-x1))
+            if angle < 0:
+                angle +=180
 
-            angle = 90-math.degrees(math.atan2(y2-y1, x2-x1))
-            angle_sum += angle * length
-        average_angle = angle_sum / length_sum
-        if average_angle > 135:
-            average_angle = 135
-        elif average_angle < 45:
-            average_angle = 45
-        return int(average_angle + 0.5)
+            length = math.sqrt((x2-x1)**2 + (y2-y1)**2)
+            vertical_position = y1 + y2
+
+            weight = vertical_position**2 + length**2
+
+            angle_sum += angle * weight
+            weight_sum += weight
+            if not ACTIVATE_DRIVING:
+                print(f"angle:{angle:.2f} length:{length:.2f} weight:{weight:.2f} x1;y1: {x1};{y1} x2;y2: {x2};{y2} angle_sum:{angle_sum}")
+        if weight_sum > 0:
+            average_angle = angle_sum / weight_sum
+            # if average_angle < 45:
+            #     average_angle = 45
+            # elif average_angle > 135:
+            #     average_angle = 135
+            if not ACTIVATE_DRIVING:
+                print(average_angle)
+                print("*"*30)
+            return int(average_angle + 0.5)
     return 0
 
 
@@ -61,47 +97,52 @@ def generate_stream(cam):
 
         while True:
             frame = cam.get_frame()
-            frame_blurred = cv2.blur(frame, (20,20))
+            frame_blurred = cv2.blur(frame, (10,20))
+            #frame_blurred = frame.copy()
             hsv = cv2.cvtColor(frame_blurred, cv2.COLOR_BGR2HSV)
 
             h, s, v = cv2.split(hsv)
 
-            hsv_lower = np.array([95, 128, 51]) # 190/2, 50% * 255, 20%*255
-            hsv_upper = np.array([110, 255, 255]) # 210/2, 100%*255, 50%*255
+            h_range_mask = cv2.inRange(h, H_LOWER, H_UPPER)
+            s_range_mask = cv2.inRange(s, S_LOWER, S_UPPER)
+            v_range_mask = cv2.inRange(v, V_LOWER, V_UPPER)
 
+            final_mask = cv2.bitwise_and(h_range_mask, v_range_mask)
+            final_mask = cv2.bitwise_and(final_mask, s_range_mask)
+            
+            edges = cv2.Canny(final_mask[TOP_CROP:BOTTOM_CROP, LEFT_CROP:RIGHT_CROP], 500, 1000)
 
-            hsv_range_mask = cv2.inRange(hsv, hsv_lower, hsv_upper)
-            #h_adaptive_thresh_mask = cv2.adaptiveThreshold(h, 255,cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 351, 2)
-            s_adaptive_thresh_mask = cv2.adaptiveThreshold(s, 255,cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 351, 2)
-            v_adaptive_thresh_mask = cv2.adaptiveThreshold(v, 255,cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 351, 2)
+            lines = cv2.HoughLinesP(edges, 1, np.pi / 180, threshold=10, minLineLength=50, maxLineGap=20)
 
-            kernel = np.ones((5, 5), np.uint8)
-            hsv_range_mask = cv2.dilate(hsv_range_mask, kernel, iterations=1)
-            s_adaptive_thresh_mask = cv2.dilate(s_adaptive_thresh_mask, kernel, iterations=1)
-            v_adaptive_thresh_mask = cv2.dilate(v_adaptive_thresh_mask, kernel, iterations=1)
-
-            final_mask = cv2.bitwise_and(hsv_range_mask, s_adaptive_thresh_mask)
-            final_mask = cv2.bitwise_and(final_mask, v_adaptive_thresh_mask)
-
-            final_mask = cv2.erode(final_mask, kernel, iterations=1)
-
-
-            edges = cv2.Canny(final_mask, 500, 1000)
-
-            lines = cv2.HoughLinesP(edges, 1, np.pi / 180, threshold=10, minLineLength=10, maxLineGap=10)
-
-            #drive_line_img = cv2.cvtColor(cv2.cvtColor(frame, cv2.COLOR_RGB2GRAY),cv2.COLOR_GRAY2RGB)
             drive_line_img = frame.copy()
+            
 
             if isinstance(lines, np.ndarray):
                 for line in lines:
                     x1, y1, x2, y2 = line[0]
-                    cv2.line(drive_line_img, (x1,y1), (x2,y2), (0,255,0), 2)
+                    cv2.line(drive_line_img, (x1+LEFT_CROP,y1+TOP_CROP), (x2+LEFT_CROP,y2+TOP_CROP), (0,255,0), 2)
             
             angle=calculate_angle(lines)
             cv2.putText(drive_line_img, f"{angle}" , (40, 40), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
 
-            car.drive(angle, 35)
+            if ACTIVATE_DRIVING:
+                car.drive(angle, DRIVING_SPEED)
+            
+            if DEBUG:
+                cv2.imwrite(debugFolder + "h.jpg", cv2.cvtColor(h, cv2.COLOR_GRAY2RGB))
+                cv2.imwrite(debugFolder + "s.jpg", cv2.cvtColor(s, cv2.COLOR_GRAY2RGB))
+                cv2.imwrite(debugFolder + "v.jpg", cv2.cvtColor(v, cv2.COLOR_GRAY2RGB))
+
+                cv2.imwrite(debugFolder + "h_range_mask.jpg", cv2.cvtColor(h_range_mask, cv2.COLOR_GRAY2RGB))
+                cv2.imwrite(debugFolder + "s_range_mask.jpg", cv2.cvtColor(s_range_mask, cv2.COLOR_GRAY2RGB))
+                cv2.imwrite(debugFolder + "v_range_mask.jpg", cv2.cvtColor(v_range_mask, cv2.COLOR_GRAY2RGB))
+
+                cv2.imwrite(debugFolder + "edges.jpg", cv2.cvtColor(edges, cv2.COLOR_GRAY2RGB))
+                cv2.imwrite(debugFolder + "final_mask.jpg", cv2.cvtColor(final_mask, cv2.COLOR_GRAY2RGB))
+                
+                cv2.imwrite(debugFolder + "frame.jpg", frame)
+                cv2.imwrite(debugFolder + "frame_blurred.jpg", frame_blurred)
+                cv2.imwrite(debugFolder + "drive_line_img.jpg", drive_line_img)
 
             _, frame_as_jpeg = cv2.imencode(".jpeg", drive_line_img)
             frame_in_bytes = frame_as_jpeg.tobytes()

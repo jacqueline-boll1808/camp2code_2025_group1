@@ -14,13 +14,11 @@ import os
 #fake video device for pygame to avoid error message about missing video device
 os.environ["SDL_VIDEODRIVER"] = "dummy"
 import pygame
-import time
 
 import os.path
 import os
 import uuid
 from flask import Flask, Response, request
-import cv2
 from cv2 import imwrite, putText
 from datetime import datetime
 

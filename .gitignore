@@ -214,3 +214,6 @@ __init__.py
 
 #recorded images from car
 images/
+
+#debug folder
+debug/
