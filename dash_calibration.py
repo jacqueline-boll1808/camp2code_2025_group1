@@ -352,17 +352,28 @@ app.layout = dbc.Container([
             ]
         ),
 
-        # Speichern-Button unten
+        # Lade- & Speichern/-Button unten
         dbc.Row([
             dbc.Col([
-                html.P("", id="status-save"),
+                dbc.Button(
+                    "Einstellungen laden",
+                    id="btn-load-values",
+                    n_clicks=0,
+                    color="primary"
+                )],
+                width="auto"
+            ),
+            dbc.Col([
                 dbc.Button(
                     "Einstellungen speichern",
                     id="btn-save-values",
                     n_clicks=0,
                     color="primary"
-                )]
-            )]
+                )],
+                width="auto"
+            ),
+            html.P("", id="status-save")
+            ]
         )],
     fluid=True
 )
@@ -439,6 +450,68 @@ def btn_set_adaptive(n_clicks, value_blksz_h, value_blksz_s, value_blksz_v, valu
         return ""
 
 @app.callback(
+    Output("p-h-filter", "children", allow_duplicate=True),
+    Output("p-s-filter", "children", allow_duplicate=True),
+    Output("p-v-filter", "children", allow_duplicate=True),
+    Output("p-edge", "children", allow_duplicate=True),
+    Output("slider-h", "value"),
+    Output("slider-s", "value"),
+    Output("slider-v", "value"),
+    Output("slider-crop-h", "value"),
+    Output("slider-crop-w", "value"),
+    Output("slider-edge", "value"),
+    Output("input-thresh", "value"),
+    Output("input-min-line", "value"),
+    Output("input-max-gap", "value"),
+    Input("btn-load-values", "n_clicks"), prevent_initial_call=True
+)
+
+def load_values(n_clicks):
+    global path, config_edge, config_h, config_s, config_v, config_thresh_line, config_max_gap, config_min_line, crop_h, crop_w
+    if n_clicks > 0:
+        try:
+            with open(path, "r") as f:
+                load_data = json.load(f)
+                config_edge = load_data['thresh_edge']
+                config_h = load_data['filter_h']
+                config_s = load_data['filter_s']
+                config_v = load_data['filter_v']
+                config_thresh_line = load_data['thresh_line']
+                config_max_gap = load_data['max_line_gap']
+                config_min_line = load_data['min_line']
+                crop_h = load_data['crop_h']
+                crop_w = load_data['crop_w']
+            return(f"H-Filter: {config_h}", 
+                   f"S-Filter: {config_s}", 
+                   f"V-Filter: {config_v}", 
+                   f"Kantenschwellwert: {config_edge}",
+                   config_h,
+                   config_s,
+                   config_v,
+                   crop_h,
+                   crop_w,
+                   config_edge,
+                   config_thresh_line,
+                   config_min_line,
+                   config_max_gap
+                   )
+        except:
+            return(f"H-Filter: {config_h}", 
+                   f"S-Filter: {config_s}", 
+                   f"V-Filter: {config_v}", 
+                   f"Kantenschwellwert: {config_edge}",
+                   config_h,
+                   config_s,
+                   config_v,
+                   crop_h,
+                   crop_w,
+                   config_edge,
+                   config_thresh_line,
+                   config_min_line,
+                   config_max_gap
+                   )
+
+@app.callback(
     Output("status-save", "children"),
     Input("btn-save-values", "n_clicks")   
 )
@@ -496,7 +569,7 @@ def read_line_settings(n_clicks, value_thresh, value_min_line, value_max_gap):
     Input("slider-v", "value"),
     Input("slider-crop-h", "value"),
     Input("slider-crop-w", "value"),
-    Input("slider-edge", "value")
+    Input("slider-edge", "value"), prevent_initial_call=True
 )
 def update_p(value_h, value_s, value_v, value_crop_h, value_crop_w, value_edge):
     global config_h, config_s, config_v, crop_h, crop_w, config_edge
