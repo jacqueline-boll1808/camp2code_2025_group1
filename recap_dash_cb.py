@@ -9,7 +9,7 @@ from src.basecar import BaseCar
 import os
 import json
 
-ACTIVATE_DRIVING = True
+ACTIVATE_DRIVING = False
 DEBUG = True
 DRIVING_SPEED = 35
 TOP_CROP = 90
@@ -48,6 +48,8 @@ def calculate_angle(lines):
         angle_sum = 0
         weight_sum = 0
         average_angle = 0
+        angles_dict = dict()
+        bucket_size = 5
         for line in lines:
             x1, y1, x2, y2 = line[0]
 
@@ -62,13 +64,22 @@ def calculate_angle(lines):
 
             angle_sum += angle * weight
             weight_sum += weight
+
+            angle_bucket = int((angle + bucket_size/2)/bucket_size)*bucket_size
+
+            if angle_bucket in angles_dict:
+                angles_dict.update({angle_bucket : angles_dict.get(angle_bucket) + 1})
+            else:
+                angles_dict.update({angle_bucket : 1})
             if DEBUG:
                 print(f"angle:{angle:.2f} length:{length:.2f} weight:{weight:.2f} x1;y1: {x1};{y1} x2;y2: {x2};{y2} angle_sum:{angle_sum}")
         if weight_sum > 0:
             average_angle = angle_sum / weight_sum
             if DEBUG:
+                print(angles_dict)
+                print("-"*60)
                 print(average_angle)
-                print("*"*30)
+                print("*"*60)
             return int(average_angle + 0.5)
     return 0
 
@@ -113,7 +124,7 @@ def generate_stream(cam):
             
             
             edges = cv2.Canny(final_mask[TOP_CROP:BOTTOM_CROP, LEFT_CROP:RIGHT_CROP], 500, 1000)
-            #contours, _ = cv2.findContours(edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+            #contours, _ = cv2.findContours(final_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
             #for cnt in contours:
                 #vx, vy, x0, y0 = cv2.fitLine(cnt, cv2.DIST_L2, 0, 0.01, 0.01)
                 #angle_rad = np.arctan2(vy, vx)   # in Bogenmaß
