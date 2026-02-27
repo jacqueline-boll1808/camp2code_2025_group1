@@ -20,7 +20,7 @@ S_LOWER = int(20*255*0.01) #s in %
 S_UPPER = int(100*255*0.01) #s in %
 
 V_LOWER = int(30*255*0.01) #v in %
-V_UPPER = int(50*255*0.01) #v in %
+V_UPPER = int(80*255*0.01) #v in %
 
 external_stylesheets = [dbc.themes.DARKLY]
 server = Flask(__name__)
@@ -39,7 +39,7 @@ def unterseite_test():
     return "Hier ist die zweite Seite"
 
 
-def calculate_angle(lines):
+def calculate_angle(lines, image_height=480, image_width=640):
     good_lines = []
     bad_lines = []
     if isinstance(lines, np.ndarray):
@@ -56,13 +56,45 @@ def calculate_angle(lines):
                 angle +=180
 
             length = math.sqrt((x2-x1)**2 + (y2-y1)**2)
+            center_x = (x1 + x2) / 2
+            center_y = (y1 + y2) / 2
 
-            if 30 < angle < 150:
+            baseline=0
+
+            if angle < 90:
+                #checking if it crosses left edge
+                winkel_y = angle
+                winkel_b = 90
+                winkel_a = 180-winkel_y-winkel_b
+                seite_a = image_height - center_y
+
+                #b = a × sin beta / sin alpha
+                seite_b = seite_a * math.sin(math.radians(winkel_b)) / math.sin(math.radians(winkel_a))
+
+                #c = b × sin gamma / sin beta
+                seite_c = seite_b * math.sin(math.radians(winkel_y)) / math.sin(math.radians(winkel_b))
+                baseline=center_x-seite_c
+            elif angle > 90:
+                winkel_y = 180-angle
+                winkel_a = 90
+                winkel_b = 180-winkel_y-winkel_a
+                seite_b = image_height - center_y
+
+                #c = b × sin gamma / sin beta
+                seite_c = seite_b * math.sin(math.radians(winkel_y)) / math.sin(math.radians(winkel_b))
+
+                #a = c × sin alpha / sin gamma
+                seite_a = seite_c * math.sin(math.radians(winkel_a)) / math.sin(math.radians(winkel_y))
+                baseline=center_x+seite_c
+            #print(f"Seite a: {seite_a} Seite b: {seite_b} - SEITE C: {seite_c} - Winkel a {winkel_a} Winkel b: {winkel_b} Winkel y: {winkel_y}")
+            print(f"baseline: {baseline}")
+
+
+
+            if not (0 < baseline < image_width) or 30 < angle < 150:
                 good_lines.append(line)
-            
-                vertical_position = (y1 + y2) / 2
-
-                weight = vertical_position + length
+                        
+                weight = center_y**2 + length**2
 
                 angle_sum += angle * weight
                 weight_sum += weight
@@ -137,10 +169,10 @@ def generate_stream(cam):
             final_mask = cv2.bitwise_and(h_range_mask, v_range_mask)
             final_mask = cv2.bitwise_and(final_mask, s_range_mask)
                         
-            edges = cv2.Canny(hsv, 500, 1000)
+            edges = cv2.Canny(final_mask, 500, 1000)
             edges_cropped = cv2.bitwise_and(edges, ignore_mask)
 
-            lines = cv2.HoughLinesP(edges_cropped, 1, np.pi / 180, threshold=10, minLineLength=30, maxLineGap=5)
+            lines = cv2.HoughLinesP(edges_cropped, 1, np.pi / 180, threshold=10, minLineLength=20, maxLineGap=5)
 
             drive_line_img = frame.copy()
 
