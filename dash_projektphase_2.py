@@ -3,6 +3,8 @@ from dash import html, dcc, Input, Output, State
 import dash_bootstrap_components as dbc
 import json
 import os
+import time
+import threading
 
 from src.opencvcar import OpenCvCar
 
@@ -42,6 +44,8 @@ except:
 else:
     print("config.json geladen...")
 
+running = False
+
 external_stylesheets = [dbc.themes.DARKLY]
 app = dash.Dash(__name__, external_stylesheets=external_stylesheets)
 
@@ -71,7 +75,7 @@ navbar = dbc.NavbarSimple(
 app.layout = dbc.Container(
     [
         navbar,
-
+        html.Div(id="dummy-div", style={"display":"none"}),
         dbc.Row(
             dbc.Col(
                 dbc.Card(
@@ -168,8 +172,86 @@ app.layout = dbc.Container(
     fluid=True
 )
 
+def drive_thread_loop() -> None:
+    """
+    Thread for starting drive modes 
+    """
+    global running
+
+    while True:
+        if running:
+            frame = opencv_car.frame
+            median_blurred, _ = opencv_car.compute_filters(frame)
+            _, lines = opencv_car.get_lines(median_blurred)
+            steering_angle = opencv_car.calculate_angle_with_lines(lines)
+            opencv_car.drive(steering_angle, 20) # change speed to slider values
+        else:
+            if opencv_car.speed != 0:
+                opencv_car.stop(True)    
+
+        time.sleep(0.1)
+# -----------------------------
+# START DRIVING
+# -----------------------------
+
+@app.callback(
+    Output("dummy-div","children", allow_duplicate= True),
+    Input("start_button", "n_clicks"), prevent_initial_call = True
+)
+def start_opencv_drive(n_clicks):
+    global running
+    if n_clicks > 0:
+        running = True
+        return ""
+
+# -----------------------------
+# STOP DRIVING
+# -----------------------------
+
+@app.callback(
+    Output("dummy-div","children", allow_duplicate= True),
+    Input("stop_button", "n_clicks"),  prevent_initial_call = True
+)
+def stop_opencv_drive(n_clicks):
+    global running
+    if n_clicks > 0:
+        running = False
+        return ""
+
+# @app.callback(
+#     Output("start_button", "disabled", allow_duplicate=True),
+#     Output("stop_button", "disabled", allow_duplicate=True),
+#     Output("calibrate_button", "disabled", allow_duplicate=True),
+#     Input("status", "children")
+#     prevent_initial_call=True
+# )
+# def toggle_buttons(status: str, value: int) -> tuple:
+#     """
+#     Toggle disable of start and stop button depending status
+
+#     Args:
+#         status (str): String read from status
+
+#     Returns:
+#         tuple (bool, bool): Disabled bool for start and stop button 
+#     """
+#     if status is None:
+#         return False, True, False
+
+#     if "Starte" in status:
+#         return True, False, True  # Start disabled, Stop enabled, Cali disabled 
+#     if "gestoppt" in status:
+#         return False, True, False  # Start enabled, Stop disabled, Cali enabled 
+#     if "beendet" in status:
+#         return False, True, False  # Start enabled, Stop disabled, Cali enbled
+#     if value not in (0,100):
+#         return True, True, False  # Start disabled, Stop disabled, Cali enabled 
+
+#     return False, True, False
+
 # -----------------------------
 # MAIN
 # -----------------------------
 if __name__ == "__main__":
+    threading.Thread(target=drive_thread_loop, daemon=True).start()
     app.run(host="0.0.0.0", port=8052, debug=False)
