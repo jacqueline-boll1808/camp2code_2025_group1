@@ -6,6 +6,7 @@ import cv2
 import numpy as np
 import json
 import os
+import math
 
 from src.opencvcar import OpenCvCar
 
@@ -102,6 +103,70 @@ def calibrate_filter():
             yield frame_as_string
 
 
+def calibrate_filter_contours():
+    global state_toggle, config_h, config_s, config_v, crop_h, crop_w
+    global config_blocksize_h, config_constant_h, config_blocksize_s, config_constant_s
+    global config_blocksize_v, config_constant_v
+
+    while True:
+        frame = opencv_car.frame
+        if frame is not None:
+            
+            resized = cv2.resize(frame, None, fx=0.5, fy=0.5)
+            # -----------------------------
+            # Maske berechnen
+            # -----------------------------
+            if state_toggle:
+                median_blurred, hsv = opencv_car.compute_filters(
+                    resized, config_h, config_s, config_v, crop_h, crop_w
+                )
+                mask = opencv_car.adaptive_filter(
+                    hsv, median_blurred,
+                    blocksize_h=config_blocksize_h, constant_h=config_constant_h,
+                    blocksize_s=config_blocksize_s, constant_s=config_constant_s,
+                    blocksize_v=config_blocksize_v, constant_v=config_constant_v
+                )
+            else:
+                mask, _ = opencv_car.compute_filters(
+                    resized, config_h, config_s, config_v, crop_h, crop_w
+                )
+
+            # -----------------------------
+            # Konturen finden und auf Frame zeichnen
+            # -----------------------------
+            contours, _ = cv2.findContours(mask, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+
+            filtered_contours = []
+            for cnt in contours:
+                area = cv2.contourArea(cnt)
+                #print(f"Contour area: {area}, min_area: {opencv_car.min_area}")
+                if area < opencv_car.min_area:
+                    continue
+                rect = cv2.minAreaRect(cnt)
+                rw, rh = rect[1]
+                length = math.sqrt(rw**2 + rh**2)
+                #print(f"Length: {length}, min_length: {opencv_car.min_length}")
+                if length < opencv_car.min_length:
+                    continue
+                ratio = min(rw,rh)/max(rw,rh)
+                #print(f"Ratio: {ratio}, max_ratio: {opencv_car.max_ratio}")
+                if ratio > opencv_car.max_ratio:
+                    continue
+                filtered_contours.append(cnt)
+
+            display_frame = resized.copy()
+            cv2.drawContours(display_frame, contours, -1, (0, 255, 0), 2)  # grün, Dicke 2 
+            # -----------------------------
+            # Frame für Streaming vorbereiten
+            # -----------------------------
+            _, frame_as_jpeg = cv2.imencode(".jpeg", display_frame)
+            frame_in_bytes = frame_as_jpeg.tobytes()
+            frame_as_string = (
+                b'--frame\r\n'
+                b'Content-Type: image/jpeg\r\n\r\n' + frame_in_bytes + b'\r\n\r\n'
+            )
+            yield frame_as_string
+
 @server.route("/video_stream")
 def video_stream():
     return Response(generate_stream(), mimetype='multipart/x-mixed-replace; boundary=frame')
@@ -109,7 +174,7 @@ def video_stream():
 
 @server.route("/filter_calibrate")
 def filter_calibrate():
-    return Response(calibrate_filter(), mimetype='multipart/x-mixed-replace; boundary=frame')
+    return Response(calibrate_filter_contours(), mimetype='multipart/x-mixed-replace; boundary=frame')
 
 
 navbar = dbc.NavbarSimple(

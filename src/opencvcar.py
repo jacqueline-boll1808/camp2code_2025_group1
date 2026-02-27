@@ -32,6 +32,9 @@ class OpenCvCar(CamCar):
         self.__line_thresh = line_thresh
         self.__edge = edge
         self.__DEBUG = debug
+        self.min_area = 1
+        self.min_length = 1
+        self.max_ratio = 100
     
     @property
     def flag_calibrated(self):
@@ -103,47 +106,109 @@ class OpenCvCar(CamCar):
         final_mask = cv2.erode(final_mask, kernel, iterations=1)
         return final_mask
 
-    def calculate_angle_with_contours(self, contours, hierarchy) -> int:
+    def calculate_angle_with_contours(self, mask) -> int:
         try:
+            contours, _ = cv2.findContours(mask, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+            #print(f"Found {len(contours)} contours")
             angle_sum = 0
-            weight_sum = 0
-            average_angle = 0
+            #average_angle = 0
 
+            filtered_contours = []
             for cnt in contours:
-                if cv2.contourArea(cnt) < self.min_area:
+                area = cv2.contourArea(cnt)
+                #print(f"Contour area: {area}, min_area: {self.min_area}")
+                if area < self.min_area:
                     continue
                 rect = cv2.minAreaRect(cnt)
                 rw, rh = rect[1]
                 length = math.sqrt(rw**2 + rh**2)
+                #print(f"Length: {length}, min_length: {self.min_length}")
                 if length < self.min_length:
                     continue
                 ratio = min(rw,rh)/max(rw,rh)
-                if ratio < self.max_ratio:
+                #print(f"Ratio: {ratio}, max_ratio: {self.max_ratio}")
+                if ratio > self.max_ratio:
                     continue
+                filtered_contours.append(cnt)
+            
+            if not filtered_contours:
+                return None
 
-                cx = int(rect[0][0])
-                vx, vy, _, _ = cv2.fitLine(cnt, cv2.DIST_L2, 0, 0.01, 0.01)
-                angle_rad = np.arctan2(vy, vx)
-                angle = np.degrees(angle_rad)
-                if angle < 0:
-                    angle += 180
+            frame_h, frame_w = mask.shape[:2]
+            car_x = frame_w/2
+            car_y = frame_h*0.9
+            for cnt in filtered_contours:
+                vx, vy, x0, y0 = cv2.fitLine(cnt, cv2.DIST_L2, 0, 0.01, 0.01)
+                x0 = x0[0]
+                y0 = y0[0]
+                vx = vx[0]
+                vy = vy[0]
+                print(f"x0:{x0:.2f} y0:{y0:.2f} vx:{vx:.2f} vy:{vy:.2f} ")
+
+
+                # M = cv2.moments(cnt)
+                # if M['m00'] != 0:
+                #     cx_line = int(M['m10'] / M['m00'])
+                #     cy_line = int(M['m01'] / M['m00'])
+                # else:
+                #     cx_line, cy_line = 0, 0
                 
-                vertical_position = cx[0]
+                # delta_x = cx_line - car_x
+                # delta_y = cy_line - car_y
 
-                weight = vertical_position**2 + length**2
+                # angle_rad = np.arctan2(delta_y, delta_x)
+                # angle_deg = np.degrees(angle_rad)
+                
+                # # optional 0-360 Grad
+                # if angle_deg < 0:
+                #     angle_deg += 360
 
-                angle_sum += angle * weight
-                weight_sum += weight
+                # # optional so dass 0 = geradeaus
+                # angle_relative = angle_deg - 90
+                
+
+                # print(angle_relative)
+                # angle_sum += angle_relative
+
+                dx = x0 -car_x
+                dy = y0 -car_y
+
+                norm = np.hypot(vx, vy)
+                vx /= norm
+                vy /= norm
+
+
+                angle_rad = np.arctan2(
+                    dx * vy - dy * vx,
+                    dx * vx + dy * vy)
+
+                #angle_rad = np.arctan2(vy, vx)
+                print(f"angle_rad:{angle_rad:.2f}")
+                angle = np.degrees(angle_rad)
+                print(f"angle:{angle:.2f}")
+                # if angle < 0:
+                #     angle += 180
+                
+                
+
+                print(f"dx:{dx:.2f} dy:{dy:.2f} vx:{vx:.2f} vy:{vy:.2f} angle_rad:{angle_rad:.2f} angle:{angle:.2f} ")
+                #angle = 90 + angle
+                #angle = 90 - angle
+                angle_sum += angle 
+
+                print(f"angle_sum: {angle_sum}, angle: {angle}")
                 if self.__DEBUG:
-                    print(f"angle:{angle:.2f} length:{length:.2f} weight:{weight:.2f} x1;y1: {cx[0]};{cx[1]} vx;vy: {vx};{vy} angle_sum:{angle_sum}")
-            if weight_sum > 0:
-                average_angle = angle_sum / weight_sum
-                if self.__DEBUG:
-                    print(average_angle)
-                    print("*"*30)
-                return int(average_angle + 0.5)
+                    print(f"angle:{angle:.2f} length:{length:.2f} weight:{0:.2f} x0;y0: {x0};{y0} vx;vy: {vx};{vy} angle_sum:{angle_sum}")
+            #if weight_sum > 0:
+            #average_angle = angle_sum / len(filtered_contours)
+            average_angle = angle
+            #    if self.__DEBUG:
+            print(f"average_angle:{average_angle:.2f}")
+            print("*"*30)
+            return int(average_angle) #) + 0.5)
         except:
             return None
+
 
     def calculate_angle_with_lines(self, lines: np.ndarray) -> int:
         if isinstance(lines, np.ndarray):
@@ -173,3 +238,25 @@ class OpenCvCar(CamCar):
                     print("*"*30)
                 return int(average_angle + 0.5)
         return None
+
+    @property
+    def frame(self):
+        frame = super().frame
+        if frame is None:
+            return None
+        
+        median_blurred, hsv  = self.compute_filters(frame)
+        angle = self.calculate_angle_with_contours(median_blurred)
+        
+        copy_frame = frame.copy()
+        cv2.putText(
+            copy_frame,
+            f"Angle: {angle}",
+            (30, 40),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            1.2,
+            (0, 0, 255),
+            2,
+            cv2.LINE_AA
+        )
+        return copy_frame
