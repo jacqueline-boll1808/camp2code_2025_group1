@@ -6,6 +6,7 @@ import cv2
 import numpy as np
 import json
 import os
+import time
 
 from src.opencvcar import OpenCvCar
 
@@ -51,10 +52,11 @@ config_blocksize_v = 351
 config_constant_h = 2
 config_constant_s = 2
 config_constant_v = 2
+frame = None
 
 
 def generate_stream():
-    global crop_h, crop_w, lines
+    global crop_h, crop_w, lines, frame
     while True:
         frame = opencv_car.frame
         if frame is not None:
@@ -78,12 +80,12 @@ def generate_stream():
                 b'Content-Type: image/jpeg\r\n\r\n' + frame_in_bytes + b'\r\n\r\n'
             )
             yield frame_as_string
+            time.sleep(0.1)
 
 
 def calibrate_filter():
-    global lines, config_edge, config_thresh_line, config_min_line, config_max_gap, state_toggle
+    global lines, config_edge, config_thresh_line, config_min_line, config_max_gap, state_toggle, frame
     while True:
-        frame = opencv_car.frame
         if frame is not None:
             resized = cv2.resize(frame, None, fx=0.5, fy=0.5)
             if state_toggle:
@@ -100,6 +102,7 @@ def calibrate_filter():
                 b'Content-Type: image/jpeg\r\n\r\n' + frame_in_bytes + b'\r\n\r\n'
             )
             yield frame_as_string
+            time.sleep(0.1)
 
 
 @server.route("/video_stream")

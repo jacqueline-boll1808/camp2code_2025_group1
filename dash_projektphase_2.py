@@ -5,6 +5,9 @@ import json
 import os
 import time
 import threading
+import cv2
+import requests
+import numpy as np
 
 from src.opencvcar import OpenCvCar
 
@@ -48,6 +51,7 @@ running = False
 
 external_stylesheets = [dbc.themes.DARKLY]
 app = dash.Dash(__name__, external_stylesheets=external_stylesheets)
+speed = 30
 
 opencv_car = OpenCvCar(turning_offset, forward_A, forward_B, flag_calibrated=True,
                        filter_h = filter_h, filter_s=filter_s, filter_v=filter_v, crop_h = crop_h,
@@ -97,70 +101,75 @@ app.layout = dbc.Container(
                                     ),
                                     style={"textAlign": "center", "marginTop": "20px"}
                                 ),
-                        # ---------------- Buttons ----------------
-                        html.H5("Steuerung"),
-                        dbc.Row(
-                            [
-                                dbc.Col(
-                                    html.Button(
-                                        html.Div(
-                                            [
-                                                html.Div(
-                                                    "",
-                                                    style={
-                                                        "width": "22px",
-                                                        "height": "22px",
-                                                        "borderRadius": "50%",
-                                                        "backgroundColor": "green",
-                                                        "marginRight": "10px"
-                                                    }
-                                                ),
-                                                html.Span("START", style={"fontSize": "18px", "fontWeight": "bold"})
-                                            ],
-                                            style={"display": "flex", "alignItems": "center", "justifyContent": "center"}
-                                        ),
-                                        id="start_button",
-                                        n_clicks=0,
-                                        style={
-                                            "width": "180px",
-                                            "borderRadius": "12px",
-                                            "padding": "10px",
-                                            "cursor": "pointer"
-                                        }
-                                    ),
-                                    md=4
+                                html.P("Gewünschte Geschwindigkeit einstellen: "),
+                                dcc.Slider(0, 100, 5,
+                                        value=40,
+                                        id='speed-slider'
                                 ),
-                                dbc.Col(
-                                    html.Button(
-                                        [
-                                            html.Div(
-                                                "",
+                                # ---------------- Buttons ----------------
+                                html.H5("Steuerung"),
+                                dbc.Row(
+                                    [
+                                        dbc.Col(
+                                            html.Button(
+                                                html.Div(
+                                                    [
+                                                        html.Div(
+                                                            "",
+                                                            style={
+                                                                "width": "22px",
+                                                                "height": "22px",
+                                                                "borderRadius": "50%",
+                                                                "backgroundColor": "green",
+                                                                "marginRight": "10px"
+                                                            }
+                                                        ),
+                                                        html.Span("START", style={"fontSize": "18px", "fontWeight": "bold"})
+                                                    ],
+                                                    style={"display": "flex", "alignItems": "center", "justifyContent": "center"}
+                                                ),
+                                                id="start_button",
+                                                n_clicks=0,
                                                 style={
-                                                    "width": "22px",
-                                                    "height": "22px",
-                                                    "borderRadius": "50%",
-                                                    "backgroundColor": "red",
-                                                    "marginRight": "10px"
+                                                    "width": "180px",
+                                                    "borderRadius": "12px",
+                                                    "padding": "10px",
+                                                    "cursor": "pointer"
                                                 }
                                             ),
-                                            html.Span("STOP", style={"fontSize": "18px", "fontWeight": "bold"})
-                                        ],
-                                        id="stop_button",
-                                        style={
-                                            "display": "flex",
-                                            "alignItems": "center",
-                                            "justifyContent": "center",
-                                            "width": "180px",
-                                            "borderRadius": "12px",
-                                            "padding": "10px",
-                                            "cursor": "pointer"
-                                        }
-                                    ),
-                                    md=4
+                                            md=4
+                                        ),
+                                        dbc.Col(
+                                            html.Button(
+                                                [
+                                                    html.Div(
+                                                        "",
+                                                        style={
+                                                            "width": "22px",
+                                                            "height": "22px",
+                                                            "borderRadius": "50%",
+                                                            "backgroundColor": "red",
+                                                            "marginRight": "10px"
+                                                        }
+                                                    ),
+                                                    html.Span("STOP", style={"fontSize": "18px", "fontWeight": "bold"})
+                                                ],
+                                                id="stop_button",
+                                                style={
+                                                    "display": "flex",
+                                                    "alignItems": "center",
+                                                    "justifyContent": "center",
+                                                    "width": "180px",
+                                                    "borderRadius": "12px",
+                                                    "padding": "10px",
+                                                    "cursor": "pointer"
+                                                }
+                                            ),
+                                            md=4
+                                        ),
+                                    ],
+                                    className="mb-4"
                                 ),
-                            ],
-                            className="mb-4"
-                        ),
                         ])
                     ],
                     className="mb-4"
@@ -172,19 +181,53 @@ app.layout = dbc.Container(
     fluid=True
 )
 
+latest_frame = None
+
+def stream_reader():
+    global latest_frame
+    try:
+        stream = requests.get(
+            "http://localhost:8053/video_stream",
+            stream=True
+        )
+
+        bytes_data = b""
+
+        for chunk in stream.iter_content(chunk_size=1024):
+            bytes_data += chunk
+            a = bytes_data.find(b'\xff\xd8')
+            b = bytes_data.find(b'\xff\xd9')
+
+            if a != -1 and b != -1:
+                jpg = bytes_data[a:b+2]
+                bytes_data = bytes_data[b+2:]
+
+                frame = cv2.imdecode(
+                    np.frombuffer(jpg, dtype=np.uint8),
+                    cv2.IMREAD_COLOR
+                )
+
+                latest_frame = frame
+    except:
+        return None
+
 def drive_thread_loop() -> None:
     """
     Thread for starting drive modes 
     """
-    global running
+    global running, latest_frame, speed
 
     while True:
         if running:
-            frame = opencv_car.frame
+            if latest_frame is None:
+                time.sleep(0.05)
+                continue
+
+            frame = latest_frame.copy()
             median_blurred, _ = opencv_car.compute_filters(frame)
             _, lines = opencv_car.get_lines(median_blurred)
             steering_angle = opencv_car.calculate_angle_with_lines(lines)
-            opencv_car.drive(steering_angle, 20) # change speed to slider values
+            opencv_car.drive(steering_angle, speed) 
         else:
             if opencv_car.speed != 0:
                 opencv_car.stop(True)    
@@ -217,11 +260,20 @@ def stop_opencv_drive(n_clicks):
     if n_clicks > 0:
         running = False
         return ""
+    
+@app.callback(
+    Output("dummy-div", "children", allow_duplicate=True),
+    Input("speed-slider", "value"),
+    prevent_initial_call=True
+)
+def set_speed(value):
+    global speed
+    speed = value
+    return ""
 
 # @app.callback(
 #     Output("start_button", "disabled", allow_duplicate=True),
 #     Output("stop_button", "disabled", allow_duplicate=True),
-#     Output("calibrate_button", "disabled", allow_duplicate=True),
 #     Input("status", "children")
 #     prevent_initial_call=True
 # )
@@ -253,5 +305,6 @@ def stop_opencv_drive(n_clicks):
 # MAIN
 # -----------------------------
 if __name__ == "__main__":
+    threading.Thread(target=stream_reader, daemon=True).start()
     threading.Thread(target=drive_thread_loop, daemon=True).start()
     app.run(host="0.0.0.0", port=8052, debug=False)
