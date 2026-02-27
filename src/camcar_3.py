@@ -17,7 +17,7 @@ class CamCar(BaseCar):
                  frame_width=320,
                  frame_height=240,
                  rotate_degrees=180,
-                 reject_deg=4.0):
+                 reject_deg=3.0):
 
         BaseCar.__init__(self)
 
@@ -31,8 +31,8 @@ class CamCar(BaseCar):
 
         # Polygon-ROI (wie camcar_2_polygon)
         self.crop_poly = [
-            (int(self.frame_width*0.2), int(self.frame_height*0.2)),
-            (int(self.frame_width*0.8), int(self.frame_height*0.2)),
+            (int(self.frame_width*0.2), int(self.frame_height*0.01)),
+            (int(self.frame_width*0.8), int(self.frame_height*0.01)),
             (self.frame_width-1,        int(self.frame_height*0.85)),
             (0,                         int(self.frame_height*0.85))
         ]
@@ -103,6 +103,90 @@ class CamCar(BaseCar):
 
     def set_crop_polygon(self, points):
         self.crop_poly = [(int(x), int(y)) for (x, y) in points]
+
+    import numpy as np
+
+    def speed_factor(self, speed):
+        # Geschwindigkeit in (% Motor power) oder km/h je nach deinem Setting
+        # Definiere die Geschwindigkeits-Stützstellen:
+        speeds = np.array([0, 20, 40, 60, 100], dtype=float)
+
+        # und die zugehörigen Lenkfaktoren:
+        factors = np.array([1.0, 1.5, 2.0, 2.5, 3.0], dtype=float)
+
+        # clip auf gültigen Bereich
+        s = max(min(float(speed), speeds[-1]), speeds[0])
+
+        # lineare Interpolation
+        return float(np.interp(s, speeds, factors))
+    
+
+
+    def lean_side_flag(self,
+                    lines=None,
+                    deadband_deg: float = 2.0,
+                    sharp_threshold_deg: float = 4.0) -> int:
+        """
+        Liefert ein diskretes Lean-Signal relativ zur WAAGRECHTEN (x-Achse).
+
+        Rückgabecodes (fixe Belegung):
+        -1 → none            (|mean| <= deadband  oder keine Linien)
+            0 → rechts          (0 < mean <  sharp_threshold)
+            1 → links           (-sharp_threshold < mean < 0)
+            2 → scharf rechts   (mean >= +sharp_threshold)
+            3 → scharf links    (mean <= -sharp_threshold)
+
+        Args:
+            lines: Liste [x1,y1,x2,y2,m,c,length2]; default=self.proc_lines
+            deadband_deg: tote Zone um 0° (z. B. 2°)
+            sharp_threshold_deg: ab dieser Abweichung (z. B. 4°) gilt „scharf“
+        """
+        if lines is None:
+            lines = getattr(self, "proc_lines", None)
+
+        if not lines:
+            self.lines_lean_deg = None
+            self.lines_lean_dir = "none"
+            return -1
+
+        # gewichtete mittlere Neigung (Grad) berechnen
+        num = 0.0
+        den = 0.0
+        for (x1, y1, x2, y2, m, c, length2) in lines:
+            dx, dy = x2 - x1, y2 - y1
+            if dx == 0 and dy == 0:
+                continue
+            theta = math.degrees(math.atan2(dy, dx))  # (-180,180]
+            # auf (-90,90] normalisieren (vermeidet Wrap)
+            if theta > 90:
+                theta -= 180
+            elif theta <= -90:
+                theta += 180
+            # Gewicht ~ Linienlänge (stabiler)
+            L = max(1.0, math.sqrt(max(1.0, float(length2))))
+            num += theta * L
+            den += L
+
+        if den <= 0.0:
+            self.lines_lean_deg = None
+            self.lines_lean_dir = "none"
+            return -1
+
+        mean_lean = num / den  # in Grad relativ zur x-Achse
+        self.lines_lean_deg = mean_lean  # fürs Overlay
+
+
+        # Deadband gegen jitter (optional)
+        if abs(mean_lean) <= deadband_deg:
+            return -1
+
+        if abs(mean_lean) > sharp_threshold_deg:
+            # leichte Kurve
+            return 0 if mean_lean > 0 else 1
+        else:
+            # scharfe Kurve
+            return 2 if mean_lean > 0 else 3
+
 
     def line_side_signal(self, lines):
         """
@@ -347,7 +431,7 @@ class CamCar(BaseCar):
         
         # --- NEU: parallele Linien zusammenführen ---
         #out = self._merge_parallel_lines(out)
-        out = self._merge_by_mc(out, 0.4, 50)
+        #out = self._merge_by_mc(out, 0.4, 50)
 
         return out[:10]
 
@@ -427,6 +511,7 @@ class CamCar(BaseCar):
 
         # ---------- NEU: Side-Signal berechnen ----------
         # liefert: "left", "right", "mixed", "none"
+        self.lean_side = self.lean_side_flag(self.proc_lines)
         self.side = self.line_side_signal(self.proc_lines)
         if self.side == None: print("keine Seite erkannt")
         
@@ -452,16 +537,21 @@ class CamCar(BaseCar):
         dx = vp[0] - self.x_ref
         dy = max(1.0, abs(vp[1] - self.y_ref))
         angle_deg = math.degrees(math.atan2(dx, dy))
-        straight_driving = abs(self.steering_angle < 95) and abs(self.steering_angle > 85)
+        angle_deg_ctl = angle_deg
+        #straight_driving = abs(self.steering_angle < 91) and abs(self.steering_angle > 89)
 
-        if self.side == "left" and dx < 0 and straight_driving: #Geradeaus, nur linke Linie
-            angle_deg = 10
-        elif self.side == "right" and dx > 0 and straight_driving: #Geradeaus, nur rechte Linie 
-            angle_deg = -10
+        if self.side == "left" and dx < 0 and self.lean_side == 1: #Geradeaus
+            angle_deg_ctl *= -0.2
+        elif self.side == "right" and dx > 0 and self.lean_side == 0: #Geradeaus
+            angle_deg_ctl *= -0.2
+        elif self.lean_side == 2: angle_deg_ctl = 45
+        elif self.lean_side == 3: angle_deg_ctl = -45
         else:
-            angle_deg *= MIXED_FACTOR
+            #angle_deg *= MIXED_FACTOR
+            sf = self.speed_factor(self.speed)  # Kennlinienfaktor
+            angle_deg_ctl *= sf
         
-        servo_angle_raw = int(90 + angle_deg)
+        servo_angle_raw = int(90 + angle_deg_ctl)
         servo_angle_raw = max(45, min(135, servo_angle_raw))
         self.last_servo_angle_raw = servo_angle_raw
 
@@ -527,13 +617,19 @@ class CamCar(BaseCar):
         lines_txt = f"Lines: {len(self.proc_lines or [])}"
         side_txt = f"Side: {getattr(self, 'side', '-')}"
         servo_raw_txt = f"ServoRaw: {getattr(self, 'last_servo_angle_raw', '-')}"
+        
+        # NEU: Lean (Richtung) + optional Grad
+        lean_side_txt = f"LeanSide: {getattr(self, 'lean_side', 'flat/none')}"
+        #lean_deg = getattr(self, 'lines_lean_deg', None)
+        #lean_val_txt = f"LeanDeg: {lean_deg:+.1f}°" if lean_deg is not None else "LeanDeg: -"
+
 
         pad = 6
         line_h = 18
         x = 6
         y_base = H - 6
         box_w = max(len(s) for s in (vp_txt, angle_txt, lines_txt)) * 9 + pad * 2
-        box_h = line_h * 5 + pad * 2
+        box_h = line_h * 6 + pad * 2
 
         overlay = out.copy()
         cv2.rectangle(overlay, (x, y_base - box_h), (x + box_w, y_base), (0, 0, 0), -1)
@@ -541,13 +637,15 @@ class CamCar(BaseCar):
             overlay[y_base - box_h:y_base, x:x + box_w], 0.55,
             out[y_base - box_h:y_base, x:x + box_w], 0.45, 0
         )
-        cv2.putText(out, vp_txt, (x + pad, y_base - pad - line_h * 4),
+        cv2.putText(out, vp_txt, (x + pad, y_base - pad - line_h * 5),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
-        cv2.putText(out, angle_txt, (x + pad, y_base - pad - line_h * 3),
+        cv2.putText(out, angle_txt, (x + pad, y_base - pad - line_h * 4),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
-        cv2.putText(out, lines_txt, (x + pad, y_base - pad - line_h * 2),
+        cv2.putText(out, lines_txt, (x + pad, y_base - pad - line_h * 3),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
-        cv2.putText(out, side_txt, (x + pad, y_base - pad - line_h),
+        cv2.putText(out, side_txt, (x + pad, y_base - pad - line_h * 2),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+        cv2.putText(out, lean_side_txt, (x + pad, y_base - pad - line_h),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
         cv2.putText(out, servo_raw_txt, (x + pad, y_base - pad),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)

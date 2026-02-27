@@ -32,7 +32,7 @@ CAR = CamCar(
 )
 
 # Startwerte:
-CAR.set_hsv_range(0, 60, 0, 179, 255, 255)
+CAR.set_hsv_range(40, 90, 0, 179, 255, 255)
 CAR.set_canny_params(100, 200)
 CAR.set_hough_params(20, 20, 10)
 
