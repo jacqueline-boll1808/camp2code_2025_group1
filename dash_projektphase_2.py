@@ -26,8 +26,19 @@ try:
         crop_h = data["crop_h"]
         crop_w = data["crop_w"]
 except:
-    print("Keine geeignete Datei config.json gefunden, Abbruch!")
-    exit()
+    print("Keine geeignete Datei config.json gefunden, Verwendung von Default-Werten!")
+    turning_offset = 0
+    forward_A = 0
+    forward_B = 0  
+    filter_h = [0,180]
+    filter_s = [0,255]
+    filter_v = [0,255]
+    thresh_line = 20
+    thresh_edge = [0,255]
+    max_line_gap = 10
+    min_line = 20
+    crop_h = [0,1]
+    crop_w = [0,1]
 else:
     print("config.json geladen...")
 
