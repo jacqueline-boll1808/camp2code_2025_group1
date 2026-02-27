@@ -9,9 +9,9 @@ from src.basecar import BaseCar
 import os
 import json
 
-ACTIVATE_DRIVING = False
+ACTIVATE_DRIVING = True
 DEBUG = True
-DRIVING_SPEED = 35
+DRIVING_SPEED = 30
 
 H_LOWER = int(200/2) #h in degree
 H_UPPER = int(230/2) #h in degree
@@ -40,6 +40,8 @@ def unterseite_test():
 
 
 def calculate_angle(lines):
+    good_lines = []
+    bad_lines = []
     if isinstance(lines, np.ndarray):
         angle_sum = 0
         weight_sum = 0
@@ -54,30 +56,37 @@ def calculate_angle(lines):
                 angle +=180
 
             length = math.sqrt((x2-x1)**2 + (y2-y1)**2)
-            vertical_position = (y1 + y2) / 2
 
-            weight = vertical_position**2 + length**2
-
-            angle_sum += angle * weight
-            weight_sum += weight
-
-            if DEBUG:
-                print(f"angle:{angle:.2f} length:{length:.2f} weight:{weight:.2f} x1;y1: {x1};{y1} x2;y2: {x2};{y2} angle_sum:{angle_sum}")
-
-            angle_bucket = int((angle + bucket_size/2)/bucket_size)*bucket_size
-
-            if angle_bucket in angles_dict:
-                angles_dict.update({angle_bucket : angles_dict.get(angle_bucket) + weight})
-            else:
-                angles_dict.update({angle_bucket : weight})
+            if 30 < angle < 150:
+                good_lines.append(line)
             
-            max_angle_bucket = None
-            max_dict_weight = 0
-            for key in angles_dict:
-                bucket_weight = angles_dict.get(key)
-                if bucket_weight > max_dict_weight:
-                    max_dict_weight = bucket_weight
-                    max_angle_bucket = key
+                vertical_position = (y1 + y2) / 2
+
+                weight = vertical_position + length
+
+                angle_sum += angle * weight
+                weight_sum += weight
+
+                if DEBUG:
+                    print(f"angle:{angle:.2f} length:{length:.2f} weight:{weight:.2f} x1;y1: {x1};{y1} x2;y2: {x2};{y2} angle_sum:{angle_sum}")
+
+                angle_bucket = int((angle + bucket_size/2)/bucket_size)*bucket_size
+
+                if angle_bucket in angles_dict:
+                    angles_dict.update({angle_bucket : angles_dict.get(angle_bucket) + weight})
+                else:
+                    angles_dict.update({angle_bucket : weight})
+                
+                max_angle_bucket = None
+                max_dict_weight = 0
+                for key in angles_dict:
+                    bucket_weight = angles_dict.get(key)
+                    if bucket_weight > max_dict_weight:
+                        max_dict_weight = bucket_weight
+                        max_angle_bucket = key
+            else:
+                bad_lines.append(line)
+                print(f"angle:{angle:.2f} length:{length:.2f} x1;y1: {x1};{y1} x2;y2: {x2};{y2} --- BAD LINE ---")
         if weight_sum > 0:
             average_angle = angle_sum / weight_sum
             if DEBUG:
@@ -87,9 +96,9 @@ def calculate_angle(lines):
                 print("-"*60)
                 print(average_angle)
                 print("*"*60)
-            #return int(average_angle + 0.5)
-            return max_angle_bucket
-    return 0
+            return int((average_angle + bucket_size/2)/bucket_size)*bucket_size, np.array(good_lines), np.array(bad_lines)
+            #return max_angle_bucket
+    return None, np.array(good_lines), np.array(bad_lines)
 
 def generate_stream(cam):
     try:
@@ -122,30 +131,31 @@ def generate_stream(cam):
 
             h_range_mask = cv2.inRange(h, H_LOWER, H_UPPER)
 
-            # kernel = np.ones((5, 5), np.uint8)
-            # h_range_mask = cv2.morphologyEx(h_range_mask, cv2.MORPH_OPEN, kernel)
-            # h_range_mask = cv2.morphologyEx(h_range_mask, cv2.MORPH_CLOSE, kernel)
-
             s_range_mask = cv2.inRange(s, S_LOWER, S_UPPER)
             v_range_mask = cv2.inRange(v, V_LOWER, V_UPPER)
 
             final_mask = cv2.bitwise_and(h_range_mask, v_range_mask)
             final_mask = cv2.bitwise_and(final_mask, s_range_mask)
             final_mask = cv2.bitwise_and(final_mask, ignore_mask)
-            
-            
+                        
             edges = cv2.Canny(final_mask, 500, 1000)
 
             lines = cv2.HoughLinesP(edges, 1, np.pi / 180, threshold=10, minLineLength=20, maxLineGap=5)
 
             drive_line_img = frame.copy()
 
-            if isinstance(lines, np.ndarray):
-                for line in lines:
+            angle, good_lines, bad_lines=calculate_angle(lines)
+
+            if isinstance(good_lines, np.ndarray):
+                for line in good_lines:
                     x1, y1, x2, y2 = line[0]
                     cv2.line(drive_line_img, (x1,y1), (x2,y2), (0,255,0), 2)
             
-            angle=calculate_angle(lines)
+            if isinstance(bad_lines, np.ndarray):
+                for line in bad_lines:
+                    x1, y1, x2, y2 = line[0]
+                    cv2.line(drive_line_img, (x1,y1), (x2,y2), (0,0,255), 2)
+
             cv2.putText(drive_line_img, f"{angle}" , (40, 40), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
 
             if ACTIVATE_DRIVING:
