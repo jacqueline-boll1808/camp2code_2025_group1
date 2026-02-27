@@ -12,10 +12,6 @@ import json
 ACTIVATE_DRIVING = False
 DEBUG = True
 DRIVING_SPEED = 35
-TOP_CROP = 90
-BOTTOM_CROP = 360
-LEFT_CROP = 60
-RIGHT_CROP = 580
 
 H_LOWER = int(200/2) #h in degree
 H_UPPER = int(230/2) #h in degree
@@ -24,7 +20,7 @@ S_LOWER = int(20*255*0.01) #s in %
 S_UPPER = int(100*255*0.01) #s in %
 
 V_LOWER = int(30*255*0.01) #v in %
-V_UPPER = int(60*255*0.01) #v in %
+V_UPPER = int(50*255*0.01) #v in %
 
 external_stylesheets = [dbc.themes.DARKLY]
 server = Flask(__name__)
@@ -58,29 +54,41 @@ def calculate_angle(lines):
                 angle +=180
 
             length = math.sqrt((x2-x1)**2 + (y2-y1)**2)
-            vertical_position = y1 + y2
+            vertical_position = (y1 + y2) / 2
 
             weight = vertical_position**2 + length**2
 
             angle_sum += angle * weight
             weight_sum += weight
 
+            if DEBUG:
+                print(f"angle:{angle:.2f} length:{length:.2f} weight:{weight:.2f} x1;y1: {x1};{y1} x2;y2: {x2};{y2} angle_sum:{angle_sum}")
+
             angle_bucket = int((angle + bucket_size/2)/bucket_size)*bucket_size
 
             if angle_bucket in angles_dict:
-                angles_dict.update({angle_bucket : angles_dict.get(angle_bucket) + 1})
+                angles_dict.update({angle_bucket : angles_dict.get(angle_bucket) + weight})
             else:
-                angles_dict.update({angle_bucket : 1})
-            if DEBUG:
-                print(f"angle:{angle:.2f} length:{length:.2f} weight:{weight:.2f} x1;y1: {x1};{y1} x2;y2: {x2};{y2} angle_sum:{angle_sum}")
+                angles_dict.update({angle_bucket : weight})
+            
+            max_angle_bucket = None
+            max_dict_weight = 0
+            for key in angles_dict:
+                bucket_weight = angles_dict.get(key)
+                if bucket_weight > max_dict_weight:
+                    max_dict_weight = bucket_weight
+                    max_angle_bucket = key
         if weight_sum > 0:
             average_angle = angle_sum / weight_sum
             if DEBUG:
                 print(angles_dict)
                 print("-"*60)
+                print(max_angle_bucket)
+                print("-"*60)
                 print(average_angle)
                 print("*"*60)
-            return int(average_angle + 0.5)
+            #return int(average_angle + 0.5)
+            return max_angle_bucket
     return 0
 
 def generate_stream(cam):
@@ -100,6 +108,8 @@ def generate_stream(cam):
         else:
             print("config.json geladen...")
         car = BaseCar(turning_offset, forward_A, forward_B)
+
+        ignore_mask = cv2.imread('ignore-mask.png',cv2.IMREAD_GRAYSCALE)
 
 
         while True:
@@ -121,17 +131,11 @@ def generate_stream(cam):
 
             final_mask = cv2.bitwise_and(h_range_mask, v_range_mask)
             final_mask = cv2.bitwise_and(final_mask, s_range_mask)
+            final_mask = cv2.bitwise_and(final_mask, ignore_mask)
             
             
-            edges = cv2.Canny(final_mask[TOP_CROP:BOTTOM_CROP, LEFT_CROP:RIGHT_CROP], 500, 1000)
-            #contours, _ = cv2.findContours(final_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-            #for cnt in contours:
-                #vx, vy, x0, y0 = cv2.fitLine(cnt, cv2.DIST_L2, 0, 0.01, 0.01)
-                #angle_rad = np.arctan2(vy, vx)   # in Bogenmaß
-                #angle_deg = np.degrees(angle_rad) # in Grad
-                #if angle_deg < 0:
-                    #angle_deg += 180
-            #angles_list.append(angle_deg)
+            edges = cv2.Canny(final_mask, 500, 1000)
+
             lines = cv2.HoughLinesP(edges, 1, np.pi / 180, threshold=10, minLineLength=20, maxLineGap=5)
 
             drive_line_img = frame.copy()
@@ -139,7 +143,7 @@ def generate_stream(cam):
             if isinstance(lines, np.ndarray):
                 for line in lines:
                     x1, y1, x2, y2 = line[0]
-                    cv2.line(drive_line_img, (x1+LEFT_CROP,y1+TOP_CROP), (x2+LEFT_CROP,y2+TOP_CROP), (0,255,0), 2)
+                    cv2.line(drive_line_img, (x1,y1), (x2,y2), (0,255,0), 2)
             
             angle=calculate_angle(lines)
             cv2.putText(drive_line_img, f"{angle}" , (40, 40), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
