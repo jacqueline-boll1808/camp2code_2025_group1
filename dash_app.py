@@ -16,10 +16,13 @@ import time
 from datetime import datetime
 from dash import Dash, dcc, html, Input, Output, State
 import numpy as np
-from src.sensorcar import SensorCar
+from src.opencvcar import OpenCVCar
 import json
 import numpy as np
 import os
+from flask import Flask, Response
+import cv2
+from helpers.basisklassen_cam import Camera
 
 # Globale Variablen für Kalibrierung
 calibration_step = 0
@@ -47,6 +50,7 @@ try:
         calibrated_references = data["calibrated_references"]
         background_threshold = data["background_threshold"]
         steering_multiplier = data["steering_multiplier"]
+        cam = Camera()
 except:
     print("Keine geeignete Datei config.json gefunden, Verwendung von Default-Werten!")
     turning_offset = 0
@@ -55,12 +59,15 @@ except:
     calibrated_references = [300, 300, 300, 300, 300]
     background_threshold = 0.9
     steering_multiplier = 1.3
+    cam = Camera()
 else:
     print("config.json geladen...")
 
+
 # Set up car and dash app
-car = SensorCar(turning_offset, forward_A, forward_B, references_high = calibrated_references, background_threshold=background_threshold, steering_multiplier=steering_multiplier)
-app = dash.Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
+car = OpenCVCar(turning_offset, forward_A, forward_B, cam = cam)
+server = Flask(__name__)
+app = dash.Dash(external_stylesheets=[dbc.themes.BOOTSTRAP], server=server)
 
 app.layout = html.Div([
     dbc.Row([html.H1('Fahren mit dem Raspberry PI')]),
@@ -152,7 +159,7 @@ app.layout = html.Div([
     dbc.Row([
         dbc.Col(dcc.Dropdown(
             id='mode',
-            options=[{'label': f'Mode {i}', 'value': f'mode{i}'} for i in range(1, 8)],
+            options=[{'label': f'Mode {i}', 'value': f'mode{i}'} for i in range(1, 9)],
             placeholder='Mode auswählen'
         )),
         dbc.Col(dcc.Input(id="input_distance", type="number", placeholder="Distanz [cm]")),
@@ -294,8 +301,88 @@ app.layout = html.Div([
         )
     ]),
     dbc.Row([html.Div(id="status", style={"marginTop": "15px", "fontWeight": "bold"})]),
-    dbc.Row([dcc.Interval(id="interval-update", interval=500, n_intervals=0)])
-])
+    dbc.Row([
+        #dbc.Col([
+        dcc.Interval(id="interval-update", interval=500, n_intervals=0)
+        #]),
+        #dbc.Col([html.Div("0", id="lenkwinkel")]),
+    ]),
+    dbc.Row([
+        dbc.Col([html.Div(html.Img(src="/video_stream"))]),
+        dbc.Col([html.Div(html.Img(src="/video_hsv_stream"))])
+    ]),
+
+    dbc.Row([
+        dbc.Col([
+            html.P("Minimale Konturfläche (min_area)"),
+            dcc.Slider(
+                id="min-area-slider",
+                min=30,
+                max=150,
+                step=12,
+                value=10,
+                marks={i: str(i) for i in range(0, 151, 10)}
+            )
+        ])
+    ]),
+
+    dbc.Row([
+        dbc.Col([
+            html.P("Minimale Linienlänge (min_length)"),
+            dcc.Slider(
+                id="min-length-slider",
+                min=10,
+                max=100,
+                step=10,
+                value=5,
+                marks={i: str(i) for i in range(0, 101, 10)}
+            )
+        ])
+    ]),
+
+    dbc.Row([
+        dbc.Col([
+            html.P("Maximales Seitenverhältnis (max_ratio)"),
+            dcc.Slider(
+                id="max-ratio-slider",
+                min=0.05,
+                max=0.5,
+                step=0.05,
+                value=0.4,
+                marks={i/100: str(round(i/100,2)) for i in range(5, 51, 5)}
+            )
+        ])
+    ]),
+
+    dbc.Row([
+        dbc.Col([
+            html.P("Unterer HSV-Wert Blau (lower_blue – Hue)"),
+            dcc.Slider(
+                id="lower-blue-slider",
+                min=80,
+                max=110,
+                step=1,
+                value=90,
+                marks={i: str(i) for i in range(80, 111, 5)}
+            )
+        ])
+    ]),
+ 
+    dbc.Row([
+        dbc.Col([
+            html.P("Oberer HSV-Wert Blau (upper_blue – Hue)"),
+            dcc.Slider(
+                id="upper-blue-slider",
+                min=120,
+                max=160,
+                step=1,
+                value=140,
+                marks={i: str(i) for i in range(120, 161, 5)}
+            )
+        ])
+    ]),
+
+    ])
 
 
 def drive_thread_loop() -> None:
@@ -314,6 +401,7 @@ def drive_thread_loop() -> None:
             elif current_mode == 'mode5': car.drive_mode_5(turn = False)
             elif current_mode == 'mode6': car.drive_mode_6()
             elif current_mode == 'mode7': car.drive_mode_7(min_distance=input_distance)
+            elif current_mode == 'mode8': car.drive_mode_8()
 
             # ---- AUTOMATISCHES ENDE NACH KOMPLETTEM DURCHLAUF ----
             drive_finished_message = f"{current_mode} beendet."
@@ -779,10 +867,40 @@ def toggle_buttons(status: str, value: int) -> tuple:
 
     return False, True, False
 
+@server.route("/video_stream")
+def video_stream():
+    return Response(car.generate_stream(), mimetype='multipart/x-mixed-replace; boundary=frame')
+
+@server.route("/video_hsv_stream")
+def video_hsv_stream():
+    return Response(car.stream_processed(), mimetype='multipart/x-mixed-replace; boundary=frame')
+
+
+@app.callback(
+    Output("status", "children", allow_duplicate=True),
+    Input("min-area-slider", "value"),
+    Input("min-length-slider", "value"),
+    Input("max-ratio-slider", "value"),
+    Input("lower-blue-slider", "value"),
+    Input("upper-blue-slider", "value"),
+    prevent_initial_call=True
+)
+def update_hsv(min_area, min_length, max_ratio, lower_h, upper_h):
+    car.min_area = min_area
+    car.min_length = min_length
+    car.max_ratio = max_ratio
+    
+    car.lower_hue = lower_h
+    car.upper_hue = upper_h
+
+    car.lower_blue = (lower_h, 80, 50)
+    car.upper_blue = (upper_h, 255, 255)
+    return f"Slider aktualisiert: min_area={min_area}, min_length={min_length}, max_ratio={max_ratio}, Hue={lower_h}-{upper_h}"
+
 
 # -------------------------------------------
 # MAIN
 # -------------------------------------------
 if __name__ == "__main__":
     threading.Thread(target=drive_thread_loop, daemon=True).start()
-    app.run(host="0.0.0.0", port=8051, debug=True)
+    app.run(host="0.0.0.0", port=8051, debug=True,  use_reloader=False)
