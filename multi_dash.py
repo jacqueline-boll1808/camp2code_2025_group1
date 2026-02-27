@@ -18,6 +18,7 @@ from dash.dependencies import Input, Output, State
 import dash
 
 from src.camcar_3 import CamCar
+#from src.cvcar import CVCar
 
 
 # ============================================================
@@ -32,7 +33,7 @@ CAR = CamCar(
 )
 
 # Startwerte:
-CAR.set_hsv_range(40, 90, 0, 179, 255, 255)
+CAR.set_hsv_range(0, 60, 0, 179, 255, 255)
 CAR.set_canny_params(100, 200)
 CAR.set_hough_params(20, 20, 10)
 
@@ -96,21 +97,34 @@ app3.layout = html.Div([
     html.Div([
         html.H3('Manuelle Fahrzeug-Steuerung'),
 
-        html.Label('Steering Angle (45 = links, 90 = gerade, 135 = rechts)'),
-        dcc.Slider(id='manual-steering', min=45, max=135, step=1, value=90,
-                   marks={45:'45', 90:'90', 135:'135'}, updatemode='drag'),
-        html.Br(),
+    html.Label('Steering Angle (45 = links, 90 = gerade, 135 = rechts)'),
+    html.Div(
+        dcc.Slider(
+            id='manual-steering',
+            min=45, max=135, step=1, value=90,
+            marks={45:'45', 90:'90', 135:'135'},
+            updatemode='drag'
+        ),
+        style={"width": "300px"}  # ← hier Breite steuern
+    ),
+    html.Br(),
 
-        html.Label('Speed (-100 rückwärts, +100 vorwärts)'),
-        dcc.Slider(id='manual-speed', min=-100, max=100, step=1, value=0,
-                   marks={-100:'-100', 0:'0', 100:'100'}, updatemode='drag'),
-        html.Br(),
+    html.Label('Speed (-100 rückwärts, +100 vorwärts)'),
+    html.Div(
+        dcc.Slider(
+            id='manual-speed',
+            min=-100, max=100, step=1, value=0,
+            marks={-100:'-100', 0:'0', 100:'100'},
+            updatemode='drag'
+        ),
+        style={"width": "300px"}  # ← hier Breite steuern
+    ),
 
         html.Label('Fahrtrichtung'),
         dcc.Dropdown(id='manual-direction', options=[
             {'label':'Vorwärts','value':'forward'},
             {'label':'Rückwärts','value':'reverse'}
-        ], value='forward', clearable=False, style={'width':'220px'}),
+        ], value='forward', clearable=False, style={'width':'200px'}),
         html.Br(),
 
         html.Button('Drive', id='btn-manual-drive', n_clicks=0,
@@ -237,7 +251,7 @@ app2.layout = html.Div([
 
             html.Label("H_min"),
             dcc.Slider(id="h-min", min=0, max=179, step=1, value=0,
-                       marks={i: str(i) for i in range(0, 180, 30)}),
+                       marks={i: str(i) for i in range(0, 180, 30)},),
 
             html.Label("S_min"),
             dcc.Slider(id="s-min", min=0, max=255, step=1, value=0,

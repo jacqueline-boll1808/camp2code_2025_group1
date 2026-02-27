@@ -1,5 +1,5 @@
 # ============================================================
-# src/multi_dash_cv.py
+# src/multi_dash_cvcar.py
 # Multi‑Dash Setup: 
 #   "/"         → dash_app_3  (Drive Page, MANUAL Mode)
 #   "/tuning/"  → dash_app_2  (HSV/Canny/Hough Tuning)
@@ -90,7 +90,14 @@ app3 = Dash(
 
 # ---- Layout exakt wie deine dash_app_3.py ----
 
+
 app3.layout = html.Div([
+    html.Div([
+    dcc.Location(id="app3-url"),
+    html.Button("↔ Tuning öffnen", id="app3-btn-goto-tuning", n_clicks=0, style={"marginRight":"8px"}),
+    html.Button("↺ Drive", id="app3-btn-goto-drive", n_clicks=0, disabled=True),
+    ], style={"marginBottom":"10px"}),
+
     html.H2('Dash Control – Manuelle Steuerung (Slider) – v3'),
 
     # --- Manual Controls ---
@@ -105,7 +112,7 @@ app3.layout = html.Div([
             marks={45:'45', 90:'90', 135:'135'},
             updatemode='drag'
         ),
-        style={"width": "300px"}  # ← hier Breite steuern
+        style={"width": "300px"}  
     ),
     html.Br(),
 
@@ -117,7 +124,7 @@ app3.layout = html.Div([
             marks={-100:'-100', 0:'0', 100:'100'},
             updatemode='drag'
         ),
-        style={"width": "300px"}  # ← hier Breite steuern
+        style={"width": "300px"}  
     ),
 
         html.Label('Fahrtrichtung'),
@@ -170,27 +177,60 @@ app3.layout = html.Div([
 
 # ---- Callbacks für Drive‑Seite ----
 
-@app3.callback(Output('manual-steering','value'),
-               Input('manual-steering','value'))
-def cb_angle(val):
+@app3.callback(
+    Output('manual-steering','value'),
+    Input('manual-steering','value'),
+    State('manual-speed','value'),
+    State('manual-direction','value')
+)
+def cb_angle(val, speed, direction):
     CAR.manual_angle = int(val)
+
+    # Nur wenn Drive-Mode aktiv ist → fahren
+    if getattr(CAR, 'manual_override', False):
+        spd = -abs(speed) if direction == 'reverse' else abs(speed)
+        try:
+            CAR.drive(angle=int(CAR.manual_angle), speed=int(spd))
+        except Exception:
+            pass
     return val
 
 
-@app3.callback(Output('manual-speed','value'),
-               Input('manual-speed','value'))
-def cb_speed(val):
+@app3.callback(
+    Output('manual-speed','value'),
+    Input('manual-speed','value'),
+    State('manual-steering','value'),
+    State('manual-direction','value')
+)
+def cb_speed(val, steering, direction):
     CAR.manual_speed = int(val)
+
+    # Nur wenn Drive-Mode aktiv ist → fahren
+    if getattr(CAR, 'manual_override', False):
+        spd = -abs(val) if direction == 'reverse' else abs(val)
+        try:
+            CAR.drive(angle=int(steering), speed=int(spd))
+        except Exception:
+            pass
     return val
 
 
-@app3.callback(Output('manual-direction','value'),
-               Input('manual-direction','value'))
-def cb_dir(val):
-    if val == 'reverse':
-        CAR.manual_speed = -abs(CAR.manual_speed)
-    else:
-        CAR.manual_speed = abs(CAR.manual_speed)
+@app3.callback(
+    Output('manual-direction','value'),
+    Input('manual-direction','value'),
+    State('manual-steering','value'),
+    State('manual-speed','value')
+)
+def cb_dir(val, steering, speed):
+    # Speed-Vorzeichen vom Dropdown ableiten
+    CAR.manual_speed = -abs(speed) if val == 'reverse' else abs(speed)
+
+    # Nur wenn Drive-Mode aktiv ist → fahren
+    if getattr(CAR, 'manual_override', False):
+        try:
+            CAR.drive(angle=int(steering), speed=int(CAR.manual_speed))
+        except Exception:
+            pass
     return val
 
 
@@ -223,6 +263,19 @@ def cb_drive(n_drive, n_stop, steering, speed, direction):
 
     return ""
 
+@app3.callback(
+    Output("app3-url", "pathname"),
+    Input("app3-btn-goto-tuning", "n_clicks"),
+    Input("app3-btn-goto-drive", "n_clicks"),
+    prevent_initial_call=True
+)
+def app3_nav(to_tuning, to_drive):
+    ctx = callback_context
+    if not ctx.triggered:
+        raise dash.exceptions.PreventUpdate
+    btn = ctx.triggered[0]["prop_id"].split(".")[0]
+    return "/tuning/" if btn == "app3-btn-goto-tuning" else "/"
+
 
 # ============================================================
 #     DASH_APP_2  (Tuning "/tuning/")
@@ -239,6 +292,11 @@ app2 = Dash(
 # ---- Layout (1:1 wie deine dash_app_2) ----
 
 app2.layout = html.Div([
+    html.Div([
+        dcc.Location(id="app2-url"),
+        html.Button("↔ Drive öffnen", id="app2-btn-goto-drive", n_clicks=0, style={"marginRight":"8px"}),
+        html.Button("↺ Tuning", id="app2-btn-goto-tuning", n_clicks=0, disabled=True),
+        ], style={"marginBottom":"10px"}),
 
     html.H2("Gefiltertes Video + Vorverarbeitung + HSV/Canny/Hough Slider + Settings"),
 
@@ -453,7 +511,7 @@ def save_load_settings(n_save, n_load, name):
         raise dash.exceptions.PreventUpdate
 
     def status_only(msg):
-        return (msg,) + (no_update,)*12
+        return (msg,) + (no_update,)*11   
 
     button_id = ctx.triggered[0]["prop_id"].split(".")[0]
 
@@ -511,6 +569,19 @@ def save_load_settings(n_save, n_load, name):
         )
 
     return status_only("")
+
+@app2.callback(
+    Output("app2-url", "pathname"),
+    Input("app2-btn-goto-drive", "n_clicks"),
+    Input("app2-btn-goto-tuning", "n_clicks"),
+    prevent_initial_call=True
+)
+def app2_nav(to_drive, to_tuning):
+    ctx = callback_context
+    if not ctx.triggered:
+        raise dash.exceptions.PreventUpdate
+    btn = ctx.triggered[0]["prop_id"].split(".")[0]
+    return "/" if btn == "app2-btn-goto-drive" else "/tuning/"
 
 
 # ============================================================

@@ -112,7 +112,7 @@ class CVCar(BaseCar):
         speeds = np.array([0, 20, 40, 60, 100], dtype=float)
 
         # und die zugehörigen Lenkfaktoren:
-        factors = np.array([2.0, 2.5, 3.0, 3.0, 3.0], dtype=float)
+        factors = np.array([1.0, 1.0, 1.0, 1.0, 1.0], dtype=float)
 
         # clip auf gültigen Bereich
         s = max(min(float(speed), speeds[-1]), speeds[0])
@@ -120,36 +120,6 @@ class CVCar(BaseCar):
         # lineare Interpolation
         return float(np.interp(s, speeds, factors))
     
-    def _raw_hough_to_proc_lines(self, raw_hough):
-        """
-        Konvertiert HoughLinesP-Rohdaten direkt in proc_lines-Format,
-        ohne Filterung, ohne reject_deg, ohne Längenlimit.
-        """
-        if raw_hough is None:
-            return []
-
-        out = []
-        for L in raw_hough:
-            x1, y1, x2, y2 = L[0]
-
-            dx = x2 - x1
-            dy = y2 - y1
-
-            # Steigung m
-            m = 1e9 if dx == 0 else dy / dx
-
-            # Achsenabschnitt c
-            c = y2 - m * x2
-
-            # Quadrat der Linienlänge
-            length2 = dx*dx + dy*dy
-
-            out.append([x1, y1, x2, y2, m, c, length2])
-
-        # optional: sortieren wie bisher (lange Linien zuerst)
-        out.sort(key=lambda x: x[6], reverse=True)
-
-        return out
     
     def compute_servo_angle_from_hough(self, raw_hough):
         """
@@ -260,9 +230,9 @@ class CVCar(BaseCar):
 
             return np.median(np.array(valid), axis=0)
 
-        def lean_side_flag_local(lines, deadband_deg: float = 2.0, sharp_threshold_deg: float = 70.0) -> int:
+        def lean_side_flag_local(lines, deadband_deg: float = 10.0, sharp_threshold_deg: float = 70.0) -> int:
             if not lines:
-                return -1
+                return -100
             thetas = []
             for (x1, y1, x2, y2, m, c, length2) in lines:
                 dx, dy = x2 - x1, y2 - y1
@@ -275,16 +245,16 @@ class CVCar(BaseCar):
                     theta += 180
                 thetas.append(theta)
             if not thetas:
-                return -1
+                return -100
             
             mean_lean = sum(thetas) / len(thetas)
             self.lines_lean_deg = mean_lean
             if abs(mean_lean) <= deadband_deg:
-                return -1
+                return 0
             if abs(mean_lean) >= sharp_threshold_deg:
-                return 2 if mean_lean > 0 else 3
+                return 2 if mean_lean > 0 else -2
             else:
-                return 0 if mean_lean > 0 else 1
+                return 1 if mean_lean > 0 else -1
 
         def line_side_signal_local(lines):
             if not lines:
@@ -297,6 +267,37 @@ class CVCar(BaseCar):
             if all_right:
                 return "right"
             return "mixed"
+        
+        def raw_hough_to_proc_lines_local(raw_hough):
+            """
+            Konvertiert HoughLinesP-Rohdaten direkt in proc_lines-Format,
+            ohne Filterung, ohne reject_deg, ohne Längenlimit.
+            """
+            if raw_hough is None:
+                return []
+
+            out = []
+            for L in raw_hough:
+                x1, y1, x2, y2 = L[0]
+
+                dx = x2 - x1
+                dy = y2 - y1
+
+                # Steigung m
+                m = 1e9 if dx == 0 else dy / dx
+
+                # Achsenabschnitt c
+                c = y2 - m * x2
+
+                # Quadrat der Linienlänge
+                length2 = dx*dx + dy*dy
+
+                out.append([x1, y1, x2, y2, m, c, length2])
+
+            # optional: sortieren wie bisher (lange Linien zuerst)
+            out.sort(key=lambda x: x[6], reverse=True)
+
+            return out
 
         # -------------------- Verarbeitung --------------------
         # 1) Endpunkte auf ROI beschränken
@@ -312,7 +313,7 @@ class CVCar(BaseCar):
         # lines = self._filter_lines(raw)
         # self.proc_lines = lines
 
-        lines = self._raw_hough_to_proc_lines(raw)
+        lines = raw_hough_to_proc_lines_local(raw)
         self.proc_lines = lines
 
         # 3) Segmente
@@ -346,23 +347,22 @@ class CVCar(BaseCar):
         if dy == 0.0:
             dy = 1.0
 
-        angle_deg = math.degrees(math.atan2(dx, dy))  # geometrisch (nur Info)
+        angle_deg = math.degrees(math.atan2(dx, dy))  # geometrisch 
+        self.proc_angle = angle_deg  # fürs Overlay
         angle_deg_ctl = angle_deg                     # Regelgröße
 
         # gleiche Logik wie zuvor
-        if self.side == "left" and dx < 0 and self.lean_side == 1:
+        if self.side == "left" and dx < 0 and self.lean_side == 0:
             angle_deg_ctl *= 0.01
         elif self.side == "right" and dx > 0 and self.lean_side == 0:
             angle_deg_ctl *= 0.01
         elif self.lean_side == 2:
             angle_deg_ctl = 45
-        elif self.lean_side == 3:
+        elif self.lean_side == -2:
             angle_deg_ctl = -45
         else:
             sf = self.speed_factor(self.speed)  # Kennlinienfaktor
             angle_deg_ctl *= sf
-
-        self.proc_angle = angle_deg  # fürs Overlay
 
         # 7) Servo‑Winkel (raw) + Clipping
         servo_angle_raw = int(90 + angle_deg_ctl)
@@ -542,21 +542,27 @@ class CVCar(BaseCar):
             cx, cy = int(self.proc_vp[0]), int(self.proc_vp[1])
             cv2.circle(out, (cx, cy), 5, (255, 0, 255), -1)
             vp_txt = f"VP: ({cx},{cy})"
-        angle_txt = f"Angle: {self.proc_angle:.2f} deg"
+
+        # Angle sicher formatieren
+        if self.proc_angle is not None:
+            angle_txt = f"Angle: {self.proc_angle:.2f} deg"
+        else:
+            angle_txt = "Angle: -"
+
         lines_txt = f"Lines: {len(self.proc_lines or [])}"
         side_txt = f"Side: {getattr(self, 'side', '-')}"
         servo_raw_txt = f"ServoRaw: {getattr(self, 'last_servo_angle_raw', '-')}"
         lean_side_txt = f"LeanSide: {getattr(self, 'lean_side', 'flat/none')}"
         lean_deg = getattr(self, 'lines_lean_deg', None)
-        lean_deg_txt = f"LeanDeg: {lean_deg:+.1f}°" if lean_deg is not None else "LeanDeg: -"
+        lean_deg_txt = f"LeanDeg: {lean_deg:+.1f} deg" if lean_deg is not None else "LeanDeg: -"
 
-
+        # Boxhöhe an die tatsächliche Zahl der Textzeilen anpassen (hier 7 Zeilen)
         pad = 6
         line_h = 18
         x = 6
         y_base = H - 6
-        box_w = max(len(s) for s in (vp_txt, angle_txt, lines_txt)) * 9 + pad * 2
-        box_h = line_h * 6 + pad * 2
+        box_w = max(len(s) for s in (lean_deg_txt, vp_txt, angle_txt, lines_txt, side_txt, lean_side_txt, servo_raw_txt)) * 9 + pad * 2
+        box_h = line_h * 7 + pad * 2
 
         overlay = out.copy()
         cv2.rectangle(overlay, (x, y_base - box_h), (x + box_w, y_base), (0, 0, 0), -1)
@@ -565,20 +571,14 @@ class CVCar(BaseCar):
             out[y_base - box_h:y_base, x:x + box_w], 0.45, 0
         )
 
-        cv2.putText(out, lean_deg_txt, (x + pad, y_base - pad - line_h * 6),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
-        cv2.putText(out, vp_txt, (x + pad, y_base - pad - line_h * 5),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
-        cv2.putText(out, angle_txt, (x + pad, y_base - pad - line_h * 4),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
-        cv2.putText(out, lines_txt, (x + pad, y_base - pad - line_h * 3),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
-        cv2.putText(out, side_txt, (x + pad, y_base - pad - line_h * 2),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
-        cv2.putText(out, lean_side_txt, (x + pad, y_base - pad - line_h),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
-        cv2.putText(out, servo_raw_txt, (x + pad, y_base - pad),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+        # Reihenfolge der Zeilen (oben → unten)
+        cv2.putText(out, lean_deg_txt,  (x + pad, y_base - pad - line_h * 6), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255,255,255), 1)
+        cv2.putText(out, vp_txt,        (x + pad, y_base - pad - line_h * 5), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255,255,255), 1)
+        cv2.putText(out, angle_txt,     (x + pad, y_base - pad - line_h * 4), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255,255,255), 1)
+        cv2.putText(out, lines_txt,     (x + pad, y_base - pad - line_h * 3), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255,255,255), 1)
+        cv2.putText(out, side_txt,      (x + pad, y_base - pad - line_h * 2), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255,255,255), 1)
+        cv2.putText(out, lean_side_txt, (x + pad, y_base - pad - line_h * 1), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255,255,255), 1)
+        cv2.putText(out, servo_raw_txt, (x + pad, y_base - pad - line_h * 0), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255,255,255), 1)
 
         return out
 
