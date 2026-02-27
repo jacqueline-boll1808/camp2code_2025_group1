@@ -5,6 +5,9 @@ import json
 import os
 import time
 import threading
+import cv2
+import requests
+import numpy as np
 
 from src.opencvcar import OpenCvCar
 
@@ -172,15 +175,50 @@ app.layout = dbc.Container(
     fluid=True
 )
 
+latest_frame = None
+
+def stream_reader():
+    global latest_frame
+    try:
+        stream = requests.get(
+            "http://localhost:8053/video_stream",
+            stream=True
+        )
+
+        bytes_data = b""
+
+        for chunk in stream.iter_content(chunk_size=1024):
+            bytes_data += chunk
+            a = bytes_data.find(b'\xff\xd8')
+            b = bytes_data.find(b'\xff\xd9')
+
+            if a != -1 and b != -1:
+                jpg = bytes_data[a:b+2]
+                bytes_data = bytes_data[b+2:]
+
+                frame = cv2.imdecode(
+                    np.frombuffer(jpg, dtype=np.uint8),
+                    cv2.IMREAD_COLOR
+                )
+
+                latest_frame = frame
+    except:
+        return None
+
 def drive_thread_loop() -> None:
     """
     Thread for starting drive modes 
     """
-    global running
+    global running, latest_frame
 
     while True:
         if running:
-            frame = opencv_car.frame
+            if latest_frame is None:
+                time.sleep(0.05)
+                continue
+
+            frame = latest_frame.copy()
+            # frame = opencv_car.frame
             median_blurred, _ = opencv_car.compute_filters(frame)
             _, lines = opencv_car.get_lines(median_blurred)
             steering_angle = opencv_car.calculate_angle_with_lines(lines)
@@ -253,5 +291,6 @@ def stop_opencv_drive(n_clicks):
 # MAIN
 # -----------------------------
 if __name__ == "__main__":
+    threading.Thread(target=stream_reader, daemon=True).start()
     threading.Thread(target=drive_thread_loop, daemon=True).start()
     app.run(host="0.0.0.0", port=8052, debug=False)
