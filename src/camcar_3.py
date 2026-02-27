@@ -112,7 +112,7 @@ class CamCar(BaseCar):
         speeds = np.array([0, 20, 40, 60, 100], dtype=float)
 
         # und die zugehörigen Lenkfaktoren:
-        factors = np.array([1.0, 1.5, 2.0, 2.5, 3.0], dtype=float)
+        factors = np.array([2.0, 2.5, 3.0, 3.0, 3.0], dtype=float)
 
         # clip auf gültigen Bereich
         s = max(min(float(speed), speeds[-1]), speeds[0])
@@ -125,7 +125,7 @@ class CamCar(BaseCar):
     def lean_side_flag(self,
                     lines=None,
                     deadband_deg: float = 2.0,
-                    sharp_threshold_deg: float = 4.0) -> int:
+                    sharp_threshold_deg: float = 30.0) -> int:
         """
         Liefert ein diskretes Lean-Signal relativ zur WAAGRECHTEN (x-Achse).
 
@@ -150,37 +150,50 @@ class CamCar(BaseCar):
             return -1
 
         # gewichtete mittlere Neigung (Grad) berechnen
-        num = 0.0
-        den = 0.0
+        # num = 0.0
+        # den = 0.0
+        thetas = []
         for (x1, y1, x2, y2, m, c, length2) in lines:
             dx, dy = x2 - x1, y2 - y1
             if dx == 0 and dy == 0:
                 continue
-            theta = math.degrees(math.atan2(dy, dx))  # (-180,180]
+            theta = math.degrees(math.atan2(-dy, dx))  #dy invertiert → Bildschirm nach “oben” = +y
+            # (-180,180]
             # auf (-90,90] normalisieren (vermeidet Wrap)
             if theta > 90:
                 theta -= 180
             elif theta <= -90:
                 theta += 180
+            thetas.append(theta)
             # Gewicht ~ Linienlänge (stabiler)
-            L = max(1.0, math.sqrt(max(1.0, float(length2))))
-            num += theta * L
-            den += L
+            # L = max(1.0, math.sqrt(max(1.0, float(length2))))
+            # num += theta * L
+            # den += L
 
-        if den <= 0.0:
+        # if den <= 0.0:
+        #     self.lines_lean_deg = None
+        #     self.lines_lean_dir = "none"
+        #     return -1
+        
+        if not thetas:
             self.lines_lean_deg = None
-            self.lines_lean_dir = "none"
             return -1
 
-        mean_lean = num / den  # in Grad relativ zur x-Achse
+        mean_lean = sum(thetas) / len(thetas)
+        #mean_lean = np.median(thetas)
+        self.lines_lean_deg = mean_lean
+
+
+        #mean_lean = num / den  # in Grad relativ zur x-Achse
         self.lines_lean_deg = mean_lean  # fürs Overlay
+        print(mean_lean)
 
 
         # Deadband gegen jitter (optional)
         if abs(mean_lean) <= deadband_deg:
             return -1
 
-        if abs(mean_lean) > sharp_threshold_deg:
+        if abs(mean_lean) >= sharp_threshold_deg:
             # leichte Kurve
             return 0 if mean_lean > 0 else 1
         else:
@@ -515,11 +528,6 @@ class CamCar(BaseCar):
         self.side = self.line_side_signal(self.proc_lines)
         if self.side == None: print("keine Seite erkannt")
         
-        # Faktoren (kannst du nach Wunsch anpassen)
-        LEFT_FACTOR  = 1   # Linien nur links → Linkslenken verstärken
-        RIGHT_FACTOR = 1   # Linien nur rechts → Rechtslenken verstärken
-        MIXED_FACTOR = 1.5   # Normalfall
-
         # -------------------------------------------------
         # Manuell? -> Slider fahren, Autowinkel trotzdem berechnen (nur nicht anwenden)
         manual = getattr(self, 'manual_override', False)
@@ -535,21 +543,27 @@ class CamCar(BaseCar):
             return None
 
         dx = vp[0] - self.x_ref
-        dy = max(1.0, abs(vp[1] - self.y_ref))
+        dy = abs(vp[1] - self.y_ref)
+        if dy == 0:
+            dy = 1.0
+
         angle_deg = math.degrees(math.atan2(dx, dy))
         angle_deg_ctl = angle_deg
         #straight_driving = abs(self.steering_angle < 91) and abs(self.steering_angle > 89)
 
-        if self.side == "left" and dx < 0 and self.lean_side == 1: #Geradeaus
-            angle_deg_ctl *= -0.2
-        elif self.side == "right" and dx > 0 and self.lean_side == 0: #Geradeaus
-            angle_deg_ctl *= -0.2
-        elif self.lean_side == 2: angle_deg_ctl = 45
-        elif self.lean_side == 3: angle_deg_ctl = -45
+        if self.side == "left" and dx < 0 and self.lean_side == 1: #Linien nur links, vp links von Mitte, Lane-Winkel nach rechts (==0)
+            angle_deg_ctl *= 0.01
+        elif self.side == "right" and dx > 0 and self.lean_side == 0: 
+            angle_deg_ctl *= 0.01
+        elif self.lean_side == 2: 
+            angle_deg_ctl = 45
+        elif self.lean_side == 3: 
+            angle_deg_ctl = -45
         else:
             #angle_deg *= MIXED_FACTOR
             sf = self.speed_factor(self.speed)  # Kennlinienfaktor
             angle_deg_ctl *= sf
+            print("NORM")
         
         servo_angle_raw = int(90 + angle_deg_ctl)
         servo_angle_raw = max(45, min(135, servo_angle_raw))
