@@ -136,11 +136,11 @@ def generate_stream(cam):
 
             final_mask = cv2.bitwise_and(h_range_mask, v_range_mask)
             final_mask = cv2.bitwise_and(final_mask, s_range_mask)
-            final_mask = cv2.bitwise_and(final_mask, ignore_mask)
                         
-            edges = cv2.Canny(final_mask, 500, 1000)
+            edges = cv2.Canny(hsv, 500, 1000)
+            edges_cropped = cv2.bitwise_and(edges, ignore_mask)
 
-            lines = cv2.HoughLinesP(edges, 1, np.pi / 180, threshold=10, minLineLength=20, maxLineGap=5)
+            lines = cv2.HoughLinesP(edges_cropped, 1, np.pi / 180, threshold=10, minLineLength=30, maxLineGap=5)
 
             drive_line_img = frame.copy()
 
@@ -171,6 +171,7 @@ def generate_stream(cam):
                 cv2.imwrite(debugFolder + "v_range_mask.jpg", cv2.cvtColor(v_range_mask, cv2.COLOR_GRAY2RGB))
 
                 cv2.imwrite(debugFolder + "edges.jpg", cv2.cvtColor(edges, cv2.COLOR_GRAY2RGB))
+                cv2.imwrite(debugFolder + "edges_cropped.jpg", cv2.cvtColor(edges_cropped, cv2.COLOR_GRAY2RGB))
                 cv2.imwrite(debugFolder + "final_mask.jpg", cv2.cvtColor(final_mask, cv2.COLOR_GRAY2RGB))
                 
                 cv2.imwrite(debugFolder + "frame.jpg", frame)
