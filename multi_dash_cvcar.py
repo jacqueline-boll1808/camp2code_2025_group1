@@ -1,15 +1,17 @@
 # ============================================================
 # src/multi_dash_cvcar.py
-# Multi‑Dash Setup: 
+# Multi‑Dash Setup:
 #   "/"         → dash_app_3  (Drive Page, MANUAL Mode)
 #   "/tuning/"  → dash_app_2  (HSV/Canny/Hough Tuning)
 #
-# Gemeinsame CAR = CamCar_3
+# Gemeinsame CAR = CVCar
 # Vollständige Integration deiner bisherigen Dash‑Apps
+# + Snapshot (RAW+PRE) inkl. Metadaten-JSON
 # ============================================================
 
 import os
 import json
+from datetime import datetime
 
 from flask import Flask, Response, jsonify
 
@@ -17,7 +19,10 @@ from dash import Dash, html, dcc, callback_context, no_update
 from dash.dependencies import Input, Output, State
 import dash
 
-#from src.camcar_3 import CamCar
+import cv2
+import numpy as np
+
+# from src.camcar_3 import CamCar
 from src.cvcar import CVCar
 
 
@@ -77,6 +82,150 @@ def current_settings():
 
 
 # ============================================================
+# Hilfsfunktionen: Rotation + Snapshot (RAW+PRE) + Metadaten
+# ============================================================
+
+def _rotate_if_needed(img, deg):
+    """
+    Rotiere das Bild gemäß deg (0/90/180/270 oder beliebig).
+    """
+    if img is None:
+        return None
+    d = int(deg) % 360
+    if d == 0:
+        return img
+    if d == 90:
+        return cv2.rotate(img, cv2.ROTATE_90_CLOCKWISE)
+    if d == 180:
+        return cv2.rotate(img, cv2.ROTATE_180)
+    if d == 270:
+        return cv2.rotate(img, cv2.ROTATE_90_COUNTERCLOCKWISE)
+    # Fallback für Nicht-90°-Vielfache
+    (h, w) = img.shape[:2]
+    M = cv2.getRotationMatrix2D((w // 2, h // 2), d, 1.0)
+    return cv2.warpAffine(img, M, (w, h))
+
+
+def _get_pre_frame():
+    """
+    Liefert das PRE-Bild (ohne Overlay) für die Snapshot-Ablage.
+    Bevorzugt CAR.latest_filtered_frame (empfohlen, auf proc_pre gesetzt),
+    fällt andernfalls auf CAR.proc_pre zurück (dein Preproc-BGR).
+    """
+    # Empfohlen: CVCar setzt self.latest_filtered_frame = self.proc_pre
+    pre = getattr(CAR, "latest_filtered_frame", None)
+    if pre is not None:
+        return pre
+
+    # Fallback: direkt auf proc_pre zugreifen, falls vorhanden
+    return getattr(CAR, "proc_pre", None)
+
+
+def _save_raw_and_pre_pair(cls_value):
+    """
+    Speichert RAW + PRE (proc_pre; via CAR.latest_filtered_frame oder Fallback) unter ./img/<class>/
+    mit Suffixen _raw / _pre. Zusätzlich wird eine JSON-Datei mit Metadaten geschrieben (<base>.json).
+    Rotation gemäß CAR.rotate_degrees. Gibt (status_text, saved_count) zurück.
+    """
+    # ---- Frames holen
+    raw = getattr(CAR, "latest_frame", None)
+    pre = _get_pre_frame()
+
+    if raw is None and pre is None:
+        return "Kein Frame verfügbar – bitte kurz warten und erneut versuchen.", 0
+
+    # ---- Pfade vorbereiten
+    deg = int(getattr(CAR, "rotate_degrees", 0))
+    out_dir = os.path.join(".", "img", str(cls_value))
+    os.makedirs(out_dir, exist_ok=True)
+
+    ts = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    base = os.path.join(out_dir, ts)
+
+    # ---- Bilder speichern
+    saved = 0
+    p_raw = None
+    p_pre = None
+
+    try:
+        if raw is not None:
+            raw_img = _rotate_if_needed(raw.copy(), deg)
+            p_raw = f"{base}_raw.jpg"
+            if cv2.imwrite(p_raw, raw_img):
+                saved += 1
+            else:
+                p_raw = None  # Schreibfehler
+
+        if pre is not None:
+            pre_img = _rotate_if_needed(pre.copy(), deg + 180)
+            # Optional: PNG für PRE (verlustfrei) → p_pre = f"{base}_pre.png"
+            p_pre = f"{base}_pre.jpg"
+            if cv2.imwrite(p_pre, pre_img):
+                saved += 1
+            else:
+                p_pre = None  # Schreibfehler
+
+    except Exception as e:
+        return f"Snapshot fehlgeschlagen: {e}", 0
+
+    if saved == 0:
+        return "Speichern fehlgeschlagen (RAW/PRE).", 0
+
+    # ---- Metadaten-JSON schreiben
+    meta = {
+        "timestamp": ts,                         # Zeitstempel (lokal)
+        "class": int(cls_value),                 # gelabelte Klasse
+        "paths": {
+            "raw": p_raw,
+            "pre": p_pre
+        },
+        "image": {
+            "frame_width": int(getattr(CAR, "frame_width", 0)),
+            "frame_height": int(getattr(CAR, "frame_height", 0)),
+            "rotate_degrees": deg
+        },
+        "params": {
+            "hsv_lower": [int(x) for x in getattr(CAR, "hsv_lower", [0, 0, 0])],
+            "hsv_upper": [int(x) for x in getattr(CAR, "hsv_upper", [0, 0, 0])],
+            "canny_low": int(getattr(CAR, "canny_low", 0)),
+            "canny_high": int(getattr(CAR, "canny_high", 0)),
+            "hough_threshold": int(getattr(CAR, "hough_threshold", 0)),
+            "hough_minlength": int(getattr(CAR, "hough_minlength", 0)),
+            "hough_maxgap": int(getattr(CAR, "hough_maxgap", 0))
+        }
+        # Optional: weitere Felder (Drive-State etc.)
+        # "drive": {
+        #     "manual_angle": int(getattr(CAR, "manual_angle", 0)),
+        #     "manual_speed": int(getattr(CAR, "manual_speed", 0)),
+        #     "manual_override": bool(getattr(CAR, "manual_override", False))
+        # }
+    }
+
+    meta_path = f"{base}.json"
+    try:
+        with open(meta_path, "w", encoding="utf-8") as f:
+            json.dump(meta, f, ensure_ascii=False, indent=2)
+    except Exception as e:
+        # Bilder sind gespeichert; JSON scheiterte
+        if saved == 2:
+            return f"RAW+PRE gespeichert, JSON fehlgeschlagen: {e}", saved
+        if p_raw and not p_pre:
+            return f"RAW gespeichert, JSON fehlgeschlagen: {e}", saved
+        if p_pre and not p_raw:
+            return f"PRE gespeichert, JSON fehlgeschlagen: {e}", saved
+
+    # ---- Statusnachricht
+    if saved == 2:
+        return f"Snapshot-Paar gespeichert (RAW+PRE) + Metadaten: {os.path.basename(meta_path)}", saved
+    if p_raw and not p_pre:
+        return f"Snapshot gespeichert (nur RAW) + Metadaten: {os.path.basename(meta_path)}", saved
+    if p_pre and not p_raw:
+        return f"Snapshot gespeichert (nur PRE) + Metadaten: {os.path.basename(meta_path)}", saved
+
+    return "Snapshot abgeschlossen.", saved
+
+
+# ============================================================
 #     DASH_APP_3  (Startseite "/")
 # ============================================================
 
@@ -90,12 +239,11 @@ app3 = Dash(
 
 # ---- Layout exakt wie deine dash_app_3.py ----
 
-
 app3.layout = html.Div([
     html.Div([
-    dcc.Location(id="app3-url"),
-    html.Button("↔ Tuning öffnen", id="app3-btn-goto-tuning", n_clicks=0, style={"marginRight":"8px"}),
-    html.Button("↺ Drive", id="app3-btn-goto-drive", n_clicks=0, disabled=True),
+        dcc.Location(id="app3-url"),
+        html.Button("↔ Tuning öffnen", id="app3-btn-goto-tuning", n_clicks=0, style={"marginRight":"8px"}),
+        html.Button("↺ Drive", id="app3-btn-goto-drive", n_clicks=0, disabled=True),
     ], style={"marginBottom":"10px"}),
 
     html.H2('Dash Control – Manuelle Steuerung (Slider) – v3'),
@@ -104,28 +252,28 @@ app3.layout = html.Div([
     html.Div([
         html.H3('Manuelle Fahrzeug-Steuerung'),
 
-    html.Label('Steering Angle (45 = links, 90 = gerade, 135 = rechts)'),
-    html.Div(
-        dcc.Slider(
-            id='manual-steering',
-            min=45, max=135, step=1, value=90,
-            marks={45:'45', 90:'90', 135:'135'},
-            updatemode='drag'
+        html.Label('Steering Angle (45 = links, 90 = gerade, 135 = rechts)'),
+        html.Div(
+            dcc.Slider(
+                id='manual-steering',
+                min=45, max=135, step=1, value=90,
+                marks={45:'45', 90:'90', 135:'135'},
+                updatemode='drag'
+            ),
+            style={"width": "300px"}
         ),
-        style={"width": "300px"}  
-    ),
-    html.Br(),
+        html.Br(),
 
-    html.Label('Speed (-100 rückwärts, +100 vorwärts)'),
-    html.Div(
-        dcc.Slider(
-            id='manual-speed',
-            min=-100, max=100, step=1, value=0,
-            marks={-100:'-100', 0:'0', 100:'100'},
-            updatemode='drag'
+        html.Label('Speed (-100 rückwärts, +100 vorwärts)'),
+        html.Div(
+            dcc.Slider(
+                id='manual-speed',
+                min=-100, max=100, step=1, value=0,
+                marks={-100:'-100', 0:'0', 100:'100'},
+                updatemode='drag'
+            ),
+            style={"width": "300px"}
         ),
-        style={"width": "300px"}  
-    ),
 
         html.Label('Fahrtrichtung'),
         dcc.Dropdown(id='manual-direction', options=[
@@ -171,7 +319,31 @@ app3.layout = html.Div([
                 }
             )
         ], style={"display": "inline-block"})
-    ])
+    ]),
+
+    # --- Snapshot Controls (RAW+PRE) ---
+    html.Div([
+        html.H3("Snapshot (RAW+PRE) speichern"),
+
+        html.Div([
+            html.Label("Klasse wählen : "),
+            dcc.Dropdown(
+                id="snapshot-class",
+                options=[{"label": str(v), "value": v} for v in [-2, -1, 0, 1, 2]],
+                value=0,
+                clearable=False,
+                style={"width": "120px", "display": "inline-block", "marginRight": "10px"}
+            ),
+            html.Button(
+                "Snapshot speichern (RAW+PRE)",
+                id="btn-snapshot-both",
+                n_clicks=0,
+                style={"backgroundColor": "#0366d6", "color": "white"}
+            ),
+        ], style={"marginBottom": "8px"}),
+
+        html.Div(id="snapshot-status", style={"fontWeight": "bold", "marginTop": "4px"})
+    ], style={"marginTop": "16px", "padding": "12px", "border": "1px solid #444"})
 ])
 
 
@@ -263,6 +435,21 @@ def cb_drive(n_drive, n_stop, steering, speed, direction):
 
     return ""
 
+
+@app3.callback(
+    Output("snapshot-status", "children"),
+    Input("btn-snapshot-both", "n_clicks"),
+    State("snapshot-class", "value"),
+    prevent_initial_call=True
+)
+def save_snapshot_raw_pre(n_clicks, cls_value):
+    try:
+        msg, _ = _save_raw_and_pre_pair(cls_value)
+        return msg
+    except Exception as e:
+        return f"Snapshot (RAW+PRE) fehlgeschlagen: {e}"
+
+
 @app3.callback(
     Output("app3-url", "pathname"),
     Input("app3-btn-goto-tuning", "n_clicks"),
@@ -296,7 +483,7 @@ app2.layout = html.Div([
         dcc.Location(id="app2-url"),
         html.Button("↔ Drive öffnen", id="app2-btn-goto-drive", n_clicks=0, style={"marginRight":"8px"}),
         html.Button("↺ Tuning", id="app2-btn-goto-tuning", n_clicks=0, disabled=True),
-        ], style={"marginBottom":"10px"}),
+    ], style={"marginBottom":"10px"}),
 
     html.H2("Gefiltertes Video + Vorverarbeitung + HSV/Canny/Hough Slider + Settings"),
 
@@ -511,7 +698,7 @@ def save_load_settings(n_save, n_load, name):
         raise dash.exceptions.PreventUpdate
 
     def status_only(msg):
-        return (msg,) + (no_update,)*11   
+        return (msg,) + (no_update,)*11
 
     button_id = ctx.triggered[0]["prop_id"].split(".")[0]
 
@@ -569,6 +756,7 @@ def save_load_settings(n_save, n_load, name):
         )
 
     return status_only("")
+
 
 @app2.callback(
     Output("app2-url", "pathname"),
