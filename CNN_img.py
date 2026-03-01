@@ -1,145 +1,277 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+"""
+Dataset-Loader für PRE-Images (ohne weitere Vorverarbeitung) + CNN (Keras)
+
+- Liest PRE-Bilder unter ./preview_pre/<label>/*_preproc.png (Standard)
+- Label = Ordnername (-2, -1, 0, 1, 2)
+- Keine Bildverarbeitung mehr (nur Laden, optionales Resize, Normalisierung)
+- Optional: Preview-Grid (headless) --preview
+- Optional: Training (--train)
+"""
+
 import os
 import glob
+import json
+import argparse
+import random
+from typing import List, Dict, Optional, Tuple
+
 import numpy as np
-from skimage import io
-import cv2  # falls du cv2-Resize nutzt; sonst skimage.transform.resize
+import cv2
+import matplotlib
+matplotlib.use("Agg")  # Headless-Preview per PNG (keine GUI nötig)
+import matplotlib.pyplot as plt
 
-# ------------------------------
-# Einstellungen
-# ------------------------------
-ROOT = "./img"          # Basisordner
-USE_KIND = None         # None = alle .jpg; "raw" = nur *_raw.jpg; "pre" = nur *_pre.jpg
-TARGET_SIZE = (64, 64)  # (H, W) – an dein CNN anpassen
-AS_RGB = True           # True: 3 Kanäle; False: Graustufe
-DTYPE = np.float32      # float32 fürs Training
-NORMALIZE = True        # [0..1] normalisieren
+# Keras / TF 2.x
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dropout, Dense, Flatten, Conv2D, MaxPooling2D
+from tensorflow.keras.optimizers import SGD
+from tensorflow.keras.utils import to_categorical
 
-# ------------------------------
+# =========================
+# Defaults
+# =========================
+DEFAULT_IMG_SIZE = 64          # Zielgröße (Quadrat) als Default
+DTYPE = np.float32             # float32 fürs Training
+DEFAULT_ROOT = "./preview_pre" # Standard-Root für PRE-Images
+BATCH_SIZE = 32
+EPOCHS = 10
+
+# =========================
 # Hilfsfunktionen
-# ------------------------------
-def correct_all_paths(paths):
-    return [p.replace("\\", "/") for p in paths]
+# =========================
 
-def get_class_from_path(img_path: str) -> int:
-    """Ordnername ist die Klasse, z. B. ./img/-2/xxxx_raw.jpg -> -2"""
-    return int(os.path.basename(os.path.dirname(img_path)))
-
-def get_kind_from_name(img_path: str) -> str:
-    b = os.path.basename(img_path).lower()
-    if "_raw.jpg" in b:
-        return "raw"
-    if "_pre.jpg" in b:
-        return "pre"
-    return "unknown"
-
-def preprocess_image(img: np.ndarray) -> np.ndarray:
+def list_pre_images(
+    root: str,
+    pattern: str = "*_preproc.png",
+    also_jpg: bool = False
+) -> List[str]:
     """
-    Einfaches Preprocessing:
-    - optional in RGB/Graustufe konvertieren (falls nötig)
-    - Resize
-    - Normalisierung [0..1]
+    Sammelt PRE-Bilder unter root/<label>/(pattern).
+    Default: *_preproc.png (aus deiner Preview-Ablage).
+    Setze also_jpg=True, um zusätzlich .jpg zuzulassen (falls du PRE als JPG gespeichert hast).
     """
-    # skimage.io liest i.d.R. bereits RGB (PNG ggf. float [0..1])
-    # Wir sorgen für genau 1 oder 3 Kanäle.
-    if AS_RGB:
-        if img.ndim == 2:
-            img = np.stack([img, img, img], axis=-1)  # gray -> RGB
-        elif img.ndim == 3 and img.shape[-1] == 4:
-            img = img[..., :3]  # RGBA -> RGB
-    else:
-        if img.ndim == 3:
-            # RGB -> Gray (luminosity)
-            # schnelle Variante: weighted sum
-            r, g, b = img[..., 0], img[..., 1], img[..., 2]
-            img = 0.299 * r + 0.587 * g + 0.114 * b
-            img = img.astype(DTYPE)
+    paths = glob.glob(os.path.join(root, "*", pattern))
+    if also_jpg and pattern.endswith(".png"):
+        paths += glob.glob(os.path.join(root, "*", pattern.replace(".png", ".jpg")))
+    # Pfade normalisieren (Win/Linux)
+    paths = [p.replace("\\", "/") for p in paths]
+    return paths
 
-    # Datentyp harmonisieren (skimage kann float in [0..1] liefern)
-    img = img.astype(DTYPE)
 
-    # Resize
-    # Variante mit OpenCV (erwartet HxW oder HxWxC, BGR/Gray egal für reines Resize):
-    if AS_RGB:
-        img_resized = cv2.resize(img, (TARGET_SIZE[1], TARGET_SIZE[0]), interpolation=cv2.INTER_AREA)
-    else:
-        # cv2.resize braucht 2D oder 3D – 2D für Graustufe
-        img_resized = cv2.resize(img, (TARGET_SIZE[1], TARGET_SIZE[0]), interpolation=cv2.INTER_AREA)
+def get_class_from_path(p: str) -> int:
+    """
+    Ordnername ist die Klasse: ./preview_pre/-2/2026..._preproc.png -> -2
+    """
+    label_dir = os.path.basename(os.path.dirname(p))
+    return int(label_dir)
 
-    # Normalisierung (nur wenn Werte >1)
-    if NORMALIZE:
-        # Wenn Daten schon in [0..1] sind, bleibt es so; wenn [0..255], teilen wir
-        if img_resized.max() > 1.5:
-            img_resized = img_resized / 255.0
 
-    # Kanal-Dimension sicherstellen (H, W, C) oder (H, W, 1) für Gray
-    if not AS_RGB and img_resized.ndim == 2:
-        img_resized = img_resized[..., None]  # (H, W, 1)
+def load_image_rgb01(path: str) -> np.ndarray:
+    """
+    Lädt ein Bild per cv2 (BGR) -> RGB, normalisiert nach [0..1], float32.
+    """
+    bgr = cv2.imread(path, cv2.IMREAD_COLOR)
+    if bgr is None:
+        raise ValueError(f"cv2.imread returned None for {path}")
+    rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+    rgb = rgb.astype(np.float32) / 255.0
+    return rgb
 
-    return img_resized
 
-# ------------------------------
-# Dateien sammeln (.jpg, optional nach RAW/PRE filtern)
-# ------------------------------
-patterns = [os.path.join(ROOT, "*", "*.jpg")]
-img_paths = []
-for pat in patterns:
-    img_paths.extend(glob.glob(pat))
-img_paths = correct_all_paths(img_paths)
-img_paths = [p for p in img_paths if p.lower().endswith("_raw.jpg")]
+def ensure_size(img_rgb01: np.ndarray, img_size: int) -> np.ndarray:
+    """
+    Stellt sicher, dass das Bild (H, W, 3) die Zielgröße (img_size, img_size) hat.
+    Falls nötig, wird mit cv2.resize skaliert.
+    """
+    h, w = img_rgb01.shape[:2]
+    if (h, w) == (img_size, img_size):
+        return img_rgb01
+    # cv2 erwartet BGR/Gray; hier ist es egal -> wir passen nur die Größe an
+    img_u8 = (np.clip(img_rgb01, 0, 1) * 255.0).astype(np.uint8)
+    img_u8 = cv2.resize(img_u8, (img_size, img_size), interpolation=cv2.INTER_AREA)
+    img_rgb01 = img_u8.astype(np.float32) / 255.0
+    return img_rgb01
 
-if USE_KIND in ("raw", "pre"):
-    img_paths = [p for p in img_paths if get_kind_from_name(p) == USE_KIND]
 
-if len(img_paths) == 0:
-    raise SystemExit(f"Keine .jpg-Bilder gefunden unter {ROOT} (Filter: {USE_KIND})")
+def build_cnn_model(img_size: int, num_classes: int) -> Sequential:
+    """
+    CNN wie besprochen (Keras Sequential).
+    """
+    model = Sequential()
+    # Block 1
+    model.add(Conv2D(32, (3, 3), padding='same', activation='relu',
+                     input_shape=(img_size, img_size, 3)))
+    model.add(Conv2D(32, (3, 3), activation='relu'))
+    model.add(MaxPooling2D(pool_size=(2, 2)))
+    model.add(Dropout(0.2))
 
-print(f"Gefundene Bilder: {len(img_paths)} (Filter: {USE_KIND})")
+    # Block 2
+    model.add(Conv2D(64, (3, 3), padding='same', activation='relu'))
+    model.add(Conv2D(64, (3, 3), activation='relu'))
+    model.add(MaxPooling2D(pool_size=(2, 2)))
+    model.add(Dropout(0.2))
 
-# ------------------------------
-# Labels sammeln & Mapping bauen
-# ------------------------------
-raw_labels = []
-for p in img_paths:
-    try:
-        raw_labels.append(get_class_from_path(p))
-    except Exception:
-        # Bild in Ordner ohne int-Label überspringen
-        pass
+    # Block 3
+    model.add(Conv2D(128, (3, 3), padding='same', activation='relu'))
+    model.add(Conv2D(128, (3, 3), activation='relu'))
+    model.add(MaxPooling2D(pool_size=(2, 2)))
+    model.add(Dropout(0.2))
 
-unique_classes = sorted(set(raw_labels))  # z. B. [-2, -1, 0, 1, 2]
-NUM_CLASSES = len(unique_classes)
+    # Classifier
+    model.add(Flatten())
+    model.add(Dense(512, activation='relu'))
+    model.add(Dropout(0.5))
+    model.add(Dense(num_classes, activation='softmax'))
+    return model
 
-class_to_index = {c: i for i, c in enumerate(unique_classes)}   # z. B. {-2:0, -1:1, 0:2, 1:3, 2:4}
-index_to_class = {i: c for c, i in class_to_index.items()}
 
-print("Klassen:", unique_classes)
-print("Mapping class->index:", class_to_index)
-print("NUM_CLASSES:", NUM_CLASSES)
+def show_preview_grid(paths: List[str], out_path: str = "dataset_preview_pre.png", n: int = 9):
+    """
+    Speichert ein Grid der ersten n PRE-Bilder als PNG (headless-freundlich).
+    """
+    if not paths:
+        print("[Preview] Keine Pfade.")
+        return
+    sel = paths[:min(n, len(paths))]
+    cols = int(np.ceil(np.sqrt(len(sel))))
+    rows = int(np.ceil(len(sel) / cols))
+    plt.figure(figsize=(3.5 * cols, 3.5 * rows))
 
-# ------------------------------
-# X, Y bauen
-# ------------------------------
-images = []
-indices = []
+    for i, p in enumerate(sel):
+        ax = plt.subplot(rows, cols, i + 1)
+        try:
+            bgr = cv2.imread(p, cv2.IMREAD_COLOR)
+            if bgr is None:
+                raise ValueError("cv2.imread lieferte None")
+            rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+            ax.imshow(rgb)
+            lbl = os.path.basename(os.path.dirname(p))
+            ax.set_title(f"{lbl} | PRE", fontsize=9)
+        except Exception as e:
+            ax.text(0.5, 0.5, f"Fehler\n{os.path.basename(p)}\n{e}", ha="center", va="center")
+            ax.set_facecolor("#fdd")
+        ax.axis("off")
 
-skipped = 0
-for img_path in img_paths:
-    try:
-        label_class = get_class_from_path(img_path)
-        idx = class_to_index[label_class]
+    plt.tight_layout()
+    plt.savefig(out_path, dpi=120)
+    print(f"[Preview] Gespeichert: {out_path}")
 
-        img = io.imread(img_path)      # liest Datei
-        img = preprocess_image(img)    # resize/normalize/kanäle
 
-        images.append(img)
-        indices.append(idx)
+# =========================
+# Main
+# =========================
 
-    except Exception as e:
-        skipped += 1
-        # Optional: print(f"Skip {img_path}: {e}")
+def main():
+    parser = argparse.ArgumentParser(description="PRE-Image Loader (ohne weitere Vorverarbeitung) + CNN (Keras)")
+    parser.add_argument("--root", type=str, default=DEFAULT_ROOT, help="Wurzelordner (Standard: ./preview_pre)")
+    parser.add_argument("--img_size", type=int, default=DEFAULT_IMG_SIZE, help="Bildgröße (Quadrat), Standard 64")
+    parser.add_argument("--pattern", type=str, default="*_preproc.png", help="Dateimuster (Standard: *_preproc.png)")
+    parser.add_argument("--also_jpg", action="store_true", help="Auch *_preproc.jpg zulassen")
+    parser.add_argument("--train", action="store_true", help="Wenn gesetzt, trainiere das Modell")
+    parser.add_argument("--epochs", type=int, default=EPOCHS, help="Epochen (Standard: 10)")
+    parser.add_argument("--batch", type=int, default=BATCH_SIZE, help="Batchgröße (Standard: 32)")
+    parser.add_argument("--preview", action="store_true", help="Speichere ein Grid der ersten PRE-Bilder als PNG")
+    parser.add_argument("--seed", type=int, default=42, help="Zufallsseed für Shuffling (Standard: 42)")
+    args = parser.parse_args()
 
-X = np.stack(images, axis=0).astype(DTYPE)  # Shape: (N, H, W, C)
-Y = np.eye(NUM_CLASSES, dtype=np.uint8)[indices]  # One-Hot
+    img_size = int(args.img_size)
 
-print(f"Fertig: X.shape={X.shape}, Y.shape={Y.shape}, übersprungen={skipped}")
-print(f"Beispiel: class index -> class value: 0 -> {index_to_class[0]}")
+    # --- Dateien sammeln (PRE)
+    img_paths = list_pre_images(args.root, pattern=args.pattern, also_jpg=args.also_jpg)
+    print(f"Gefundene PRE-Bilder: {len(img_paths)} (root={args.root}, pattern={args.pattern}, also_jpg={args.also_jpg})")
+    if len(img_paths) == 0:
+        print("Abbruch: keine PRE-Bilder gefunden.")
+        return
+
+    # Shuffle (reproduzierbar)
+    random.seed(args.seed)
+    random.shuffle(img_paths)
+
+    # --- Optional: PRE-Preview (Grid) abspeichern
+    if args.preview:
+        show_preview_grid(img_paths, out_path="dataset_preview_pre.png", n=9)
+
+    # --- Labels sammeln & Mapping bauen (automatisch aus Daten, sortiert)
+    labels_pre = []
+    for p in img_paths:
+        try:
+            labels_pre.append(get_class_from_path(p))
+        except Exception:
+            pass
+
+    unique_classes = sorted(set(labels_pre))  # z. B. [-2, -1, 0, 1, 2]
+    class_to_index: Dict[int, int] = {c: i for i, c in enumerate(unique_classes)}
+    index_to_class: Dict[int, int] = {i: c for c, i in class_to_index.items()}
+    num_classes = len(unique_classes)
+
+    print("Klassen (sorted):", unique_classes)
+    print("Mapping class->index:", class_to_index)
+    print("NUM_CLASSES:", num_classes)
+
+    # --- Bilder laden (ohne weitere Preproc), ggf. auf img_size resizen, normalisieren
+    X_list: List[np.ndarray] = []
+    idx_list: List[int] = []
+    skipped = 0
+
+    for p in img_paths:
+        try:
+            rgb01 = load_image_rgb01(p)           # (H, W, 3), [0..1], float32
+            rgb01 = ensure_size(rgb01, img_size)  # -> (img_size, img_size, 3)
+
+            lbl = get_class_from_path(p)
+            idx = class_to_index[lbl]
+
+            X_list.append(rgb01)
+            idx_list.append(idx)
+        except Exception:
+            skipped += 1
+            # Optional: print(f"Skip {p}: {e}")
+
+    if not X_list:
+        print("Abbruch: Alle Bilder konnten nicht verarbeitet werden.")
+        return
+
+    X = np.stack(X_list, axis=0).astype(DTYPE)  # (N, H, W, 3)
+    Y = to_categorical(idx_list, num_classes=num_classes).astype(np.uint8)
+
+    print(f"Fertig geladen: X.shape={X.shape}, Y.shape={Y.shape}, skipped={skipped}")
+
+    # --- Modell bauen & kompilieren
+    model = build_cnn_model(img_size, num_classes)
+    lr = 0.01
+    sgd = SGD(learning_rate=lr, decay=1e-6, momentum=0.9, nesterov=True)
+    model.compile(loss='categorical_crossentropy', optimizer=sgd, metrics=['accuracy'])
+    model.summary()
+
+    if args.train:
+        # Einfache Train/Val Aufteilung (80/20)
+        n = X.shape[0]
+        n_train = int(0.8 * n)
+        X_train, Y_train = X[:n_train], Y[:n_train]
+        X_val, Y_val = X[n_train:], Y[n_train:]
+
+        print(f"Train: {X_train.shape}, Val: {X_val.shape}")
+
+        history = model.fit(
+            X_train, Y_train,
+            batch_size=args.batch,
+            epochs=args.epochs,
+            validation_data=(X_val, Y_val),
+            shuffle=True
+        )
+
+        # Modell & Mapping speichern
+        out_model = "cnn_model_snapshots"
+        model.save(out_model)
+        print(f"Modell gespeichert: {out_model}")
+
+        with open("class_mapping.json", "w", encoding="utf-8") as f:
+            json.dump(index_to_class, f, ensure_ascii=False, indent=2)
+        print("Mapping gespeichert: class_mapping.json")
+
+
+if __name__ == "__main__":
+    main()
