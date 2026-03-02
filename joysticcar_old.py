@@ -105,6 +105,11 @@ def main():
                 car.steering_angle,
             )
             print(filename)
+            if not os.path.isdir(cam.imageFolder + str(car.steering_angle) + '/'):
+                os.mkdir(cam.imageFolder + str(car.steering_angle) + '/')
+                print("create", cam.imageFolder + str(car.steering_angle) + '/')
+            imwrite(cam.imageFolder + str(car.steering_angle) + '/' + filename, frame)
+            print("RECORD:", cam.imageNumber, cam.imageFolder + str(car.steering_angle) + '/' + filename)
             imwrite(cam.imageFolder + filename, frame)
             print("RECORD:", cam.imageNumber, filename)
             text = "RECORDING {}".format(cam.imageNumber)
