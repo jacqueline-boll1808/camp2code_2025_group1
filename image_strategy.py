@@ -220,6 +220,7 @@ class HSVRoiCannyStrategy(BaseStrategy):
       - edges = Canny-Resultat (1-Kanal)
     """
 
+class HSVRoiCannyStrategy(BaseStrategy):
     def __init__(
         self,
         hsv_lower: Tuple[int, int, int] = (0, 60, 0),
@@ -227,37 +228,41 @@ class HSVRoiCannyStrategy(BaseStrategy):
         canny_low: int = 100,
         canny_high: int = 200,
         y_ref_frac: float = 0.5,
-        crop_poly: Optional[np.ndarray] = None,  # Polygon in Bildkoordinaten (W,H); wird pro Frame ggf. dynamisch erzeugt
+        crop_poly: Optional[np.ndarray] = None,
         median_ksize: int = 13,
+        add_roi_polygon: bool = False,             # <-- NEU: Overlay-Schalter
+        roi_color: Tuple[int,int,int] = (0,255,255),  # BGR-Farbe (gelb)
+        roi_thickness: int = 1,                    # Linienstärke
     ) -> None:
         self.hsv_lower = np.array(hsv_lower, dtype=np.uint8)
         self.hsv_upper = np.array(hsv_upper, dtype=np.uint8)
         self.canny_low = int(canny_low)
         self.canny_high = int(canny_high)
         self.y_ref_frac = float(y_ref_frac)
-        self.crop_poly = crop_poly  # wenn None, übernehmen wir komplette Fläche
+        self.crop_poly = crop_poly
         self.median_ksize = int(median_ksize)
+
+        # Overlay-Optionen
+        self.add_roi_polygon = bool(add_roi_polygon)
+        self.roi_color = tuple(roi_color)
+        self.roi_thickness = int(roi_thickness)
 
     def _make_default_poly(self, w: int, h: int) -> np.ndarray:
         """Falls kein Polygon gesetzt ist: benutze gesamte Fläche als Rechteck."""
         return np.array([[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]], dtype=np.int32)
 
     def process(self, frame_bgr: np.ndarray) -> ProcessingResult:
-        assert frame_bgr.ndim == 3 and frame_bgr.shape[2] == 3, "frame_bgr muss BGR, 3-Kanal sein"
+        assert frame_bgr.ndim == 3 and frame_bgr.shape[2] == 3
         H, W = frame_bgr.shape[:2]
 
-        # Referenzpunkt (wie bei dir)
         x_ref = int(W * 0.5)
         y_ref = int(H * self.y_ref_frac)
         ref_point = (x_ref, y_ref)
 
-        # HSV & Maske
         hsv = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2HSV)
         mask = cv2.inRange(hsv, self.hsv_lower, self.hsv_upper)
 
-        # ROI-Polygon ermitteln:
-        # - wenn self.crop_poly (Pixel) gesetzt ist → direkt nutzen,
-        # - sonst: normiertes CamCar-Polygon → auf (W,H) skalieren
+        # Polygon bestimmen
         if self.crop_poly is not None:
             poly_np = np.array(self.crop_poly, dtype=np.int32)
         else:
@@ -270,43 +275,51 @@ class HSVRoiCannyStrategy(BaseStrategy):
         # Preproc in ROI
         median_blurred = cv2.medianBlur(mask, self.median_ksize)
         pre_full = cv2.bitwise_and(median_blurred, roi_mask)
-        pre_bgr = cv2.cvtColor(pre_full, cv2.COLOR_GRAY2BGR)  # PRE = 3-Kanal BGR
+        pre_bgr = cv2.cvtColor(pre_full, cv2.COLOR_GRAY2BGR)
 
-        # Fallback-Logik (wenn Maske „zu offen“ ist)
+        # ---------- VARIANTE A: ROI-Kontur VOR dem Crop zeichnen ----------
+        if self.add_roi_polygon:
+            cv2.polylines(
+                pre_bgr,
+                [poly_np.reshape(-1, 1, 2)],
+                isClosed=True,
+                color=self.roi_color,
+                thickness=self.roi_thickness,
+                lineType=cv2.LINE_AA
+            )
+        # -------------------------------------------------------------------
+
+        # Fallback-Logik
         mask_ratio = float(np.count_nonzero(pre_full)) / (pre_full.size + 1e-9)
         if mask_ratio > 0.95:
             gray = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY)
             src_for_canny = cv2.bitwise_and(gray, roi_mask)
         else:
-            src_for_canny = pre_full  # 1-Kanal
+            src_for_canny = pre_full
 
         # Canny + ROI
         edges_full = cv2.Canny(src_for_canny, self.canny_low, self.canny_high)
         edges_full = cv2.bitwise_and(edges_full, roi_mask)
 
-        # === NEU: Zuschneiden auf das BoundingRect des Polygons ===
+        # Zuschneiden auf BoundingRect des Polygons
         x, y, w, h = cv2.boundingRect(poly_np)
         pre_bgr_cropped   = pre_bgr[y:y+h, x:x+w, :]
         edges_cropped     = edges_full[y:y+h, x:x+w]
-        # Optional: wenn du die Maske ebenfalls in Crop-Größe willst:
-        # mask_cropped = mask[y:y+h, x:x+w]
-        # Sonst gibst du mask (full size) zurück.
 
         debug = {
             "mask_ratio": mask_ratio,
             "edges_nz": int(np.count_nonzero(edges_full)),
             "poly": poly_np.tolist(),
-            "w": W,
-            "h": H,
-            "x_ref": x_ref,
-            "y_ref": y_ref,
-            "crop_rect": [int(x), int(y), int(w), int(h)],  # hilfreich fürs Logging/QA
+            "w": W, "h": H,
+            "x_ref": x_ref, "y_ref": y_ref,
+            "crop_rect": [int(x), int(y), int(w), int(h)],
+            "roi_drawn": bool(self.add_roi_polygon),
         }
 
         return ProcessingResult(
             pre=pre_bgr_cropped,
             edges=edges_cropped,
-            mask=mask,  # oder mask_cropped, wenn du Crop-Größe brauchst
+            mask=mask,  # (wenn gewünscht: mask[y:y+h, x:x+w])
             ref_point=ref_point,
             debug=debug
         )
