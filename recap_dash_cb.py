@@ -9,9 +9,20 @@ from src.basecar import BaseCar
 import os
 import json
 
-ACTIVATE_DRIVING = True
+ACTIVATE_DRIVING = False
 DEBUG = True
 DRIVING_SPEED = 30
+ANGLE_MULTIPLIER = 1.0
+
+GRID_SIZE = 5
+GRID_ANGLES = [[[ 88,150],[ 88,150],[ 30,150],[ 30, 92],[ 30, 92]],
+               [[ 10, 92],[ 10,110],[ 10,170],[ 70,170],[ 88,170]],
+               [[ 88, 92],[ 10,170],[ 10,170],[ 10,170],[ 88, 92]],
+               [[ 88, 92],[ 10,170],[ 10,170],[ 10,170],[ 88, 92]],
+               [[ 88, 92],[  0,  0],[  0,  0],[  0,  0],[ 88, 92]]]
+
+IMAGE_WIDTH = 640
+IMAGE_HEIGHT = 480
 
 H_LOWER = int(200/2) #h in degree
 H_UPPER = int(230/2) #h in degree
@@ -45,9 +56,7 @@ def calculate_angle(lines, image_height=480, image_width=640):
     if isinstance(lines, np.ndarray):
         angle_sum = 0
         weight_sum = 0
-        average_angle = 0
-        angles_dict = dict()
-        bucket_size = 5
+        steering_angle = 0
         for line in lines:
             x1, y1, x2, y2 = line[0]
 
@@ -58,40 +67,10 @@ def calculate_angle(lines, image_height=480, image_width=640):
             length = math.sqrt((x2-x1)**2 + (y2-y1)**2)
             center_x = (x1 + x2) / 2
             center_y = (y1 + y2) / 2
+            grid_x = int(center_x/(IMAGE_WIDTH/GRID_SIZE))
+            grid_y = int(center_y/(IMAGE_HEIGHT/GRID_SIZE))
 
-            baseline=0
-
-            if angle < 90:
-                #checking if it crosses left edge
-                winkel_y = angle
-                winkel_b = 90
-                winkel_a = 180-winkel_y-winkel_b
-                seite_a = image_height - center_y
-
-                #b = a × sin beta / sin alpha
-                seite_b = seite_a * math.sin(math.radians(winkel_b)) / math.sin(math.radians(winkel_a))
-
-                #c = b × sin gamma / sin beta
-                seite_c = seite_b * math.sin(math.radians(winkel_y)) / math.sin(math.radians(winkel_b))
-                baseline=center_x-seite_c
-            elif angle > 90:
-                winkel_y = 180-angle
-                winkel_a = 90
-                winkel_b = 180-winkel_y-winkel_a
-                seite_b = image_height - center_y
-
-                #c = b × sin gamma / sin beta
-                seite_c = seite_b * math.sin(math.radians(winkel_y)) / math.sin(math.radians(winkel_b))
-
-                #a = c × sin alpha / sin gamma
-                seite_a = seite_c * math.sin(math.radians(winkel_a)) / math.sin(math.radians(winkel_y))
-                baseline=center_x+seite_c
-            #print(f"Seite a: {seite_a} Seite b: {seite_b} - SEITE C: {seite_c} - Winkel a {winkel_a} Winkel b: {winkel_b} Winkel y: {winkel_y}")
-            print(f"baseline: {baseline}")
-
-
-
-            if not (0 < baseline < image_width) or 30 < angle < 150:
+            if GRID_ANGLES[grid_y][grid_x][0] < angle < GRID_ANGLES[grid_y][grid_x][1]:
                 good_lines.append(line)
                         
                 weight = center_y**2 + length**2
@@ -102,34 +81,15 @@ def calculate_angle(lines, image_height=480, image_width=640):
                 if DEBUG:
                     print(f"angle:{angle:.2f} length:{length:.2f} weight:{weight:.2f} x1;y1: {x1};{y1} x2;y2: {x2};{y2} angle_sum:{angle_sum}")
 
-                angle_bucket = int((angle + bucket_size/2)/bucket_size)*bucket_size
-
-                if angle_bucket in angles_dict:
-                    angles_dict.update({angle_bucket : angles_dict.get(angle_bucket) + weight})
-                else:
-                    angles_dict.update({angle_bucket : weight})
-                
-                max_angle_bucket = None
-                max_dict_weight = 0
-                for key in angles_dict:
-                    bucket_weight = angles_dict.get(key)
-                    if bucket_weight > max_dict_weight:
-                        max_dict_weight = bucket_weight
-                        max_angle_bucket = key
             else:
                 bad_lines.append(line)
                 print(f"angle:{angle:.2f} length:{length:.2f} x1;y1: {x1};{y1} x2;y2: {x2};{y2} --- BAD LINE ---")
         if weight_sum > 0:
-            average_angle = angle_sum / weight_sum
+            steering_angle = (angle_sum / weight_sum) * ANGLE_MULTIPLIER
             if DEBUG:
-                print(angles_dict)
-                print("-"*60)
-                print(max_angle_bucket)
-                print("-"*60)
-                print(average_angle)
+                print(steering_angle)
                 print("*"*60)
-            return int((average_angle + bucket_size/2)/bucket_size)*bucket_size, np.array(good_lines), np.array(bad_lines)
-            #return max_angle_bucket
+            return int(steering_angle), np.array(good_lines), np.array(bad_lines)
     return None, np.array(good_lines), np.array(bad_lines)
 
 def generate_stream(cam):
@@ -175,6 +135,11 @@ def generate_stream(cam):
             lines = cv2.HoughLinesP(edges_cropped, 1, np.pi / 180, threshold=10, minLineLength=20, maxLineGap=5)
 
             drive_line_img = frame.copy()
+            for x in range(GRID_SIZE-1):
+                cv2.line(drive_line_img, (int(IMAGE_WIDTH/GRID_SIZE)*(x+1),0), (int(IMAGE_WIDTH/GRID_SIZE)*(x+1),IMAGE_HEIGHT), (128,128,128), 1)
+            for y in range(GRID_SIZE-1):
+                cv2.line(drive_line_img, (0,int(IMAGE_HEIGHT/GRID_SIZE)*(y+1)), (IMAGE_WIDTH,int(IMAGE_HEIGHT/GRID_SIZE)*(y+1)), (128,128,128), 1)
+
 
             angle, good_lines, bad_lines=calculate_angle(lines)
 
