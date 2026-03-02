@@ -19,7 +19,7 @@ class OpenCvCar(CamCar):
                  max_line_gap: int = 10,
                  line_thresh: int = 20,
                  edge: list= [0,255],
-                 debug = False) -> None:
+                 debug = True) -> None:
         super().__init__(turning_offset, forward_A, forward_B, steering_angle, speed)
         self.__flag_calibrated = flag_calibrated
         self.__filter_h = filter_h
@@ -106,107 +106,178 @@ class OpenCvCar(CamCar):
         final_mask = cv2.erode(final_mask, kernel, iterations=1)
         return final_mask
 
+    # def calculate_angle_with_contours(self, mask) -> int:
+    #     try:
+    #         contours, _ = cv2.findContours(mask, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+    #         #print(f"Found {len(contours)} contours")
+    #         angle_sum = 0
+    #         #average_angle = 0
+
+    #         filtered_contours = []
+    #         for cnt in contours:
+    #             area = cv2.contourArea(cnt)
+    #             #print(f"Contour area: {area}, min_area: {self.min_area}")
+    #             if area < self.min_area:
+    #                 continue
+    #             rect = cv2.minAreaRect(cnt)
+    #             rw, rh = rect[1]
+    #             length = math.sqrt(rw**2 + rh**2)
+    #             #print(f"Length: {length}, min_length: {self.min_length}")
+    #             if length < self.min_length:
+    #                 continue
+    #             ratio = min(rw,rh)/max(rw,rh)
+    #             #print(f"Ratio: {ratio}, max_ratio: {self.max_ratio}")
+    #             if ratio > self.max_ratio:
+    #                 continue
+    #             filtered_contours.append(cnt)
+            
+    #         if not filtered_contours:
+    #             return None
+
+    #         frame_h, frame_w = mask.shape[:2]
+    #         car_x = frame_w/2
+    #         car_y = frame_h*0.9
+    #         for cnt in filtered_contours:
+    #             vx, vy, x0, y0 = cv2.fitLine(cnt, cv2.DIST_L2, 0, 0.01, 0.01)
+    #             x0 = x0[0]
+    #             y0 = y0[0]
+    #             vx = vx[0]
+    #             vy = vy[0]
+    #             print(f"x0:{x0:.2f} y0:{y0:.2f} vx:{vx:.2f} vy:{vy:.2f} ")
+
+    #             dx = x0 -car_x
+    #             dy = y0 -car_y
+
+    #             norm = np.hypot(vx, vy)
+    #             vx /= norm
+    #             vy /= norm
+
+
+    #             angle_rad = np.arctan2(
+    #                 dx * vy - dy * vx,
+    #                 dx * vx + dy * vy)
+
+    #             #angle_rad = np.arctan2(vy, vx)
+    #             print(f"angle_rad:{angle_rad:.2f}")
+    #             angle = np.degrees(angle_rad)
+    #             print(f"angle:{angle:.2f}")
+    #             # if angle < 0:
+    #             #     angle += 180
+                
+                
+
+    #             print(f"dx:{dx:.2f} dy:{dy:.2f} vx:{vx:.2f} vy:{vy:.2f} angle_rad:{angle_rad:.2f} angle:{angle:.2f} ")
+    #             #angle = 90 + angle
+    #             #angle = 90 - angle
+    #             angle_sum += angle 
+
+    #             print(f"angle_sum: {angle_sum}, angle: {angle}")
+    #             if self.__DEBUG:
+    #                 print(f"angle:{angle:.2f} length:{length:.2f} weight:{0:.2f} x0;y0: {x0};{y0} vx;vy: {vx};{vy} angle_sum:{angle_sum}")
+    #         #if weight_sum > 0:
+    #         #average_angle = angle_sum / len(filtered_contours)
+    #         average_angle = angle
+    #         #    if self.__DEBUG:
+    #         print(f"average_angle:{average_angle:.2f}")
+    #         print("*"*30)
+    #         return int(average_angle) #) + 0.5)
+    #     except:
+    #         return None
+
     def calculate_angle_with_contours(self, mask) -> int:
         try:
-            contours, _ = cv2.findContours(mask, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
-            #print(f"Found {len(contours)} contours")
-            angle_sum = 0
-            #average_angle = 0
+            import cv2
+            import numpy as np
+            import math
+
+            contours, _ = cv2.findContours(
+                mask, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE
+            )
 
             filtered_contours = []
+
+            # --- 1. Konturen filtern ---
             for cnt in contours:
                 area = cv2.contourArea(cnt)
-                #print(f"Contour area: {area}, min_area: {self.min_area}")
                 if area < self.min_area:
                     continue
+
                 rect = cv2.minAreaRect(cnt)
                 rw, rh = rect[1]
-                length = math.sqrt(rw**2 + rh**2)
-                #print(f"Length: {length}, min_length: {self.min_length}")
+                length = math.hypot(rw, rh)
                 if length < self.min_length:
                     continue
-                ratio = min(rw,rh)/max(rw,rh)
-                #print(f"Ratio: {ratio}, max_ratio: {self.max_ratio}")
+
+                ratio = min(rw, rh) / max(rw, rh)
                 if ratio > self.max_ratio:
                     continue
+
                 filtered_contours.append(cnt)
-            
+
             if not filtered_contours:
                 return None
 
+            # --- 2. Fahrzeugposition im Bild ---
             frame_h, frame_w = mask.shape[:2]
-            car_x = frame_w/2
-            car_y = frame_h*0.9
+            car_x = frame_w / 2
+            car_y = frame_h * 0.9
+
+            angle_sum = 0.0
+
+            # --- 3. Jede gültige Linie auswerten ---
             for cnt in filtered_contours:
-                vx, vy, x0, y0 = cv2.fitLine(cnt, cv2.DIST_L2, 0, 0.01, 0.01)
-                x0 = x0[0]
-                y0 = y0[0]
-                vx = vx[0]
-                vy = vy[0]
-                print(f"x0:{x0:.2f} y0:{y0:.2f} vx:{vx:.2f} vy:{vy:.2f} ")
+                vx, vy, x0, y0 = cv2.fitLine(
+                    cnt, cv2.DIST_L2, 0, 0.01, 0.01
+                )
 
+                vx, vy = float(vx), float(vy)
+                x0, y0 = float(x0), float(y0)
 
-                # M = cv2.moments(cnt)
-                # if M['m00'] != 0:
-                #     cx_line = int(M['m10'] / M['m00'])
-                #     cy_line = int(M['m01'] / M['m00'])
-                # else:
-                #     cx_line, cy_line = 0, 0
-                
-                # delta_x = cx_line - car_x
-                # delta_y = cy_line - car_y
-
-                # angle_rad = np.arctan2(delta_y, delta_x)
-                # angle_deg = np.degrees(angle_rad)
-                
-                # # optional 0-360 Grad
-                # if angle_deg < 0:
-                #     angle_deg += 360
-
-                # # optional so dass 0 = geradeaus
-                # angle_relative = angle_deg - 90
-                
-
-                # print(angle_relative)
-                # angle_sum += angle_relative
-
-                dx = x0 -car_x
-                dy = y0 -car_y
-
-                norm = np.hypot(vx, vy)
+                # --- Richtungsvektor normieren ---
+                norm = math.hypot(vx, vy)
+                if norm < 1e-6:
+                    continue
                 vx /= norm
                 vy /= norm
 
+                # --- 4. Lookahead-Punkt auf der Linie ---
+                y_target = int(frame_h * 0.6)
 
-                angle_rad = np.arctan2(
-                    dx * vy - dy * vx,
-                    dx * vx + dy * vy)
+                if abs(vy) < 1e-3:
+                    continue
 
-                #angle_rad = np.arctan2(vy, vx)
-                print(f"angle_rad:{angle_rad:.2f}")
-                angle = np.degrees(angle_rad)
-                print(f"angle:{angle:.2f}")
-                # if angle < 0:
-                #     angle += 180
-                
-                
+                t = (y_target - y0) / vy
+                x_target = x0 + t * vx
 
-                print(f"dx:{dx:.2f} dy:{dy:.2f} vx:{vx:.2f} vy:{vy:.2f} angle_rad:{angle_rad:.2f} angle:{angle:.2f} ")
-                #angle = 90 + angle
-                #angle = 90 - angle
-                angle_sum += angle 
+                # --- 5. Lenkwinkel aus Bildgeometrie ---
+                print(f"DEBUG dx={dx:.2f}, dy={dy:.2f}")
+                dx = x_target - car_x
+                dy = car_y - y_target   # nach vorne positiv
 
-                print(f"angle_sum: {angle_sum}, angle: {angle}")
-                if self.__DEBUG:
-                    print(f"angle:{angle:.2f} length:{length:.2f} weight:{0:.2f} x0;y0: {x0};{y0} vx;vy: {vx};{vy} angle_sum:{angle_sum}")
-            #if weight_sum > 0:
-            #average_angle = angle_sum / len(filtered_contours)
-            average_angle = angle
-            #    if self.__DEBUG:
-            print(f"average_angle:{average_angle:.2f}")
-            print("*"*30)
-            return int(average_angle) #) + 0.5)
-        except:
+                angle_rad = math.atan2(dx, dy)
+                angle_deg = math.degrees(angle_rad)
+
+                # --- 6. Mapping auf Servo (45–135) ---
+                servo_angle = 90 + angle_deg
+                servo_angle = max(45, min(135, servo_angle))
+
+                angle_sum += servo_angle
+
+                #if self.__DEBUG:
+                print(
+                    f"x0:{x0:.1f} y0:{y0:.1f} "
+                    f"vx:{vx:.2f} vy:{vy:.2f} "
+                    f"x_target:{x_target:.1f} y_target:{y_target} "
+                    f"servo:{servo_angle:.1f}"
+                )
+
+            # --- 7. Mittelwert ---
+            average_angle = servo_angle#angle_sum / len(filtered_contours)
+            return int(round(average_angle))
+
+        except Exception as e:
+            if self.__DEBUG:
+                print("Error in calculate_angle_with_contours:", e)
             return None
 
 
