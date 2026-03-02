@@ -73,7 +73,7 @@ def main():
         # check for changed joystick values and set angle and speed accordingly
         for event in pygame.event.get():
             if event.type == pygame.JOYAXISMOTION:
-                angle_axis_id = 0
+                angle_axis_id = 2
                 speed_axis_id = 1
 
                 joy_angle = joysticks[0].get_axis(angle_axis_id)
