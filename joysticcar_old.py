@@ -7,13 +7,14 @@ import time
 import os.path
 import os
 import uuid
-from flask import Flask, Response, request
-import cv2
 from cv2 import imwrite, putText
 from datetime import datetime
 
 from helpers.basisklassen_cam import Camera
 from src.basecar import BaseCar
+
+ANGLE_AXIS_ID = 2
+SPEED_AXIS_ID = 1
 
 # CREATION OF THE CAR & CAMERA
 print("-" * 30)
@@ -73,11 +74,8 @@ def main():
         # check for changed joystick values and set angle and speed accordingly
         for event in pygame.event.get():
             if event.type == pygame.JOYAXISMOTION:
-                angle_axis_id = 2
-                speed_axis_id = 1
-
-                joy_angle = joysticks[0].get_axis(angle_axis_id)
-                joy_speed = joysticks[0].get_axis(speed_axis_id)
+                joy_angle = joysticks[0].get_axis(ANGLE_AXIS_ID)
+                joy_speed = joysticks[0].get_axis(SPEED_AXIS_ID)
 
                 angle = int(90 + joy_angle * 45 + 0.5)
                 speed = int(-joy_speed*50)
@@ -105,11 +103,6 @@ def main():
                 car.steering_angle,
             )
             print(filename)
-            if not os.path.isdir(cam.imageFolder + str(car.steering_angle) + '/'):
-                os.mkdir(cam.imageFolder + str(car.steering_angle) + '/')
-                print("create", cam.imageFolder + str(car.steering_angle) + '/')
-            imwrite(cam.imageFolder + str(car.steering_angle) + '/' + filename, frame)
-            print("RECORD:", cam.imageNumber, cam.imageFolder + str(car.steering_angle) + '/' + filename)
             imwrite(cam.imageFolder + filename, frame)
             print("RECORD:", cam.imageNumber, filename)
             text = "RECORDING {}".format(cam.imageNumber)
