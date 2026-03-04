@@ -1,6 +1,6 @@
-IMAGE_WIDTH=640                 #width of images to save
-IMAGE_HEIGHT=480                #height of images to save
-SPEED_LIMIT = 50                #maximum speed to use for the joystick
+IMAGE_WIDTH=320                 #width of images to save
+IMAGE_HEIGHT=240                #height of images to save
+SPEED_LIMIT = 30                #maximum speed to use for the joystick
 
 
 import json
@@ -79,7 +79,7 @@ def main():
             fps = 1/duration
             print(f"Winkel: {angle} Duration: {duration*1000:.0f}ms FPS: {fps:.1f}" )
             start_time = time.time()
-            car.drive(angle, 25)
+            car.drive(angle, SPEED_LIMIT)
     except KeyboardInterrupt:
         car.drive(0,0)
         print("...detected CTRL+C")
