@@ -4,37 +4,20 @@ SPEED_LIMIT = 30                #maximum speed to use for the joystick
 
 
 import json
+from statistics import mean
 import time
 import numpy as np
 
-from flask import Flask, Response, request
-from cv2 import imwrite, putText
-from datetime import datetime
-
 from helpers.basisklassen_cam import Camera
-from src.basecar import BaseCar
+from helpers.basecar import BaseCar
 
-#loading calibration data
-calibrated_references = [300, 300, 300, 300, 300]
-try:
-    with open("helpers/config.json", "r") as f:
-        data = json.load(f)
-        turning_offset = data["turning_offset"]
-        forward_A = data["forward_A"]
-        forward_B = data["forward_B"]
-except:
-    print("Keine geeignete Datei config.json gefunden!")
-    turning_offset = 0
-    forward_A = 0
-    forward_B = 0
-else:
-    print("config.json geladen...")
+import tflite_runtime.interpreter as tflite
 
 # CREATION OF THE CAR & CAMERA
 print("-" * 30)
 print("CREATION CAR/CAMERA:")
-car = BaseCar(turning_offset, forward_A, forward_B)
-config_cam = dict(skip_frame=2, buffersize=1, colorspace="bgr", height=IMAGE_HEIGHT, width=IMAGE_WIDTH)
+car = BaseCar()
+config_cam = dict(skip_frame=1, buffersize=1, colorspace="rgb", height=IMAGE_HEIGHT, width=IMAGE_WIDTH)
 cam = Camera(**config_cam)
 cam.recording = False
 
@@ -57,18 +40,21 @@ else:
 print("Car bereit")
 
 # Modell laden
-import tflite_runtime.interpreter as tflite
 interpreter = tflite.Interpreter(model_path="model_cb10.tflite") # path=Pfad zur .tflite Datei
 input_details = interpreter.get_input_details()
 output_details = interpreter.get_output_details()
 interpreter.allocate_tensors()
 
 def main():
+    durations = []
+    drive_durations = []
+    fpss = []
     try:
         start_time = time.time()
+        car.drive(SPEED_LIMIT, 1)
         while True:
             # grab an image from the camera
-            frame = cam.get_frame()[...,::-1]
+            frame = cam.get_frame()
             img = np.expand_dims(frame.astype(np.float32), axis=0)
             # Prediction
             interpreter.set_tensor(input_details[0]['index'], img)
@@ -76,13 +62,22 @@ def main():
             output_data = interpreter.get_tensor(output_details[0]['index'])
             angle = int(output_data)
             duration = time.time() - start_time
+            durations.append(duration)
             fps = 1/duration
-            print(f"Winkel: {angle} Duration: {duration*1000:.0f}ms FPS: {fps:.1f}" )
+            fpss.append(fps)
+            #print(f"Winkel: {angle} Duration: {duration*1000:.0f}ms FPS: {fps:.1f}" )
+            drive_start_time = time.time()
+            car.steering_angle = angle
+            drive_duration = time.time() - drive_start_time
+            drive_durations.append(drive_duration)
             start_time = time.time()
-            car.drive(angle, SPEED_LIMIT)
     except KeyboardInterrupt:
-        car.drive(0,0)
+        car.stop()
         print("...detected CTRL+C")
+        mean_duration = mean(durations)
+        mean_drive_duration = mean(drive_durations)
+        mean_fps = mean(fpss)
+        print(f"mean duration: {mean_duration*1000:.0f}ms mean drive duration: {mean_drive_duration*1000:.0f}ms mean FPS:{mean_fps:.2f}")
         print("Exit...")
 
 if __name__ == '__main__':
