@@ -7,13 +7,14 @@ import time
 import os.path
 import os
 import uuid
-from flask import Flask, Response, request
-import cv2
 from cv2 import imwrite, putText
 from datetime import datetime
 
 from helpers.basisklassen_cam import Camera
 from src.basecar import BaseCar
+
+ANGLE_AXIS_ID = 2
+SPEED_AXIS_ID = 1
 
 # CREATION OF THE CAR & CAMERA
 print("-" * 30)
@@ -21,7 +22,7 @@ print("CREATION CAR/CAMERA:")
 car = BaseCar()
 config_cam = dict(skip_frame=2, buffersize=1, colorspace="bgr", height=480, width=640)
 cam = Camera(**config_cam)
-cam.recording = False
+cam.recording = True
 cam.runName = "DMRC"  # Part of string representing the name of the saved images
 cam.runID = str(uuid.uuid4())[:8]  # Part of string representing the name of the saved images
 cam.imageNumber = 0  # Part of string representing the name of the saved images
@@ -73,14 +74,11 @@ def main():
         # check for changed joystick values and set angle and speed accordingly
         for event in pygame.event.get():
             if event.type == pygame.JOYAXISMOTION:
-                angle_axis_id = 0
-                speed_axis_id = 1
-
-                joy_angle = joysticks[0].get_axis(angle_axis_id)
-                joy_speed = joysticks[0].get_axis(speed_axis_id)
+                joy_angle = joysticks[0].get_axis(ANGLE_AXIS_ID)
+                joy_speed = joysticks[0].get_axis(SPEED_AXIS_ID)
 
                 angle = int(90 + joy_angle * 45 + 0.5)
-                speed = int(-joy_speed*100)
+                speed = int(-joy_speed*50)
 
                 if ((last_angle != angle) or (last_speed != speed)):
                     car.drive(angle, speed)
