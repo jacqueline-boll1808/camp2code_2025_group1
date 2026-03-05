@@ -19,7 +19,7 @@ class OpenCvCar(CamCar):
                  max_line_gap: int = 10,
                  line_thresh: int = 20,
                  edge: list= [0,255],
-                 debug = True) -> None:
+                 debug = False) -> None:
         super().__init__(turning_offset, forward_A, forward_B, steering_angle, speed)
         self.__flag_calibrated = flag_calibrated
         self.__filter_h = filter_h
@@ -185,11 +185,10 @@ class OpenCvCar(CamCar):
     #         return None
 
     def calculate_angle_with_contours(self, mask) -> int:
-        try:
-            import cv2
-            import numpy as np
-            import math
+        import cv2
+        import math
 
+        try:
             contours, _ = cv2.findContours(
                 mask, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE
             )
@@ -217,66 +216,60 @@ class OpenCvCar(CamCar):
             if not filtered_contours:
                 return None
 
-            # --- 2. Fahrzeugposition im Bild ---
+            # --- 2. Fahrzeugposition ---
             frame_h, frame_w = mask.shape[:2]
             car_x = frame_w / 2
             car_y = frame_h * 0.9
 
             angle_sum = 0.0
 
-            # --- 3. Jede gültige Linie auswerten ---
+            # --- 3. Linien verarbeiten ---
             for cnt in filtered_contours:
                 vx, vy, x0, y0 = cv2.fitLine(
                     cnt, cv2.DIST_L2, 0, 0.01, 0.01
                 )
 
-                vx, vy = float(vx), float(vy)
-                x0, y0 = float(x0), float(y0)
+                vx, vy, x0, y0 = float(vx), float(vy), float(x0), float(y0)
 
-                # --- Richtungsvektor normieren ---
+                # Normierung
                 norm = math.hypot(vx, vy)
                 if norm < 1e-6:
                     continue
                 vx /= norm
                 vy /= norm
 
-                # --- 4. Lookahead-Punkt auf der Linie ---
+                # Lookahead-Punkt
                 y_target = int(frame_h * 0.6)
-
                 if abs(vy) < 1e-3:
                     continue
-
                 t = (y_target - y0) / vy
                 x_target = x0 + t * vx
 
-                # --- 5. Lenkwinkel aus Bildgeometrie ---
-                print(f"DEBUG dx={dx:.2f}, dy={dy:.2f}")
+                # Lenkwinkel
                 dx = x_target - car_x
                 dy = car_y - y_target   # nach vorne positiv
 
                 angle_rad = math.atan2(dx, dy)
                 angle_deg = math.degrees(angle_rad)
 
-                # --- 6. Mapping auf Servo (45–135) ---
+                # Mapping auf Servo 45-135°
                 servo_angle = 90 + angle_deg
                 servo_angle = max(45, min(135, servo_angle))
 
                 angle_sum += servo_angle
 
-                #if self.__DEBUG:
-                print(
-                    f"x0:{x0:.1f} y0:{y0:.1f} "
-                    f"vx:{vx:.2f} vy:{vy:.2f} "
-                    f"x_target:{x_target:.1f} y_target:{y_target} "
-                    f"servo:{servo_angle:.1f}"
-                )
+                # Debug
+                if getattr(self, "_debug", False) or getattr(self, "__DEBUG", False):
+                    print(f"x0:{x0:.1f} y0:{y0:.1f} vx:{vx:.2f} vy:{vy:.2f} "
+                        f"x_target:{x_target:.1f} y_target:{y_target} "
+                        f"dx:{dx:.1f} dy:{dy:.1f} servo:{servo_angle:.1f}")
 
-            # --- 7. Mittelwert ---
-            average_angle = servo_angle#angle_sum / len(filtered_contours)
+            # Mittelwert über alle Linien
+            average_angle = angle_sum / len(filtered_contours)
             return int(round(average_angle))
 
         except Exception as e:
-            if self.__DEBUG:
+            if getattr(self, "_debug", False) or getattr(self, "__DEBUG", False):
                 print("Error in calculate_angle_with_contours:", e)
             return None
 

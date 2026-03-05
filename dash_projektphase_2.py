@@ -3,8 +3,12 @@ from dash import html, dcc, Input, Output, State
 import dash_bootstrap_components as dbc
 import json
 import os
+import threading
 
-from src.opencvcar import OpenCvCar
+from src.deepcar import DeepCar
+
+# Globale Steuerungsvariablen
+drive_thread = None
 
 # Get path of dash app to load json
 dirpath = os.path.dirname(os.path.abspath(__file__))
@@ -45,7 +49,7 @@ else:
 external_stylesheets = [dbc.themes.DARKLY]
 app = dash.Dash(__name__, external_stylesheets=external_stylesheets)
 
-opencv_car = OpenCvCar(turning_offset, forward_A, forward_B, flag_calibrated=True,
+deep_car = DeepCar(turning_offset, forward_A, forward_B, flag_calibrated=True,
                        filter_h = filter_h, filter_s=filter_s, filter_v=filter_v, crop_h = crop_h,
                        crop_w=crop_w, min_len_line=min_line, max_line_gap=max_line_gap, line_thresh=thresh_line, edge=thresh_edge)
 
@@ -93,6 +97,19 @@ app.layout = dbc.Container(
                                     ),
                                     style={"textAlign": "center", "marginTop": "20px"}
                                 ),
+
+                        # ----------------------------- Auswahl Modell -----------------------------
+                        html.H5("Modell auswählen:"),
+                        dcc.RadioItems(
+                            id='model-selector',
+                            options=[
+                                {'label': 'Lernfähiges Modell', 'value': 'learn'},
+                                {'label': 'Standardmodell', 'value': 'standard'}
+                            ],
+                            value='standard',  # Standardauswahl
+                            labelStyle={'display': 'inline-block', 'margin-right': '20px'}
+                        ),
+                        html.Br(),
                         # ---------------- Buttons ----------------
                         html.H5("Steuerung"),
                         dbc.Row(
@@ -167,6 +184,51 @@ app.layout = dbc.Container(
     ],
     fluid=True
 )
+
+def drive_loop(selected_model):
+    """Endlosschleife für die Fahrt, bis STOP gedrückt wird"""
+    deep_car.drive_stop_flag = False
+    while not deep_car.drive_stop_flag:
+        image = deep_car.frame()
+
+        if selected_model == 'learn':
+            # Lernfähiges Modell
+            angle = deep_car.model_ergebnis(image)
+            deep_car.start(angle, 30)
+        else:
+            # Standardmodell
+            mask = deep_car.adaptive_filter(image)
+            angle = deep_car.calculate_angle_with_contours(mask)
+            deep_car.start(angle, 30)
+
+@app.callback(
+    Output('status-output', 'children'),
+    Input('start_button', 'n_clicks'),
+    Input('stop_button', 'n_clicks'),
+    State('model-selector', 'value')
+)
+def control_car(start_clicks, stop_clicks, selected_model):
+    global drive_thread
+
+    ctx = dash.callback_context
+    if not ctx.triggered:
+        return "Auto ist gestoppt. Wähle ein Modell und drücke START."
+
+    button_id = ctx.triggered[0]['prop_id'].split('.')[0]
+
+    if button_id == 'start_button':
+        if drive_thread is None or not drive_thread.is_alive():
+            # Thread starten
+            drive_thread = threading.Thread(target=drive_loop, args=(selected_model,))
+            drive_thread.start()
+        return f"🚗 Fahrt gestartet mit {'lernfähigem Modell' if selected_model=='learn' else 'Standardmodell'}"
+
+    elif button_id == 'stop_button':
+        deep_car.drive_stop_flag = True
+        deep_car.stop()
+        return "✋ Fahrt gestoppt"
+
+    return "Unbekannter Status"
 
 # -----------------------------
 # MAIN
