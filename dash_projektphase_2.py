@@ -183,7 +183,13 @@ app.layout = dbc.Container(
 
 latest_frame = None
 
-def stream_reader():
+def stream_reader()->None:
+    """
+    Reads video stream from port 8053 and converts it to an openCv frame.
+
+    Returns:
+        None
+    """
     global latest_frame
     try:
         stream = requests.get(
@@ -213,7 +219,8 @@ def stream_reader():
 
 def drive_thread_loop() -> None:
     """
-    Thread for starting drive modes 
+    Thread for starting OpenCv driving.
+    Reads latest frame from video stream and applies filters set in config for openCv Car.
     """
     global running, latest_frame, speed
 
@@ -241,7 +248,15 @@ def drive_thread_loop() -> None:
     Output("dummy-div","children", allow_duplicate= True),
     Input("start_button", "n_clicks"), prevent_initial_call = True
 )
-def start_opencv_drive(n_clicks):
+def start_opencv_drive(n_clicks: int)->str:
+    """Sets running for driving thread to true on button click
+
+    Args:
+        n_clicks (int): number of clicks on start button
+
+    Returns:
+        str: empty string
+    """
     global running
     if n_clicks > 0:
         running = True
@@ -255,7 +270,15 @@ def start_opencv_drive(n_clicks):
     Output("dummy-div","children", allow_duplicate= True),
     Input("stop_button", "n_clicks"),  prevent_initial_call = True
 )
-def stop_opencv_drive(n_clicks):
+def stop_opencv_drive(n_clicks: int)->str:
+    """Sets running to False for driving thread on button click.
+
+    Args:
+        n_clicks (int): number of clicks on stop button
+
+    Returns:
+        str: empty string
+    """
     global running
     if n_clicks > 0:
         running = False
@@ -266,7 +289,15 @@ def stop_opencv_drive(n_clicks):
     Input("speed-slider", "value"),
     prevent_initial_call=True
 )
-def set_speed(value):
+def set_speed(value: int)->str:
+    """Sets speed for driving thread on slider value.
+
+    Args:
+        value (int): value set on slider
+
+    Returns:
+        str: empty string
+    """
     global speed
     speed = value
     return ""

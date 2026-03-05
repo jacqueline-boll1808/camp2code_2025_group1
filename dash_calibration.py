@@ -80,7 +80,6 @@ def generate_stream():
                 b'Content-Type: image/jpeg\r\n\r\n' + frame_in_bytes + b'\r\n\r\n'
             )
             yield frame_as_string
-            time.sleep(0.1)
 
 
 def calibrate_filter():
@@ -102,7 +101,6 @@ def calibrate_filter():
                 b'Content-Type: image/jpeg\r\n\r\n' + frame_in_bytes + b'\r\n\r\n'
             )
             yield frame_as_string
-            time.sleep(0.1)
 
 
 @server.route("/video_stream")
@@ -574,7 +572,21 @@ def read_line_settings(n_clicks, value_thresh, value_min_line, value_max_gap):
     Input("slider-crop-w", "value"),
     Input("slider-edge", "value"), prevent_initial_call=True
 )
-def update_p(value_h, value_s, value_v, value_crop_h, value_crop_w, value_edge):
+def update_p(value_h: list, value_s:list, value_v:list, value_crop_h:list, value_crop_w:list, value_edge:list)->tuple:
+    """Sets values of sliders for filter and crop settings to global configs.
+    Prints set filter values to paragraphs on dashboard
+
+    Args:
+        value_h (list): list of upper and lower bound for h-filter
+        value_s (list): list of upper and lower bound for s-filter
+        value_v (list): list of upper and lower bound for v-filter
+        value_crop_h (list): list of upper and lower bound for height cropping
+        value_crop_w (list): list of upper and lower bound for width cropping
+        value_edge (list): list of upper and lower bound for edge detection
+
+    Returns:
+        tuple: strings to set status of filters to paragraphs
+    """
     global config_h, config_s, config_v, crop_h, crop_w, config_edge
 
     if value_crop_h is not None:
