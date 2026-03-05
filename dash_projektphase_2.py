@@ -111,6 +111,7 @@ def generate_stream():
             time.sleep(0.05)
             continue
         resized = cv2.resize(frame, None, fx=0.8, fy=0.8)
+        resized = cv2.cvtColor(resized, cv2.COLOR_BGR2RGB)
         _, frame_as_jpeg_unfiltered = cv2.imencode(".jpeg", resized)
         frame_in_bytes = frame_as_jpeg_unfiltered.tobytes()
         frame_as_string = (
