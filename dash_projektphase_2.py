@@ -8,6 +8,7 @@ import threading
 import cv2
 import requests
 import numpy as np
+from flask import Flask, Response
 
 from src.opencvcar import OpenCvCar
 
@@ -51,14 +52,63 @@ running = False
 mode_deep = False
 mode_cv = False
 
+server = Flask(__name__)
 external_stylesheets = [dbc.themes.DARKLY]
-app = dash.Dash(__name__, external_stylesheets=external_stylesheets)
+app = dash.Dash(__name__, external_stylesheets=external_stylesheets, server=server)
+
+# GLOBALS
 speed = 30
 speed_deep = 30
 
 opencv_car = OpenCvCar(turning_offset, forward_A, forward_B, flag_calibrated=True,
                        filter_h = filter_h, filter_s=filter_s, filter_v=filter_v, crop_h = crop_h,
                        crop_w=crop_w, min_len_line=min_line, max_line_gap=max_line_gap, line_thresh=thresh_line, edge=thresh_edge)
+
+def drive_thread_loop() -> None:
+    """
+    Thread for starting OpenCv driving.
+    Reads latest frame from video stream and applies filters set in config for openCv Car.
+    """
+    global running, speed, mode_deep, speed_deep, mode_cv, frame
+
+    while True:
+        frame = opencv_car.frame
+        if running:
+            if frame is None:
+                time.sleep(0.05)
+                continue
+            if mode_cv:
+                frame_copy = frame.copy()
+                median_blurred, _ = opencv_car.compute_filters(frame_copy)
+                _, lines = opencv_car.get_lines(median_blurred)
+                steering_angle = opencv_car.calculate_angle_with_lines(lines)
+                opencv_car.drive(steering_angle, speed) 
+            elif mode_deep:
+                pass
+        else:
+            if opencv_car.speed != 0:
+                opencv_car.stop(True)    
+
+        time.sleep(0.1)
+
+def generate_stream():
+    global frame
+    while True: 
+        if frame is None: 
+            time.sleep(0.05)
+            continue
+        resized = cv2.resize(frame, None, fx=0.5, fy=0.5)
+        _, frame_as_jpeg_unfiltered = cv2.imencode(".jpeg", resized)
+        frame_in_bytes = frame_as_jpeg_unfiltered.tobytes()
+        frame_as_string = (
+            b'--frame\r\n'
+            b'Content-Type: image/jpeg\r\n\r\n' + frame_in_bytes + b'\r\n\r\n'
+        )
+        yield frame_as_string
+
+@server.route("/video_stream")
+def video_stream():
+    return Response(generate_stream(), mimetype='multipart/x-mixed-replace; boundary=frame')
 
 # -----------------------------
 # NAVIGATION BAR
@@ -94,7 +144,7 @@ app.layout = dbc.Container(
 
                                 html.Div(
                                     html.Img(
-                                        src="http://localhost:8053/video_stream",
+                                        src="/video_stream",
                                         style={
                                             "maxWidth": "100%",
                                             "borderRadius": "8px",
@@ -265,67 +315,9 @@ app.layout = dbc.Container(
     fluid=True
 )
 
-latest_frame = None
+frame = None
+    
 
-def stream_reader()->None:
-    """
-    Reads video stream from port 8053 and converts it to an openCv frame.
-
-    Returns:
-        None
-    """
-    global latest_frame
-    try:
-        stream = requests.get(
-            "http://localhost:8053/video_stream",
-            stream=True
-        )
-
-        bytes_data = b""
-
-        for chunk in stream.iter_content(chunk_size=1024):
-            bytes_data += chunk
-            a = bytes_data.find(b'\xff\xd8')
-            b = bytes_data.find(b'\xff\xd9')
-
-            if a != -1 and b != -1:
-                jpg = bytes_data[a:b+2]
-                bytes_data = bytes_data[b+2:]
-
-                frame = cv2.imdecode(
-                    np.frombuffer(jpg, dtype=np.uint8),
-                    cv2.IMREAD_COLOR
-                )
-
-                latest_frame = frame
-    except:
-        return None
-
-def drive_thread_loop() -> None:
-    """
-    Thread for starting OpenCv driving.
-    Reads latest frame from video stream and applies filters set in config for openCv Car.
-    """
-    global running, latest_frame, speed, mode_deep, speed_deep, mode_cv
-
-    while True:
-        if running:
-            if latest_frame is None:
-                time.sleep(0.05)
-                continue
-            if mode_cv:
-                frame = latest_frame.copy()
-                median_blurred, _ = opencv_car.compute_filters(frame)
-                _, lines = opencv_car.get_lines(median_blurred)
-                steering_angle = opencv_car.calculate_angle_with_lines(lines)
-                opencv_car.drive(steering_angle, speed) 
-            elif mode_deep:
-                pass
-        else:
-            if opencv_car.speed != 0:
-                opencv_car.stop(True)    
-
-        time.sleep(0.1)
 # -----------------------------
 # START DRIVING
 # -----------------------------
@@ -343,9 +335,10 @@ def start_opencv_drive(n_clicks: int)->str:
     Returns:
         str: empty string
     """
-    global running
+    global running, mode_cv
     if n_clicks > 0:
         running = True
+        mode_cv = True
         return ""
 
 # -----------------------------
@@ -365,9 +358,10 @@ def stop_opencv_drive(n_clicks: int)->str:
     Returns:
         str: empty string
     """
-    global running
+    global running, mode_cv
     if n_clicks > 0:
         running = False
+        mode_cv = False
         return ""
     
 @app.callback(
@@ -396,7 +390,7 @@ def set_speed(value: int)->str:
     Output("dummy-div","children", allow_duplicate= True),
     Input("start_button_deep", "n_clicks"), prevent_initial_call = True
 )
-def start_opencv_drive(n_clicks: int)->str:
+def start_deep_drive(n_clicks: int)->str:
     """Sets running for driving thread to true on button click
 
     Args:
@@ -405,9 +399,10 @@ def start_opencv_drive(n_clicks: int)->str:
     Returns:
         str: empty string
     """
-    global running
+    global running, mode_deep
     if n_clicks > 0:
         running = True
+        mode_deep = True
         return ""
 
 # -----------------------------
@@ -418,7 +413,7 @@ def start_opencv_drive(n_clicks: int)->str:
     Output("dummy-div","children", allow_duplicate= True),
     Input("stop_button_deep", "n_clicks"),  prevent_initial_call = True
 )
-def stop_opencv_drive(n_clicks: int)->str:
+def stop_deep_drive(n_clicks: int)->str:
     """Sets running to False for driving thread on button click.
 
     Args:
@@ -427,9 +422,10 @@ def stop_opencv_drive(n_clicks: int)->str:
     Returns:
         str: empty string
     """
-    global running
+    global running, mode_deep
     if n_clicks > 0:
         running = False
+        mode_deep = False
         return ""
     
 @app.callback(
@@ -484,6 +480,5 @@ def set_speed(value: int)->str:
 # MAIN
 # -----------------------------
 if __name__ == "__main__":
-    threading.Thread(target=stream_reader, daemon=True).start()
     threading.Thread(target=drive_thread_loop, daemon=True).start()
     app.run(host="0.0.0.0", port=8052, debug=False)

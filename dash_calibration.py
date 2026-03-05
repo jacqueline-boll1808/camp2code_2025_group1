@@ -7,6 +7,8 @@ import numpy as np
 import json
 import os
 import time
+import requests
+import threading
 
 from src.opencvcar import OpenCvCar
 
@@ -52,18 +54,53 @@ config_blocksize_v = 351
 config_constant_h = 2
 config_constant_s = 2
 config_constant_v = 2
-frame = None
+#frame = None
 
+latest_frame = None
+
+def stream_reader()->None:
+    """
+    Reads video stream from port 8052 and converts it to an openCv frame.
+
+    Returns:
+        None
+    """
+    global latest_frame
+    try:
+        stream = requests.get(
+            "http://localhost:8052/video_stream",
+            stream=True
+        )
+
+        bytes_data = b""
+
+        for chunk in stream.iter_content(chunk_size=1024):
+            bytes_data += chunk
+            a = bytes_data.find(b'\xff\xd8')
+            b = bytes_data.find(b'\xff\xd9')
+
+            if a != -1 and b != -1:
+                jpg = bytes_data[a:b+2]
+                bytes_data = bytes_data[b+2:]
+
+                frame = cv2.imdecode(
+                    np.frombuffer(jpg, dtype=np.uint8),
+                    cv2.IMREAD_COLOR
+                )
+
+                latest_frame = frame
+    except:
+        return None
 
 def generate_stream():
-    global crop_h, crop_w, lines, frame
+    global crop_h, crop_w, lines, latest_frame
     while True:
-        frame = opencv_car.frame
-        if frame is not None:
-            resized = cv2.resize(frame, None, fx=0.5, fy=0.5)
-            h, w, _ = resized.shape
+        #frame = opencv_car.frame
+        if latest_frame is not None:
+            #resized = cv2.resize(latest_frame, None, fx=0.5, fy=0.5)
+            h, w, _ = latest_frame.shape
 
-            resized = resized[
+            resized = latest_frame[
                 int(crop_h[0] * h):int(crop_h[1] * h),
                 int(crop_w[0] * w):int(crop_w[1] * w)
             ]
@@ -83,15 +120,15 @@ def generate_stream():
 
 
 def calibrate_filter():
-    global lines, config_edge, config_thresh_line, config_min_line, config_max_gap, state_toggle, frame
+    global lines, config_edge, config_thresh_line, config_min_line, config_max_gap, state_toggle, latest_frame
     while True:
-        if frame is not None:
-            resized = cv2.resize(frame, None, fx=0.5, fy=0.5)
+        if latest_frame is not None:
+            #resized = cv2.resize(frame, None, fx=0.5, fy=0.5)
             if state_toggle:
-                median_blurred , hsv = opencv_car.compute_filters(resized, config_h, config_s, config_v, crop_h, crop_w)
+                median_blurred , hsv = opencv_car.compute_filters(latest_frame, config_h, config_s, config_v, crop_h, crop_w)
                 mask = opencv_car.adaptive_filter(hsv, median_blurred, config_blocksize_h, config_constant_h, config_blocksize_s, config_constant_s, config_blocksize_v, config_constant_v)
             else:
-                mask, _ = opencv_car.compute_filters(resized, config_h, config_s, config_v, crop_h, crop_w)
+                mask, _ = opencv_car.compute_filters(latest_frame, config_h, config_s, config_v, crop_h, crop_w)
             edges, lines = opencv_car.get_lines(mask, config_edge, config_thresh_line, config_min_line, config_max_gap)
 
             _, frame_as_jpeg = cv2.imencode(".jpeg", edges)
@@ -103,8 +140,8 @@ def calibrate_filter():
             yield frame_as_string
 
 
-@server.route("/video_stream")
-def video_stream():
+@server.route("/video_stream_crop")
+def video_stream_crop():
     return Response(generate_stream(), mimetype='multipart/x-mixed-replace; boundary=frame')
 
 
@@ -167,7 +204,7 @@ app.layout = dbc.Container([
                                         dbc.Col(
                                             html.Div(
                                                 html.Img(
-                                                    src="/video_stream",
+                                                    src="/video_stream_crop",
                                                     style={
                                                         "maxWidth": "100%",
                                                         "borderRadius": "8px",
@@ -608,4 +645,5 @@ def update_p(value_h: list, value_s:list, value_v:list, value_crop_h:list, value
 
 
 if __name__ == "__main__":
+    threading.Thread(target=stream_reader, daemon=True).start()
     app.run(host="0.0.0.0", port=8053, debug=False)
