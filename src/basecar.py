@@ -204,7 +204,7 @@ class BaseCar():
         """
         date_time = datetime.now()
         date_time_string = date_time.strftime("%Y-%d-%m %H:%M:%S")
-        print(f"{date_time_string}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: n.a.")
+        #print(f"{date_time_string}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: n.a.")
         self.driving_dataframe.loc[len(self.driving_dataframe)] = [date_time, self.speed, self.steering_angle, self.direction]
     
 
@@ -287,6 +287,6 @@ class BaseCar():
         Args:
             output_path (str): Path to save csv file to
         """
-        print(self.driving_dataframe)
+        #print(self.driving_dataframe)
         logging.info("\n" + self.driving_dataframe.to_string(index=False))
         self.driving_dataframe.to_csv(output_path, mode='a', na_rep='0', index=False, header=not os.path.exists(output_path))

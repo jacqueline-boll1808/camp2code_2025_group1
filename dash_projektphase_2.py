@@ -6,9 +6,9 @@ import os
 import time
 import threading
 import cv2
-import requests
 import numpy as np
 from flask import Flask, Response
+import tflite_runtime.interpreter as tflite
 
 from src.opencvcar import OpenCvCar
 
@@ -48,17 +48,27 @@ except:
 else:
     print("config.json geladen...")
 
-running = False
-mode_deep = False
-mode_cv = False
+try:
+    interpreter = tflite.Interpreter(model_path="model_cb10.tflite") # path=Pfad zur .tflite Datei
+    input_details = interpreter.get_input_details()
+    output_details = interpreter.get_output_details()
+    interpreter.allocate_tensors()
+except:
+    print("Fehler beim Lesen des Modells, Fahren mit CNN nicht möglich")
+
+
 
 server = Flask(__name__)
 external_stylesheets = [dbc.themes.DARKLY]
 app = dash.Dash(__name__, external_stylesheets=external_stylesheets, server=server)
 
 # GLOBALS
-speed = 30
-speed_deep = 30
+speed = 40
+speed_deep = 40
+running = False
+mode_deep = False
+mode_cv = False
+frame = None
 
 opencv_car = OpenCvCar(turning_offset, forward_A, forward_B, flag_calibrated=True,
                        filter_h = filter_h, filter_s=filter_s, filter_v=filter_v, crop_h = crop_h,
@@ -84,7 +94,13 @@ def drive_thread_loop() -> None:
                 steering_angle = opencv_car.calculate_angle_with_lines(lines)
                 opencv_car.drive(steering_angle, speed) 
             elif mode_deep:
-                pass
+                img = np.expand_dims(frame.astype(np.float32), axis=0)
+                # Prediction
+                interpreter.set_tensor(input_details[0]['index'], img)
+                interpreter.invoke()
+                output_data = interpreter.get_tensor(output_details[0]['index'])
+                angle = int(output_data)
+                opencv_car.drive(angle, speed_deep)
         else:
             if opencv_car.speed != 0:
                 opencv_car.stop(True)    
@@ -315,7 +331,6 @@ app.layout = dbc.Container(
     fluid=True
 )
 
-frame = None
     
 
 # -----------------------------
