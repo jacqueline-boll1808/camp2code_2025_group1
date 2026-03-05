@@ -110,7 +110,7 @@ def generate_stream():
         if frame is None: 
             time.sleep(0.05)
             continue
-        resized = cv2.resize(frame, None, fx=0.5, fy=0.5)
+        resized = cv2.resize(frame, None, fx=0.8, fy=0.8)
         _, frame_as_jpeg_unfiltered = cv2.imencode(".jpeg", resized)
         frame_in_bytes = frame_as_jpeg_unfiltered.tobytes()
         frame_as_string = (
@@ -221,6 +221,7 @@ app.layout = dbc.Container(
                                                     html.Span("STOP", style={"fontSize": "18px", "fontWeight": "bold"})
                                                 ],
                                                 id="stop_button",
+                                                disabled=True,
                                                 style={
                                                     "display": "flex",
                                                     "alignItems": "center",
@@ -374,8 +375,7 @@ app.layout = dbc.Container(
 )
 
 @app.callback(
-        Output("start_button_deep", "disabled"),
-        Output("stop_button_deep", "disabled"),
+        Output("start_button_deep", "disabled", allow_duplicate=True),
         Input("btn-read-model", "n_clicks"),
         State("model-input", "value"),
         prevent_initial_call = True
@@ -392,21 +392,24 @@ def enable_deep_buttons(n_clicks, value):
             output_details = interpreter.get_output_details()
             interpreter.allocate_tensors()
             model_read = True
-            return False, False
+            return False
         except:
             print("Fehler beim Lesen des Modells, Fahren mit CNN nicht möglich.")
             model_read = False
-            return True, True
+            return True
     else:
-        return True, True
+        return True
 
 # -----------------------------
 # START DRIVING
 # -----------------------------
 
 @app.callback(
-    Output("dummy-div","children", allow_duplicate= True),
-    Input("start_button", "n_clicks"), prevent_initial_call = True
+    Output("stop_button", "disabled", allow_duplicate=True),
+    Output("start_button", "disabled", allow_duplicate=True),
+    Output("start_button_deep", "disabled", allow_duplicate=True),
+    Input("start_button", "n_clicks"), 
+    prevent_initial_call = True
 )
 def start_opencv_drive(n_clicks: int)->str:
     """Sets running for driving thread to true on button click
@@ -421,14 +424,16 @@ def start_opencv_drive(n_clicks: int)->str:
     if n_clicks > 0:
         running = True
         mode_cv = True
-        return ""
+        return False, True, True
 
 # -----------------------------
 # STOP DRIVING
 # -----------------------------
 
 @app.callback(
-    Output("dummy-div","children", allow_duplicate= True),
+    Output("start_button", "disabled", allow_duplicate=True),
+    Output("stop_button", "disabled", allow_duplicate=True),
+    Output("start_button_deep", "disabled", allow_duplicate=True),
     Input("stop_button", "n_clicks"),  prevent_initial_call = True
 )
 def stop_opencv_drive(n_clicks: int)->str:
@@ -440,11 +445,12 @@ def stop_opencv_drive(n_clicks: int)->str:
     Returns:
         str: empty string
     """
-    global running, mode_cv
+    global running, mode_cv, model_read
     if n_clicks > 0:
         running = False
         mode_cv = False
-        return ""
+        return_deep_start = False if model_read else True
+        return False, True, return_deep_start
     
 @app.callback(
     Output("dummy-div", "children", allow_duplicate=True),
@@ -469,7 +475,9 @@ def set_speed(value: int)->str:
 # -----------------------------
 
 @app.callback(
-    Output("dummy-div","children", allow_duplicate= True),
+    Output("start_button", "disabled", allow_duplicate=True),
+    Output("stop_button_deep", "disabled", allow_duplicate=True),
+    Output("start_button_deep", "disabled", allow_duplicate=True),
     Input("start_button_deep", "n_clicks"), 
     prevent_initial_call = True
 )
@@ -486,14 +494,16 @@ def start_deep_drive(n_clicks: int)->str:
     if n_clicks > 0:
         running = True
         mode_deep = True
-        return ""
+        return True, False, True
 
 # -----------------------------
 # STOP DRIVING DEEP
 # -----------------------------
 
 @app.callback(
-    Output("dummy-div","children", allow_duplicate= True),
+    Output("stop_button_deep", "disabled", allow_duplicate=True),
+    Output("start_button", "disabled", allow_duplicate=True),
+    Output("start_button_deep", "disabled", allow_duplicate=True),
     Input("stop_button_deep", "n_clicks"),  
     prevent_initial_call = True
 )
@@ -510,7 +520,7 @@ def stop_deep_drive(n_clicks: int)->str:
     if n_clicks > 0:
         running = False
         mode_deep = False
-        return ""
+        return True, False, False
     
 @app.callback(
     Output("dummy-div", "children", allow_duplicate=True),
@@ -529,36 +539,6 @@ def set_speed(value: int)->str:
     global speed_deep
     speed_deep = value
     return ""
-
-# @app.callback(
-#     Output("start_button", "disabled", allow_duplicate=True),
-#     Output("stop_button", "disabled", allow_duplicate=True),
-#     Input("status", "children")
-#     prevent_initial_call=True
-# )
-# def toggle_buttons(status: str, value: int) -> tuple:
-#     """
-#     Toggle disable of start and stop button depending status
-
-#     Args:
-#         status (str): String read from status
-
-#     Returns:
-#         tuple (bool, bool): Disabled bool for start and stop button 
-#     """
-#     if status is None:
-#         return False, True, False
-
-#     if "Starte" in status:
-#         return True, False, True  # Start disabled, Stop enabled, Cali disabled 
-#     if "gestoppt" in status:
-#         return False, True, False  # Start enabled, Stop disabled, Cali enabled 
-#     if "beendet" in status:
-#         return False, True, False  # Start enabled, Stop disabled, Cali enbled
-#     if value not in (0,100):
-#         return True, True, False  # Start disabled, Stop disabled, Cali enabled 
-
-#     return False, True, False
 
 # -----------------------------
 # MAIN
