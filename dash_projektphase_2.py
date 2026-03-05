@@ -48,14 +48,6 @@ except:
 else:
     print("config.json geladen...")
 
-try:
-    interpreter = tflite.Interpreter(model_path="model_cb10.tflite") # path=Pfad zur .tflite Datei
-    input_details = interpreter.get_input_details()
-    output_details = interpreter.get_output_details()
-    interpreter.allocate_tensors()
-except:
-    print("Fehler beim Lesen des Modells, Fahren mit CNN nicht möglich")
-
 
 
 server = Flask(__name__)
@@ -68,7 +60,12 @@ speed_deep = 40
 running = False
 mode_deep = False
 mode_cv = False
+model_read = False
 frame = None
+interpreter = None
+input_details = None
+output_details = None
+model_path = ""
 
 opencv_car = OpenCvCar(turning_offset, forward_A, forward_B, flag_calibrated=True,
                        filter_h = filter_h, filter_s=filter_s, filter_v=filter_v, crop_h = crop_h,
@@ -79,7 +76,7 @@ def drive_thread_loop() -> None:
     Thread for starting OpenCv driving.
     Reads latest frame from video stream and applies filters set in config for openCv Car.
     """
-    global running, speed, mode_deep, speed_deep, mode_cv, frame
+    global running, speed, mode_deep, speed_deep, mode_cv, frame, model_read, interpreter, input_details, output_details
 
     while True:
         frame = opencv_car.frame
@@ -93,7 +90,7 @@ def drive_thread_loop() -> None:
                 _, lines = opencv_car.get_lines(median_blurred)
                 steering_angle = opencv_car.calculate_angle_with_lines(lines)
                 opencv_car.drive(steering_angle, speed) 
-            elif mode_deep:
+            elif mode_deep and model_read:
                 img = np.expand_dims(frame.astype(np.float32), axis=0)
                 # Prediction
                 interpreter.set_tensor(input_details[0]['index'], img)
@@ -256,6 +253,21 @@ app.layout = dbc.Container(
                                         value=40,
                                         id='speed-slider-deep'
                                 ),
+                                # ---------------- Eingabe Modellname ----------------
+                                html.H5("Eingabe Modellname"),
+                                dbc.Row(dcc.Input(
+                                        id="model-input",
+                                        type="text",
+                                        placeholder="model.tflite",
+                                        style={
+                                            "height": "50px",
+                                            "fontSize": "18px",
+                                            "padding": "10px",
+                                            "borderRadius": "12px",
+                                            "border": "1px solid #aaa",
+                                            "width": "100%"
+                                        }
+                                    ), className="mb-4"),
                                 # ---------------- Buttons ----------------
                                 html.H5("Steuerung"),
                                 dbc.Row(
@@ -280,6 +292,7 @@ app.layout = dbc.Container(
                                                 ),
                                                 id="start_button_deep",
                                                 n_clicks=0,
+                                                disabled=True,
                                                 style={
                                                     "width": "180px",
                                                     "borderRadius": "12px",
@@ -305,6 +318,35 @@ app.layout = dbc.Container(
                                                     html.Span("STOP", style={"fontSize": "18px", "fontWeight": "bold"})
                                                 ],
                                                 id="stop_button_deep",
+                                                disabled=True,
+                                                style={
+                                                    "display": "flex",
+                                                    "alignItems": "center",
+                                                    "justifyContent": "center",
+                                                    "width": "180px",
+                                                    "borderRadius": "12px",
+                                                    "padding": "10px",
+                                                    "cursor": "pointer"
+                                                }
+                                            ),
+                                            md=4
+                                        ),
+                                        dbc.Col(
+                                            html.Button(
+                                                [
+                                                    html.Div(
+                                                        "",
+                                                        style={
+                                                            "width": "22px",
+                                                            "height": "22px",
+                                                            "borderRadius": "50%",
+                                                            "backgroundColor": "yellow",
+                                                            "marginRight": "10px"
+                                                        }
+                                                    ),
+                                                    html.Span("READ MODEL", style={"fontSize": "18px", "fontWeight": "bold"})
+                                                ],
+                                                id="btn-read-model",
                                                 style={
                                                     "display": "flex",
                                                     "alignItems": "center",
@@ -331,7 +373,32 @@ app.layout = dbc.Container(
     fluid=True
 )
 
-    
+@app.callback(
+        Output("start_button_deep", "disabled"),
+        Output("stop_button_deep", "disabled"),
+        Input("btn-read-model", "n_clicks"),
+        State("model-input", "value"),
+        prevent_initial_call = True
+)
+def enable_deep_buttons(n_clicks, value):
+    global model_read, interpreter, input_details, output_details, model_path
+    if n_clicks>0:
+        model_path = value
+        if ".tflite" not in model_path:
+            model_path = model_path + ".tflite"
+        try:
+            interpreter = tflite.Interpreter(model_path=model_path) # path=Pfad zur .tflite Datei
+            input_details = interpreter.get_input_details()
+            output_details = interpreter.get_output_details()
+            interpreter.allocate_tensors()
+            model_read = True
+            return False, False
+        except:
+            print("Fehler beim Lesen des Modells, Fahren mit CNN nicht möglich.")
+            model_read = False
+            return True, True
+    else:
+        return True, True
 
 # -----------------------------
 # START DRIVING
@@ -403,7 +470,8 @@ def set_speed(value: int)->str:
 
 @app.callback(
     Output("dummy-div","children", allow_duplicate= True),
-    Input("start_button_deep", "n_clicks"), prevent_initial_call = True
+    Input("start_button_deep", "n_clicks"), 
+    prevent_initial_call = True
 )
 def start_deep_drive(n_clicks: int)->str:
     """Sets running for driving thread to true on button click
@@ -426,7 +494,8 @@ def start_deep_drive(n_clicks: int)->str:
 
 @app.callback(
     Output("dummy-div","children", allow_duplicate= True),
-    Input("stop_button_deep", "n_clicks"),  prevent_initial_call = True
+    Input("stop_button_deep", "n_clicks"),  
+    prevent_initial_call = True
 )
 def stop_deep_drive(n_clicks: int)->str:
     """Sets running to False for driving thread on button click.
