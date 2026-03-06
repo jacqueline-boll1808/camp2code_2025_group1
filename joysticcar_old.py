@@ -78,7 +78,7 @@ def main():
                 joy_speed = joysticks[0].get_axis(SPEED_AXIS_ID)
 
                 angle = int(90 + joy_angle * 45 + 0.5)
-                speed = int(-joy_speed*50)
+                speed = int(-joy_speed*30)
 
                 if ((last_angle != angle) or (last_speed != speed)):
                     car.drive(angle, speed)
