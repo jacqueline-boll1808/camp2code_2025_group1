@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>dash_calibration &mdash; Camp2Code Gruppe 1 1.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css" />
+
+  
+  <!--[if lt IE 9]>
+    <script src="../_static/js/html5shiv.min.js"></script>
+  <![endif]-->
+  
+        <script data-url_root="../" id="documentation_options" src="../_static/documentation_options.js"></script>
+        <script src="../_static/jquery.js"></script>
+        <script src="../_static/underscore.js"></script>
+        <script src="../_static/_sphinx_javascript_frameworks_compat.js"></script>
+        <script src="../_static/doctools.js"></script>
+        <script src="../_static/sphinx_highlight.js"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Camp2Code Gruppe 1
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <!-- Local TOC -->
+              <div class="local-toc"></div>
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Camp2Code Gruppe 1</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Module code</a></li>
+      <li class="breadcrumb-item active">dash_calibration</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for dash_calibration</h1><div class="highlight"><pre>
+<span></span><span class="kn">from</span> <span class="nn">dash</span> <span class="kn">import</span> <span class="n">Dash</span><span class="p">,</span> <span class="n">html</span><span class="p">,</span> <span class="n">dcc</span><span class="p">,</span> <span class="n">Input</span><span class="p">,</span> <span class="n">Output</span><span class="p">,</span> <span class="n">State</span>
+<span class="kn">import</span> <span class="nn">dash_bootstrap_components</span> <span class="k">as</span> <span class="nn">dbc</span>
+<span class="kn">from</span> <span class="nn">flask</span> <span class="kn">import</span> <span class="n">Flask</span><span class="p">,</span> <span class="n">Response</span>
+<span class="kn">import</span> <span class="nn">dash_daq</span> <span class="k">as</span> <span class="nn">daq</span>
+<span class="kn">import</span> <span class="nn">cv2</span>
+<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+<span class="kn">import</span> <span class="nn">json</span>
+<span class="kn">import</span> <span class="nn">os</span>
+<span class="kn">import</span> <span class="nn">time</span>
+<span class="kn">import</span> <span class="nn">requests</span>
+<span class="kn">import</span> <span class="nn">threading</span>
+
+<span class="kn">from</span> <span class="nn">src.opencvcar</span> <span class="kn">import</span> <span class="n">OpenCvCar</span>
+
+<span class="n">external_stylesheets</span> <span class="o">=</span> <span class="p">[</span><span class="n">dbc</span><span class="o">.</span><span class="n">themes</span><span class="o">.</span><span class="n">DARKLY</span><span class="p">]</span>
+<span class="n">server</span> <span class="o">=</span> <span class="n">Flask</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+
+<span class="c1"># Get path of dash app to load json</span>
+<span class="n">dirpath</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="vm">__file__</span><span class="p">))</span>
+<span class="n">path</span> <span class="o">=</span> <span class="n">dirpath</span> <span class="o">+</span> <span class="s2">&quot;/helpers/config.json&quot;</span>
+<span class="n">data</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">&quot;r&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+        <span class="n">turning_offset</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">&quot;turning_offset&quot;</span><span class="p">]</span>
+        <span class="n">forward_A</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">&quot;forward_A&quot;</span><span class="p">]</span>
+        <span class="n">forward_B</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">&quot;forward_B&quot;</span><span class="p">]</span>
+<span class="k">except</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Keine geeignete Datei config.json gefunden, Verwendung von Default-Werten!&quot;</span><span class="p">)</span>
+    <span class="n">turning_offset</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">forward_A</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">forward_B</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;config.json geladen...&quot;</span><span class="p">)</span>
+
+<span class="n">opencv_car</span> <span class="o">=</span> <span class="n">OpenCvCar</span><span class="p">(</span><span class="n">turning_offset</span><span class="p">,</span> <span class="n">forward_A</span><span class="p">,</span> <span class="n">forward_B</span><span class="p">)</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">Dash</span><span class="p">(</span><span class="n">external_stylesheets</span><span class="o">=</span><span class="n">external_stylesheets</span><span class="p">,</span> <span class="n">server</span><span class="o">=</span><span class="n">server</span><span class="p">)</span>
+
+<span class="n">config_h</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">180</span><span class="p">]</span>
+<span class="n">config_v</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">]</span>
+<span class="n">config_s</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">]</span>
+<span class="n">crop_h</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span>
+<span class="n">crop_w</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span>
+<span class="n">config_edge</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">]</span>
+<span class="n">config_thresh_line</span> <span class="o">=</span> <span class="mi">20</span>
+<span class="n">config_min_line</span> <span class="o">=</span> <span class="mi">20</span>
+<span class="n">config_max_gap</span> <span class="o">=</span> <span class="mi">10</span>
+<span class="n">lines</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="n">state_toggle</span> <span class="o">=</span> <span class="kc">False</span>
+<span class="n">config_blocksize_h</span> <span class="o">=</span> <span class="mi">351</span>
+<span class="n">config_blocksize_s</span> <span class="o">=</span> <span class="mi">351</span>
+<span class="n">config_blocksize_v</span> <span class="o">=</span> <span class="mi">351</span>
+<span class="n">config_constant_h</span> <span class="o">=</span> <span class="mi">2</span>
+<span class="n">config_constant_s</span> <span class="o">=</span> <span class="mi">2</span>
+<span class="n">config_constant_v</span> <span class="o">=</span> <span class="mi">2</span>
+
+<span class="n">latest_frame</span> <span class="o">=</span> <span class="kc">None</span>
+
+<div class="viewcode-block" id="stream_reader"><a class="viewcode-back" href="../api/dash_calibration.html#dash_calibration.stream_reader">[docs]</a><span class="k">def</span> <span class="nf">stream_reader</span><span class="p">()</span><span class="o">-&gt;</span><span class="kc">None</span><span class="p">:</span>
+    <span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Reads video stream from port 8052 and converts it to an openCv frame.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">global</span> <span class="n">latest_frame</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">stream</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+            <span class="s2">&quot;http://localhost:8052/video_stream&quot;</span><span class="p">,</span>
+            <span class="n">stream</span><span class="o">=</span><span class="kc">True</span>
+        <span class="p">)</span>
+
+        <span class="n">bytes_data</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">&quot;&quot;</span>
+
+        <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">stream</span><span class="o">.</span><span class="n">iter_content</span><span class="p">(</span><span class="n">chunk_size</span><span class="o">=</span><span class="mi">1024</span><span class="p">):</span>
+            <span class="n">bytes_data</span> <span class="o">+=</span> <span class="n">chunk</span>
+            <span class="n">a</span> <span class="o">=</span> <span class="n">bytes_data</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="sa">b</span><span class="s1">&#39;</span><span class="se">\xff\xd8</span><span class="s1">&#39;</span><span class="p">)</span>
+            <span class="n">b</span> <span class="o">=</span> <span class="n">bytes_data</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="sa">b</span><span class="s1">&#39;</span><span class="se">\xff\xd9</span><span class="s1">&#39;</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="n">a</span> <span class="o">!=</span> <span class="o">-</span><span class="mi">1</span> <span class="ow">and</span> <span class="n">b</span> <span class="o">!=</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span>
+                <span class="n">jpg</span> <span class="o">=</span> <span class="n">bytes_data</span><span class="p">[</span><span class="n">a</span><span class="p">:</span><span class="n">b</span><span class="o">+</span><span class="mi">2</span><span class="p">]</span>
+                <span class="n">bytes_data</span> <span class="o">=</span> <span class="n">bytes_data</span><span class="p">[</span><span class="n">b</span><span class="o">+</span><span class="mi">2</span><span class="p">:]</span>
+
+                <span class="n">frame</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">imdecode</span><span class="p">(</span>
+                    <span class="n">np</span><span class="o">.</span><span class="n">frombuffer</span><span class="p">(</span><span class="n">jpg</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">),</span>
+                    <span class="n">cv2</span><span class="o">.</span><span class="n">IMREAD_COLOR</span>
+                <span class="p">)</span>
+
+                <span class="n">latest_frame</span> <span class="o">=</span> <span class="n">frame</span>
+    <span class="k">except</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+
+<div class="viewcode-block" id="generate_stream"><a class="viewcode-back" href="../api/dash_calibration.html#dash_calibration.generate_stream">[docs]</a><span class="k">def</span> <span class="nf">generate_stream</span><span class="p">()</span><span class="o">-&gt;</span><span class="kc">None</span><span class="p">:</span>
+    <span class="sd">&quot;&quot;&quot;Reads frame from port 8052 and applies crop settings from sliders.</span>
+
+<span class="sd">    Yields:</span>
+<span class="sd">        str: frame as bytestring</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">global</span> <span class="n">crop_h</span><span class="p">,</span> <span class="n">crop_w</span><span class="p">,</span> <span class="n">lines</span><span class="p">,</span> <span class="n">latest_frame</span>
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">latest_frame</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">h</span><span class="p">,</span> <span class="n">w</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">latest_frame</span><span class="o">.</span><span class="n">shape</span>
+
+            <span class="n">resized</span> <span class="o">=</span> <span class="n">latest_frame</span><span class="p">[</span>
+                <span class="nb">int</span><span class="p">(</span><span class="n">crop_h</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">h</span><span class="p">):</span><span class="nb">int</span><span class="p">(</span><span class="n">crop_h</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">h</span><span class="p">),</span>
+                <span class="nb">int</span><span class="p">(</span><span class="n">crop_w</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">w</span><span class="p">):</span><span class="nb">int</span><span class="p">(</span><span class="n">crop_w</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">w</span><span class="p">)</span>
+            <span class="p">]</span>
+
+            <span class="k">if</span> <span class="n">lines</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">:</span>
+                    <span class="n">x1</span><span class="p">,</span> <span class="n">y1</span><span class="p">,</span> <span class="n">x2</span><span class="p">,</span> <span class="n">y2</span> <span class="o">=</span> <span class="n">line</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+                    <span class="n">cv2</span><span class="o">.</span><span class="n">line</span><span class="p">(</span><span class="n">resized</span><span class="p">,</span> <span class="p">(</span><span class="n">x1</span><span class="p">,</span> <span class="n">y1</span><span class="p">),</span> <span class="p">(</span><span class="n">x2</span><span class="p">,</span> <span class="n">y2</span><span class="p">),</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="mi">1</span><span class="p">)</span>
+
+            <span class="n">_</span><span class="p">,</span> <span class="n">frame_as_jpeg_unfiltered</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">imencode</span><span class="p">(</span><span class="s2">&quot;.jpeg&quot;</span><span class="p">,</span> <span class="n">resized</span><span class="p">)</span>
+            <span class="n">frame_in_bytes</span> <span class="o">=</span> <span class="n">frame_as_jpeg_unfiltered</span><span class="o">.</span><span class="n">tobytes</span><span class="p">()</span>
+            <span class="n">frame_as_string</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="sa">b</span><span class="s1">&#39;--frame</span><span class="se">\r\n</span><span class="s1">&#39;</span>
+                <span class="sa">b</span><span class="s1">&#39;Content-Type: image/jpeg</span><span class="se">\r\n\r\n</span><span class="s1">&#39;</span> <span class="o">+</span> <span class="n">frame_in_bytes</span> <span class="o">+</span> <span class="sa">b</span><span class="s1">&#39;</span><span class="se">\r\n\r\n</span><span class="s1">&#39;</span>
+            <span class="p">)</span>
+            <span class="k">yield</span> <span class="n">frame_as_string</span></div>
+
+
+<div class="viewcode-block" id="calibrate_filter"><a class="viewcode-back" href="../api/dash_calibration.html#dash_calibration.calibrate_filter">[docs]</a><span class="k">def</span> <span class="nf">calibrate_filter</span><span class="p">()</span><span class="o">-&gt;</span><span class="kc">None</span><span class="p">:</span>
+    <span class="sd">&quot;&quot;&quot;Applies set filter settings to frame read from port 8052 and converts frame to bytestring.</span>
+
+<span class="sd">    Yields:</span>
+<span class="sd">        str: frame as bytestring</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">global</span> <span class="n">lines</span><span class="p">,</span> <span class="n">config_edge</span><span class="p">,</span> <span class="n">config_thresh_line</span><span class="p">,</span> <span class="n">config_min_line</span><span class="p">,</span> <span class="n">config_max_gap</span><span class="p">,</span> <span class="n">state_toggle</span><span class="p">,</span> <span class="n">latest_frame</span>
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">latest_frame</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">state_toggle</span><span class="p">:</span>
+                <span class="n">median_blurred</span> <span class="p">,</span> <span class="n">hsv</span> <span class="o">=</span> <span class="n">opencv_car</span><span class="o">.</span><span class="n">compute_filters</span><span class="p">(</span><span class="n">latest_frame</span><span class="p">,</span> <span class="n">config_h</span><span class="p">,</span> <span class="n">config_s</span><span class="p">,</span> <span class="n">config_v</span><span class="p">,</span> <span class="n">crop_h</span><span class="p">,</span> <span class="n">crop_w</span><span class="p">)</span>
+                <span class="n">mask</span> <span class="o">=</span> <span class="n">opencv_car</span><span class="o">.</span><span class="n">adaptive_filter</span><span class="p">(</span><span class="n">hsv</span><span class="p">,</span> <span class="n">median_blurred</span><span class="p">,</span> <span class="n">config_blocksize_h</span><span class="p">,</span> <span class="n">config_constant_h</span><span class="p">,</span> <span class="n">config_blocksize_s</span><span class="p">,</span> <span class="n">config_constant_s</span><span class="p">,</span> <span class="n">config_blocksize_v</span><span class="p">,</span> <span class="n">config_constant_v</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">mask</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">opencv_car</span><span class="o">.</span><span class="n">compute_filters</span><span class="p">(</span><span class="n">latest_frame</span><span class="p">,</span> <span class="n">config_h</span><span class="p">,</span> <span class="n">config_s</span><span class="p">,</span> <span class="n">config_v</span><span class="p">,</span> <span class="n">crop_h</span><span class="p">,</span> <span class="n">crop_w</span><span class="p">)</span>
+            <span class="n">edges</span><span class="p">,</span> <span class="n">lines</span> <span class="o">=</span> <span class="n">opencv_car</span><span class="o">.</span><span class="n">get_lines</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">config_edge</span><span class="p">,</span> <span class="n">config_thresh_line</span><span class="p">,</span> <span class="n">config_min_line</span><span class="p">,</span> <span class="n">config_max_gap</span><span class="p">)</span>
+
+            <span class="n">_</span><span class="p">,</span> <span class="n">frame_as_jpeg</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">imencode</span><span class="p">(</span><span class="s2">&quot;.jpeg&quot;</span><span class="p">,</span> <span class="n">edges</span><span class="p">)</span>
+            <span class="n">frame_in_bytes</span> <span class="o">=</span> <span class="n">frame_as_jpeg</span><span class="o">.</span><span class="n">tobytes</span><span class="p">()</span>
+            <span class="n">frame_as_string</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="sa">b</span><span class="s1">&#39;--frame</span><span class="se">\r\n</span><span class="s1">&#39;</span>
+                <span class="sa">b</span><span class="s1">&#39;Content-Type: image/jpeg</span><span class="se">\r\n\r\n</span><span class="s1">&#39;</span> <span class="o">+</span> <span class="n">frame_in_bytes</span> <span class="o">+</span> <span class="sa">b</span><span class="s1">&#39;</span><span class="se">\r\n\r\n</span><span class="s1">&#39;</span>
+            <span class="p">)</span>
+            <span class="k">yield</span> <span class="n">frame_as_string</span></div>
+
+
+<div class="viewcode-block" id="video_stream_crop"><a class="viewcode-back" href="../api/dash_calibration.html#dash_calibration.video_stream_crop">[docs]</a><span class="nd">@server</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s2">&quot;/video_stream_crop&quot;</span><span class="p">)</span>
+<span class="k">def</span> <span class="nf">video_stream_crop</span><span class="p">()</span><span class="o">-&gt;</span><span class="n">Response</span><span class="p">:</span>
+    <span class="sd">&quot;&quot;&quot;Stream for crop view</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Response: video stream generated in generate_stream()</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">Response</span><span class="p">(</span><span class="n">generate_stream</span><span class="p">(),</span> <span class="n">mimetype</span><span class="o">=</span><span class="s1">&#39;multipart/x-mixed-replace; boundary=frame&#39;</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="filter_calibrate"><a class="viewcode-back" href="../api/dash_calibration.html#dash_calibration.filter_calibrate">[docs]</a><span class="nd">@server</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s2">&quot;/filter_calibrate&quot;</span><span class="p">)</span>
+<span class="k">def</span> <span class="nf">filter_calibrate</span><span class="p">()</span><span class="o">-&gt;</span><span class="n">Response</span><span class="p">:</span>
+    <span class="sd">&quot;&quot;&quot;Stream for filter calibration view</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Response: video stream generated in calibrate_filter()</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">Response</span><span class="p">(</span><span class="n">calibrate_filter</span><span class="p">(),</span> <span class="n">mimetype</span><span class="o">=</span><span class="s1">&#39;multipart/x-mixed-replace; boundary=frame&#39;</span><span class="p">)</span></div>
+
+
+<span class="n">navbar</span> <span class="o">=</span> <span class="n">dbc</span><span class="o">.</span><span class="n">NavbarSimple</span><span class="p">(</span>
+    <span class="n">brand</span><span class="o">=</span><span class="s2">&quot;Camp2Code Gruppe 1&quot;</span><span class="p">,</span>
+    <span class="n">brand_href</span><span class="o">=</span><span class="s2">&quot;#&quot;</span><span class="p">,</span>
+    <span class="n">color</span><span class="o">=</span><span class="s2">&quot;primary&quot;</span><span class="p">,</span>
+    <span class="n">dark</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">children</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">dbc</span><span class="o">.</span><span class="n">NavItem</span><span class="p">(</span><span class="n">dbc</span><span class="o">.</span><span class="n">NavLink</span><span class="p">(</span><span class="s2">&quot;🏠&quot;</span><span class="p">,</span> <span class="n">href</span><span class="o">=</span><span class="s2">&quot;http://localhost:8050&quot;</span><span class="p">)),</span>
+        <span class="n">dbc</span><span class="o">.</span><span class="n">NavItem</span><span class="p">(</span><span class="n">dbc</span><span class="o">.</span><span class="n">NavLink</span><span class="p">(</span><span class="s2">&quot;Projektphase 1&quot;</span><span class="p">,</span> <span class="n">href</span><span class="o">=</span><span class="s2">&quot;http://localhost:8051&quot;</span><span class="p">)),</span>
+        <span class="n">dbc</span><span class="o">.</span><span class="n">NavItem</span><span class="p">(</span><span class="n">dbc</span><span class="o">.</span><span class="n">NavLink</span><span class="p">(</span><span class="s2">&quot;Projektphase 2&quot;</span><span class="p">,</span> <span class="n">href</span><span class="o">=</span><span class="s2">&quot;http://localhost:8052&quot;</span><span class="p">)),</span>
+    <span class="p">],</span>
+    <span class="n">className</span><span class="o">=</span><span class="s2">&quot;mb-4&quot;</span>
+<span class="p">)</span>
+
+<span class="n">line_thresh_input</span> <span class="o">=</span> <span class="n">html</span><span class="o">.</span><span class="n">Div</span><span class="p">([</span>
+    <span class="n">html</span><span class="o">.</span><span class="n">P</span><span class="p">(</span><span class="s2">&quot;Bitte eine Zahl für den Schwellwert der Linienerkennung angeben&quot;</span><span class="p">),</span>
+    <span class="n">dbc</span><span class="o">.</span><span class="n">Input</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;input-thresh&quot;</span><span class="p">,</span> <span class="n">placeholder</span><span class="o">=</span><span class="s2">&quot;20&quot;</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="s2">&quot;number&quot;</span><span class="p">,</span> <span class="n">style</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;width&quot;</span><span class="p">:</span> <span class="s2">&quot;25%&quot;</span><span class="p">})</span>
+<span class="p">])</span>
+
+<span class="n">min_line_input</span> <span class="o">=</span> <span class="n">html</span><span class="o">.</span><span class="n">Div</span><span class="p">([</span>
+    <span class="n">html</span><span class="o">.</span><span class="n">P</span><span class="p">(</span><span class="s2">&quot;Bitte eine Zahl für die minimale Linienlänge angeben&quot;</span><span class="p">),</span>
+    <span class="n">dbc</span><span class="o">.</span><span class="n">Input</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;input-min-line&quot;</span><span class="p">,</span> <span class="n">placeholder</span><span class="o">=</span><span class="s2">&quot;20&quot;</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="s2">&quot;number&quot;</span><span class="p">,</span> <span class="n">style</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;width&quot;</span><span class="p">:</span> <span class="s2">&quot;25%&quot;</span><span class="p">})</span>
+<span class="p">])</span>
+
+<span class="n">max_line_gap_input</span> <span class="o">=</span> <span class="n">html</span><span class="o">.</span><span class="n">Div</span><span class="p">([</span>
+    <span class="n">html</span><span class="o">.</span><span class="n">P</span><span class="p">(</span><span class="s2">&quot;Bitte eine Zahl für die maximale Linienlücke angeben&quot;</span><span class="p">),</span>
+    <span class="n">dbc</span><span class="o">.</span><span class="n">Input</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;input-max-gap&quot;</span><span class="p">,</span> <span class="n">placeholder</span><span class="o">=</span><span class="s2">&quot;10&quot;</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="s2">&quot;number&quot;</span><span class="p">,</span> <span class="n">style</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;width&quot;</span><span class="p">:</span> <span class="s2">&quot;25%&quot;</span><span class="p">})</span>
+<span class="p">])</span>
+
+<span class="n">app</span><span class="o">.</span><span class="n">layout</span> <span class="o">=</span> <span class="n">dbc</span><span class="o">.</span><span class="n">Container</span><span class="p">([</span>
+    <span class="n">navbar</span><span class="p">,</span>
+        <span class="n">dbc</span><span class="o">.</span><span class="n">Row</span><span class="p">([</span>
+                <span class="c1"># ---------------- Bildzuschnitt ----------------</span>
+            <span class="n">dbc</span><span class="o">.</span><span class="n">Col</span><span class="p">(</span>
+                <span class="n">dbc</span><span class="o">.</span><span class="n">Card</span><span class="p">([</span>
+                    <span class="n">dbc</span><span class="o">.</span><span class="n">CardHeader</span><span class="p">(</span><span class="n">html</span><span class="o">.</span><span class="n">H4</span><span class="p">(</span><span class="s2">&quot;Bildzuschnitt&quot;</span><span class="p">)),</span>
+                        <span class="n">dbc</span><span class="o">.</span><span class="n">CardBody</span><span class="p">([</span>
+                            <span class="n">html</span><span class="o">.</span><span class="n">P</span><span class="p">(</span><span class="s2">&quot;Bitte Slider für Bildausschnitt einstellen!&quot;</span><span class="p">),</span>
+                                <span class="n">dbc</span><span class="o">.</span><span class="n">Row</span><span class="p">([</span>
+                                    <span class="n">dbc</span><span class="o">.</span><span class="n">Col</span><span class="p">(</span>
+                                        <span class="n">dcc</span><span class="o">.</span><span class="n">RangeSlider</span><span class="p">(</span>
+                                            <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;slider-crop-h&quot;</span><span class="p">,</span>
+                                            <span class="nb">min</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                                            <span class="nb">max</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+                                            <span class="n">value</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span>
+                                            <span class="n">allowCross</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                                            <span class="n">vertical</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                                            <span class="n">verticalHeight</span><span class="o">=</span><span class="mi">300</span>
+                                            <span class="p">),</span>
+                                            <span class="n">width</span><span class="o">=</span><span class="s2">&quot;auto&quot;</span><span class="p">,</span>
+                                            <span class="n">style</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;padding&quot;</span><span class="p">:</span> <span class="s2">&quot;0&quot;</span><span class="p">,</span> <span class="s2">&quot;margin&quot;</span><span class="p">:</span> <span class="s2">&quot;0&quot;</span><span class="p">}</span>
+                                        <span class="p">),</span>
+                                        <span class="n">dbc</span><span class="o">.</span><span class="n">Col</span><span class="p">(</span>
+                                            <span class="n">html</span><span class="o">.</span><span class="n">Div</span><span class="p">(</span>
+                                                <span class="n">html</span><span class="o">.</span><span class="n">Img</span><span class="p">(</span>
+                                                    <span class="n">src</span><span class="o">=</span><span class="s2">&quot;/video_stream_crop&quot;</span><span class="p">,</span>
+                                                    <span class="n">style</span><span class="o">=</span><span class="p">{</span>
+                                                        <span class="s2">&quot;maxWidth&quot;</span><span class="p">:</span> <span class="s2">&quot;100%&quot;</span><span class="p">,</span>
+                                                        <span class="s2">&quot;borderRadius&quot;</span><span class="p">:</span> <span class="s2">&quot;8px&quot;</span><span class="p">,</span>
+                                                        <span class="s2">&quot;border&quot;</span><span class="p">:</span> <span class="s2">&quot;1px solid #444&quot;</span><span class="p">,</span>
+                                                        <span class="s2">&quot;boxShadow&quot;</span><span class="p">:</span> <span class="s2">&quot;0 0 12px rgba(0,0,0,0.5)&quot;</span>
+                                                        <span class="p">}</span>
+                                                    <span class="p">),</span>
+                                                    <span class="n">style</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;textAlign&quot;</span><span class="p">:</span> <span class="s2">&quot;center&quot;</span><span class="p">}</span>
+                                                    <span class="p">),</span>
+                                                    <span class="n">width</span><span class="o">=</span><span class="kc">True</span>
+                                                <span class="p">)]),</span>
+                                                <span class="n">html</span><span class="o">.</span><span class="n">Br</span><span class="p">(),</span>
+                                                    <span class="n">dcc</span><span class="o">.</span><span class="n">RangeSlider</span><span class="p">(</span>
+                                                        <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;slider-crop-w&quot;</span><span class="p">,</span>
+                                                        <span class="nb">min</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                                                        <span class="nb">max</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+                                                        <span class="n">value</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span>
+                                                        <span class="n">allowCross</span><span class="o">=</span><span class="kc">False</span>
+                                                        <span class="p">),</span>
+                                                        <span class="n">html</span><span class="o">.</span><span class="n">Br</span><span class="p">(),</span>
+                                                            <span class="n">line_thresh_input</span><span class="p">,</span>
+                                                            <span class="n">min_line_input</span><span class="p">,</span>
+                                                            <span class="n">max_line_gap_input</span><span class="p">,</span>
+                                                            <span class="n">html</span><span class="o">.</span><span class="n">Br</span><span class="p">(),</span>
+                                                                <span class="n">dbc</span><span class="o">.</span><span class="n">Button</span><span class="p">(</span>
+                                                                    <span class="s2">&quot;Linieneinstellung übernehmen&quot;</span><span class="p">,</span>
+                                                                    <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;btn-line-thresh&quot;</span><span class="p">,</span>
+                                                                    <span class="n">n_clicks</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                                                                    <span class="n">color</span><span class="o">=</span><span class="s2">&quot;success&quot;</span><span class="p">,</span>
+                                                                    <span class="n">className</span><span class="o">=</span><span class="s2">&quot;me-2&quot;</span>
+                                                                    <span class="p">),</span>
+                                                                    <span class="n">html</span><span class="o">.</span><span class="n">P</span><span class="p">(</span><span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;status-thresh&quot;</span><span class="p">)</span>
+                                                                <span class="p">])],</span>
+                                                                    <span class="n">className</span><span class="o">=</span><span class="s2">&quot;mb-4&quot;</span>
+                                                            <span class="p">),</span>
+                                                            <span class="n">md</span><span class="o">=</span><span class="mi">6</span>
+                                                        <span class="p">),</span>
+
+                <span class="c1"># ---------------- Filterkalibrierung ----------------</span>
+                <span class="n">dbc</span><span class="o">.</span><span class="n">Col</span><span class="p">(</span>
+                    <span class="n">dbc</span><span class="o">.</span><span class="n">Card</span><span class="p">(</span>
+                        <span class="p">[</span>
+                            <span class="n">dbc</span><span class="o">.</span><span class="n">CardHeader</span><span class="p">(</span><span class="n">html</span><span class="o">.</span><span class="n">H4</span><span class="p">(</span><span class="s2">&quot;Filterkalibrierung&quot;</span><span class="p">)),</span>
+                                <span class="n">dbc</span><span class="o">.</span><span class="n">CardBody</span><span class="p">([</span>
+                                    <span class="n">dbc</span><span class="o">.</span><span class="n">Row</span><span class="p">([</span>
+                                        <span class="n">dbc</span><span class="o">.</span><span class="n">Col</span><span class="p">(</span>
+                                            <span class="n">html</span><span class="o">.</span><span class="n">P</span><span class="p">(</span><span class="s2">&quot;Bitte die Slider auf die gewünschten Werte einstellen!&quot;</span><span class="p">)</span>
+                                            <span class="p">),</span> 
+                                        <span class="n">dbc</span><span class="o">.</span><span class="n">Col</span><span class="p">(</span>
+                                            <span class="n">html</span><span class="o">.</span><span class="n">Div</span><span class="p">(</span>
+                                                <span class="n">dbc</span><span class="o">.</span><span class="n">Checklist</span><span class="p">(</span>
+                                                    <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;adaptive-switch&quot;</span><span class="p">,</span>
+                                                    <span class="n">options</span><span class="o">=</span><span class="p">[{</span><span class="s2">&quot;label&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">:</span> <span class="s2">&quot;on&quot;</span><span class="p">}],</span>
+                                                    <span class="n">value</span><span class="o">=</span><span class="p">[],</span>
+                                                    <span class="n">switch</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                                                    <span class="n">inline</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                                                    <span class="n">style</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;margin&quot;</span><span class="p">:</span> <span class="s2">&quot;0&quot;</span><span class="p">}</span>
+                                                <span class="p">),</span>
+                                                <span class="n">style</span><span class="o">=</span><span class="p">{</span>
+                                                    <span class="s2">&quot;width&quot;</span><span class="p">:</span> <span class="s2">&quot;60px&quot;</span><span class="p">,</span>
+                                                    <span class="s2">&quot;display&quot;</span><span class="p">:</span> <span class="s2">&quot;flex&quot;</span><span class="p">,</span>
+                                                    <span class="s2">&quot;justifyContent&quot;</span><span class="p">:</span> <span class="s2">&quot;flex-start&quot;</span><span class="p">,</span>
+                                                    <span class="s2">&quot;alignItems&quot;</span><span class="p">:</span> <span class="s2">&quot;center&quot;</span>
+                                                <span class="p">}</span>
+                                            <span class="p">),</span>
+                                            <span class="n">width</span><span class="o">=</span><span class="s2">&quot;auto&quot;</span><span class="p">,</span>
+                                            <span class="n">style</span><span class="o">=</span><span class="p">{</span>
+                                                <span class="s2">&quot;display&quot;</span><span class="p">:</span> <span class="s2">&quot;flex&quot;</span><span class="p">,</span>
+                                                <span class="s2">&quot;alignItems&quot;</span><span class="p">:</span> <span class="s2">&quot;center&quot;</span><span class="p">,</span>
+                                                <span class="s2">&quot;padding&quot;</span><span class="p">:</span> <span class="s2">&quot;0 6px 3px 0&quot;</span><span class="p">,</span>
+                                                <span class="s2">&quot;margin&quot;</span><span class="p">:</span> <span class="s2">&quot;0&quot;</span>
+                                            <span class="p">}</span>
+                                        <span class="p">),</span>
+                                        <span class="n">dbc</span><span class="o">.</span><span class="n">Col</span><span class="p">(</span>
+                                            <span class="n">html</span><span class="o">.</span><span class="n">Div</span><span class="p">(</span>
+                                                <span class="n">html</span><span class="o">.</span><span class="n">Span</span><span class="p">(</span>
+                                                    <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;adaptive-label&quot;</span><span class="p">,</span>
+                                                    <span class="n">children</span><span class="o">=</span><span class="s2">&quot;non-adaptive&quot;</span><span class="p">,</span>
+                                                    <span class="n">style</span><span class="o">=</span><span class="p">{</span>
+                                                        <span class="s2">&quot;fontSize&quot;</span><span class="p">:</span> <span class="s2">&quot;18px&quot;</span><span class="p">,</span>
+                                                        <span class="s2">&quot;paddingLeft&quot;</span><span class="p">:</span> <span class="s2">&quot;5px&quot;</span><span class="p">,</span>
+                                                        <span class="s2">&quot;textAlign&quot;</span><span class="p">:</span> <span class="s2">&quot;left&quot;</span>
+                                                    <span class="p">}</span>
+                                                <span class="p">),</span>
+                                                <span class="n">style</span><span class="o">=</span><span class="p">{</span>
+                                                    <span class="s2">&quot;minWidth&quot;</span><span class="p">:</span> <span class="s2">&quot;120px&quot;</span><span class="p">,</span>
+                                                    <span class="s2">&quot;display&quot;</span><span class="p">:</span> <span class="s2">&quot;flex&quot;</span><span class="p">,</span>
+                                                    <span class="s2">&quot;alignItems&quot;</span><span class="p">:</span> <span class="s2">&quot;center&quot;</span>
+                                                <span class="p">}</span>
+                                            <span class="p">),</span>
+                                            <span class="n">width</span><span class="o">=</span><span class="s2">&quot;auto&quot;</span>
+                                        <span class="p">),</span> 
+                                    <span class="p">],</span>
+                                    <span class="n">justify</span><span class="o">=</span><span class="s2">&quot;end&quot;</span><span class="p">,</span>
+                                    <span class="n">style</span><span class="o">=</span><span class="p">{</span>
+                                        <span class="s2">&quot;display&quot;</span><span class="p">:</span> <span class="s2">&quot;flex&quot;</span><span class="p">,</span>
+                                        <span class="s2">&quot;alignItems&quot;</span><span class="p">:</span> <span class="s2">&quot;center&quot;</span><span class="p">,</span>
+                                        <span class="s2">&quot;marginBottom&quot;</span><span class="p">:</span> <span class="s2">&quot;10px&quot;</span>
+                                    <span class="p">}</span>
+                                
+                                <span class="p">),</span>
+ 
+                                    <span class="n">html</span><span class="o">.</span><span class="n">Div</span><span class="p">(</span>
+                                        <span class="n">html</span><span class="o">.</span><span class="n">Img</span><span class="p">(</span>
+                                            <span class="n">src</span><span class="o">=</span><span class="s2">&quot;/filter_calibrate&quot;</span><span class="p">,</span>
+                                            <span class="n">style</span><span class="o">=</span><span class="p">{</span>
+                                                <span class="s2">&quot;maxWidth&quot;</span><span class="p">:</span> <span class="s2">&quot;100%&quot;</span><span class="p">,</span>
+                                                <span class="s2">&quot;borderRadius&quot;</span><span class="p">:</span> <span class="s2">&quot;8px&quot;</span><span class="p">,</span>
+                                                <span class="s2">&quot;border&quot;</span><span class="p">:</span> <span class="s2">&quot;1px solid #444&quot;</span><span class="p">,</span>
+                                                <span class="s2">&quot;boxShadow&quot;</span><span class="p">:</span> <span class="s2">&quot;0 0 12px rgba(0,0,0,0.5)&quot;</span>
+                                            <span class="p">}</span>
+                                        <span class="p">),</span>
+                                        <span class="n">style</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;textAlign&quot;</span><span class="p">:</span> <span class="s2">&quot;center&quot;</span><span class="p">,</span> <span class="s2">&quot;marginBottom&quot;</span><span class="p">:</span> <span class="s2">&quot;15px&quot;</span><span class="p">}</span>
+                                    <span class="p">),</span>
+        <span class="n">html</span><span class="o">.</span><span class="n">P</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;dummy-div&quot;</span><span class="p">,</span> <span class="n">style</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span> <span class="s2">&quot;none&quot;</span><span class="p">}),</span> <span class="c1"># dummy for callbacks with nothing to return</span>
+                                    <span class="n">dbc</span><span class="o">.</span><span class="n">Row</span><span class="p">([</span>
+                <span class="n">html</span><span class="o">.</span><span class="n">P</span><span class="p">(</span><span class="s2">&quot;Bitte gewünschte Block Size eingeben.&quot;</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;p-block-size&quot;</span><span class="p">,</span> <span class="n">style</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span> <span class="s2">&quot;none&quot;</span><span class="p">}),</span>
+                                        <span class="n">dbc</span><span class="o">.</span><span class="n">Input</span><span class="p">(</span>
+                                        <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;input-block-size-h&quot;</span><span class="p">,</span>
+                                        <span class="n">placeholder</span><span class="o">=</span><span class="s2">&quot;351&quot;</span><span class="p">,</span>
+                                        <span class="nb">type</span><span class="o">=</span><span class="s2">&quot;number&quot;</span><span class="p">,</span>
+                                        <span class="n">style</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span> <span class="s2">&quot;none&quot;</span><span class="p">,</span> <span class="s2">&quot;width&quot;</span><span class="p">:</span> <span class="s2">&quot;25%&quot;</span><span class="p">}</span>
+                                    <span class="p">),</span>
+
+                                        <span class="n">dbc</span><span class="o">.</span><span class="n">Input</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;input-block-size-s&quot;</span><span class="p">,</span> <span class="n">placeholder</span><span class="o">=</span><span class="s2">&quot;351&quot;</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="s2">&quot;number&quot;</span><span class="p">,</span> <span class="n">style</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span><span class="s2">&quot;none&quot;</span><span class="p">,</span> <span class="s2">&quot;width&quot;</span><span class="p">:</span> <span class="s2">&quot;25%&quot;</span><span class="p">}),</span>
+                <span class="n">dbc</span><span class="o">.</span><span class="n">Input</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;input-block-size-v&quot;</span><span class="p">,</span> <span class="n">placeholder</span><span class="o">=</span><span class="s2">&quot;351&quot;</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="s2">&quot;number&quot;</span><span class="p">,</span> <span class="n">style</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span><span class="s2">&quot;none&quot;</span><span class="p">,</span> <span class="s2">&quot;width&quot;</span><span class="p">:</span> <span class="s2">&quot;25%&quot;</span><span class="p">})</span>
+            <span class="p">]),</span>
+            <span class="n">dbc</span><span class="o">.</span><span class="n">Row</span><span class="p">([</span>
+                <span class="n">html</span><span class="o">.</span><span class="n">P</span><span class="p">(</span><span class="s2">&quot;Bitte gewünschte Constant eingeben.&quot;</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;p-constant&quot;</span><span class="p">,</span> <span class="n">style</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span><span class="s2">&quot;none&quot;</span><span class="p">}),</span>
+                                        <span class="n">dbc</span><span class="o">.</span><span class="n">Input</span><span class="p">(</span>
+                                        <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;input-constant-adaptive-h&quot;</span><span class="p">,</span>
+                                        <span class="n">placeholder</span><span class="o">=</span><span class="s2">&quot;2&quot;</span><span class="p">,</span>
+                                        <span class="nb">type</span><span class="o">=</span><span class="s2">&quot;number&quot;</span><span class="p">,</span>
+                                        <span class="n">style</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span><span class="s2">&quot;none&quot;</span><span class="p">,</span> <span class="s2">&quot;width&quot;</span><span class="p">:</span> <span class="s2">&quot;25%&quot;</span><span class="p">}),</span>
+                <span class="n">dbc</span><span class="o">.</span><span class="n">Input</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;input-constant-adaptive-s&quot;</span><span class="p">,</span> <span class="n">placeholder</span><span class="o">=</span><span class="s2">&quot;2&quot;</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="s2">&quot;number&quot;</span><span class="p">,</span> <span class="n">style</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span><span class="s2">&quot;none&quot;</span><span class="p">,</span> <span class="s2">&quot;width&quot;</span><span class="p">:</span> <span class="s2">&quot;25%&quot;</span><span class="p">}),</span>
+                <span class="n">dbc</span><span class="o">.</span><span class="n">Input</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;input-constant-adaptive-v&quot;</span><span class="p">,</span> <span class="n">placeholder</span><span class="o">=</span><span class="s2">&quot;2&quot;</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="s2">&quot;number&quot;</span><span class="p">,</span> <span class="n">style</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span><span class="s2">&quot;none&quot;</span><span class="p">,</span> <span class="s2">&quot;width&quot;</span><span class="p">:</span> <span class="s2">&quot;25%&quot;</span><span class="p">})</span>
+            <span class="p">]),</span>
+            <span class="n">dbc</span><span class="o">.</span><span class="n">Button</span><span class="p">(</span><span class="s1">&#39;Adaptive Filtereinstellungen speichern&#39;</span><span class="p">,</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;btn-set-adaptive&quot;</span><span class="p">,</span> <span class="n">n_clicks</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">style</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span> <span class="s2">&quot;none&quot;</span><span class="p">}</span>
+                                    <span class="p">),</span>
+
+                                    <span class="n">html</span><span class="o">.</span><span class="n">P</span><span class="p">(</span><span class="s2">&quot;H-Filter&quot;</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;p-h-filter&quot;</span><span class="p">),</span>
+                                    <span class="n">dcc</span><span class="o">.</span><span class="n">RangeSlider</span><span class="p">(</span>
+                                        <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;slider-h&quot;</span><span class="p">,</span>
+                                        <span class="nb">min</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                                        <span class="nb">max</span><span class="o">=</span><span class="mi">180</span><span class="p">,</span>
+                                        <span class="n">value</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">180</span><span class="p">],</span>
+                                        <span class="n">allowCross</span><span class="o">=</span><span class="kc">False</span>
+                                    <span class="p">),</span>
+
+                                    <span class="n">html</span><span class="o">.</span><span class="n">P</span><span class="p">(</span><span class="s2">&quot;S-Filter&quot;</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;p-s-filter&quot;</span><span class="p">),</span>
+                                    <span class="n">dcc</span><span class="o">.</span><span class="n">RangeSlider</span><span class="p">(</span>
+                                        <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;slider-s&quot;</span><span class="p">,</span>
+                                        <span class="nb">min</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                                        <span class="nb">max</span><span class="o">=</span><span class="mi">255</span><span class="p">,</span>
+                                        <span class="n">value</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">],</span>
+                                        <span class="n">allowCross</span><span class="o">=</span><span class="kc">False</span>
+                                    <span class="p">),</span>
+
+                                    <span class="n">html</span><span class="o">.</span><span class="n">P</span><span class="p">(</span><span class="s2">&quot;V-Filter&quot;</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;p-v-filter&quot;</span><span class="p">),</span>
+                                    <span class="n">dcc</span><span class="o">.</span><span class="n">RangeSlider</span><span class="p">(</span>
+                                        <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;slider-v&quot;</span><span class="p">,</span>
+                                        <span class="nb">min</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                                        <span class="nb">max</span><span class="o">=</span><span class="mi">255</span><span class="p">,</span>
+                                        <span class="n">value</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">],</span>
+                                        <span class="n">allowCross</span><span class="o">=</span><span class="kc">False</span>
+                                    <span class="p">),</span>
+
+                                    <span class="n">html</span><span class="o">.</span><span class="n">P</span><span class="p">(</span><span class="s2">&quot;Kantenschwellwert&quot;</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;p-edge&quot;</span><span class="p">),</span>
+                                    <span class="n">dcc</span><span class="o">.</span><span class="n">RangeSlider</span><span class="p">(</span>
+                                        <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;slider-edge&quot;</span><span class="p">,</span>
+                                        <span class="nb">min</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                                        <span class="nb">max</span><span class="o">=</span><span class="mi">255</span><span class="p">,</span>
+                                        <span class="n">value</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">],</span>
+                                        <span class="n">allowCross</span><span class="o">=</span><span class="kc">False</span>
+                                    <span class="p">),</span>
+                                <span class="p">]</span>
+                            <span class="p">)</span>
+                        <span class="p">],</span>
+                        <span class="n">className</span><span class="o">=</span><span class="s2">&quot;mb-4&quot;</span>
+                    <span class="p">),</span>
+                    <span class="n">md</span><span class="o">=</span><span class="mi">6</span>
+                <span class="p">)</span>
+            <span class="p">]</span>
+        <span class="p">),</span>
+
+        <span class="c1"># Lade- &amp; Speichern/-Button unten</span>
+        <span class="n">dbc</span><span class="o">.</span><span class="n">Row</span><span class="p">([</span>
+            <span class="n">dbc</span><span class="o">.</span><span class="n">Col</span><span class="p">([</span>
+                <span class="n">dbc</span><span class="o">.</span><span class="n">Button</span><span class="p">(</span>
+                    <span class="s2">&quot;Einstellungen laden&quot;</span><span class="p">,</span>
+                    <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;btn-load-values&quot;</span><span class="p">,</span>
+                    <span class="n">n_clicks</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                    <span class="n">color</span><span class="o">=</span><span class="s2">&quot;primary&quot;</span>
+                <span class="p">)],</span>
+                <span class="n">width</span><span class="o">=</span><span class="s2">&quot;auto&quot;</span>
+            <span class="p">),</span>
+            <span class="n">dbc</span><span class="o">.</span><span class="n">Col</span><span class="p">([</span>
+                <span class="n">dbc</span><span class="o">.</span><span class="n">Button</span><span class="p">(</span>
+                    <span class="s2">&quot;Einstellungen speichern&quot;</span><span class="p">,</span>
+                    <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;btn-save-values&quot;</span><span class="p">,</span>
+                    <span class="n">n_clicks</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                    <span class="n">color</span><span class="o">=</span><span class="s2">&quot;primary&quot;</span>
+                <span class="p">)],</span>
+                <span class="n">width</span><span class="o">=</span><span class="s2">&quot;auto&quot;</span>
+            <span class="p">),</span>
+            <span class="n">html</span><span class="o">.</span><span class="n">P</span><span class="p">(</span><span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;status-save&quot;</span><span class="p">)</span>
+            <span class="p">]</span>
+        <span class="p">)],</span>
+    <span class="n">fluid</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span>
+
+
+<div class="viewcode-block" id="update_label"><a class="viewcode-back" href="../api/dash_calibration.html#dash_calibration.update_label">[docs]</a><span class="nd">@app</span><span class="o">.</span><span class="n">callback</span><span class="p">(</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;adaptive-label&quot;</span><span class="p">,</span> <span class="s2">&quot;children&quot;</span><span class="p">),</span> 
+    <span class="n">Input</span><span class="p">(</span><span class="s2">&quot;adaptive-switch&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">)</span>
+<span class="p">)</span>
+<span class="k">def</span> <span class="nf">update_label</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span><span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span> 
+    <span class="sd">&quot;&quot;&quot;Updates label for switch on switching between adaptive/non adaptive view</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        value (str): status for switch (&quot;on&quot; if enabled)</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        str: label for switch</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="s2">&quot;on&quot;</span> <span class="ow">in</span> <span class="n">value</span><span class="p">:</span> 
+        <span class="k">return</span> <span class="s2">&quot;adaptive&quot;</span> 
+    <span class="k">return</span> <span class="s2">&quot;non-adaptive&quot;</span></div>
+
+
+<div class="viewcode-block" id="switch_adaptive"><a class="viewcode-back" href="../api/dash_calibration.html#dash_calibration.switch_adaptive">[docs]</a><span class="nd">@app</span><span class="o">.</span><span class="n">callback</span><span class="p">(</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;input-block-size-h&quot;</span><span class="p">,</span> <span class="s2">&quot;style&quot;</span><span class="p">),</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;input-constant-adaptive-h&quot;</span><span class="p">,</span> <span class="s2">&quot;style&quot;</span><span class="p">),</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;input-block-size-s&quot;</span><span class="p">,</span> <span class="s2">&quot;style&quot;</span><span class="p">),</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;input-constant-adaptive-s&quot;</span><span class="p">,</span> <span class="s2">&quot;style&quot;</span><span class="p">),</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;input-block-size-v&quot;</span><span class="p">,</span> <span class="s2">&quot;style&quot;</span><span class="p">),</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;input-constant-adaptive-v&quot;</span><span class="p">,</span> <span class="s2">&quot;style&quot;</span><span class="p">),</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;p-block-size&quot;</span><span class="p">,</span> <span class="s2">&quot;style&quot;</span><span class="p">),</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;p-constant&quot;</span><span class="p">,</span> <span class="s2">&quot;style&quot;</span><span class="p">),</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;btn-set-adaptive&quot;</span><span class="p">,</span> <span class="s2">&quot;style&quot;</span><span class="p">),</span>
+    <span class="n">Input</span><span class="p">(</span><span class="s2">&quot;adaptive-switch&quot;</span><span class="p">,</span><span class="s2">&quot;value&quot;</span><span class="p">)</span>
+<span class="p">)</span>
+<span class="k">def</span> <span class="nf">switch_adaptive</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span><span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+    <span class="sd">&quot;&quot;&quot;Switches between adaptive and non adaptive filtering and hides/shows corresponding fields.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        value (str): status for switch (&quot;on&quot; if enabled)</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        tuple: dictionaries with style settings for corresponding elements on dashboard.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">global</span> <span class="n">state_toggle</span>
+    <span class="k">if</span> <span class="s2">&quot;on&quot;</span> <span class="ow">in</span> <span class="n">value</span><span class="p">:</span>
+        <span class="n">state_toggle</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">return</span> <span class="p">(</span>
+                <span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span><span class="s2">&quot;block&quot;</span><span class="p">,</span> <span class="s2">&quot;width&quot;</span><span class="p">:</span> <span class="s2">&quot;25%&quot;</span><span class="p">},</span> 
+                <span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span><span class="s2">&quot;block&quot;</span><span class="p">,</span> <span class="s2">&quot;width&quot;</span><span class="p">:</span> <span class="s2">&quot;25%&quot;</span><span class="p">},</span>
+                <span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span><span class="s2">&quot;block&quot;</span><span class="p">,</span> <span class="s2">&quot;width&quot;</span><span class="p">:</span> <span class="s2">&quot;25%&quot;</span><span class="p">},</span> 
+                <span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span><span class="s2">&quot;block&quot;</span><span class="p">,</span> <span class="s2">&quot;width&quot;</span><span class="p">:</span> <span class="s2">&quot;25%&quot;</span><span class="p">},</span>
+                <span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span><span class="s2">&quot;block&quot;</span><span class="p">,</span> <span class="s2">&quot;width&quot;</span><span class="p">:</span> <span class="s2">&quot;25%&quot;</span><span class="p">},</span> 
+                <span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span><span class="s2">&quot;block&quot;</span><span class="p">,</span> <span class="s2">&quot;width&quot;</span><span class="p">:</span> <span class="s2">&quot;25%&quot;</span><span class="p">},</span> 
+                <span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span><span class="s2">&quot;block&quot;</span><span class="p">},</span>
+                <span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span><span class="s2">&quot;block&quot;</span><span class="p">},</span>
+                <span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span><span class="s2">&quot;block&quot;</span><span class="p">})</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">state_toggle</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">return</span> <span class="p">(</span> 
+                <span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span><span class="s2">&quot;none&quot;</span><span class="p">,</span> <span class="s2">&quot;width&quot;</span><span class="p">:</span> <span class="s2">&quot;25%&quot;</span><span class="p">},</span> 
+                <span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span><span class="s2">&quot;none&quot;</span><span class="p">,</span> <span class="s2">&quot;width&quot;</span><span class="p">:</span> <span class="s2">&quot;25%&quot;</span><span class="p">},</span>
+                <span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span><span class="s2">&quot;none&quot;</span><span class="p">,</span> <span class="s2">&quot;width&quot;</span><span class="p">:</span> <span class="s2">&quot;25%&quot;</span><span class="p">},</span> 
+                <span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span><span class="s2">&quot;none&quot;</span><span class="p">,</span> <span class="s2">&quot;width&quot;</span><span class="p">:</span> <span class="s2">&quot;25%&quot;</span><span class="p">},</span>
+                <span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span><span class="s2">&quot;none&quot;</span><span class="p">,</span> <span class="s2">&quot;width&quot;</span><span class="p">:</span> <span class="s2">&quot;25%&quot;</span><span class="p">},</span> 
+                <span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span><span class="s2">&quot;none&quot;</span><span class="p">,</span> <span class="s2">&quot;width&quot;</span><span class="p">:</span> <span class="s2">&quot;25%&quot;</span><span class="p">},</span> 
+                <span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span><span class="s2">&quot;none&quot;</span><span class="p">},</span> 
+                <span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span><span class="s2">&quot;none&quot;</span><span class="p">},</span>
+                <span class="p">{</span><span class="s2">&quot;display&quot;</span><span class="p">:</span><span class="s2">&quot;none&quot;</span><span class="p">})</span></div>
+    
+<div class="viewcode-block" id="btn_set_adaptive"><a class="viewcode-back" href="../api/dash_calibration.html#dash_calibration.btn_set_adaptive">[docs]</a><span class="nd">@app</span><span class="o">.</span><span class="n">callback</span><span class="p">(</span>
+        <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;dummy-div&quot;</span><span class="p">,</span> <span class="s2">&quot;children&quot;</span><span class="p">),</span>
+        <span class="n">Input</span><span class="p">(</span><span class="s2">&quot;btn-set-adaptive&quot;</span><span class="p">,</span> <span class="s2">&quot;n_clicks&quot;</span><span class="p">),</span>
+        <span class="n">State</span><span class="p">(</span><span class="s2">&quot;input-blocksize-h&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+        <span class="n">State</span><span class="p">(</span><span class="s2">&quot;input-blocksize-s&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+        <span class="n">State</span><span class="p">(</span><span class="s2">&quot;input-blocksize-v&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+        <span class="n">State</span><span class="p">(</span><span class="s2">&quot;input-constant-h&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+        <span class="n">State</span><span class="p">(</span><span class="s2">&quot;input-constant-s&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+        <span class="n">State</span><span class="p">(</span><span class="s2">&quot;input-constant-v&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+<span class="p">)</span>
+<span class="k">def</span> <span class="nf">btn_set_adaptive</span><span class="p">(</span><span class="n">n_clicks</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">value_blksz_h</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">value_blksz_s</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">value_blksz_v</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">value_const_h</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">value_const_s</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">value_const_v</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span><span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="sd">&quot;&quot;&quot;Reads input fields for adaptive filtering.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        n_clicks (int): number of clicks on save button</span>
+<span class="sd">        value_blksz_h (int): Blocksize for h filter</span>
+<span class="sd">        value_blksz_s (int): Blocksize for s filter</span>
+<span class="sd">        value_blksz_v (int): Blocksize for v filter</span>
+<span class="sd">        value_const_h (int): Constant for h filter</span>
+<span class="sd">        value_const_s (int): Constant for s filter</span>
+<span class="sd">        value_const_v (int): Constant for v filter</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        str: empty string</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">global</span> <span class="n">config_blocksize_h</span><span class="p">,</span> <span class="n">config_blocksize_s</span><span class="p">,</span> <span class="n">config_blocksize_v</span><span class="p">,</span> <span class="n">config_constant_h</span><span class="p">,</span> <span class="n">config_constant_s</span><span class="p">,</span> <span class="n">config_constant_v</span>
+    <span class="k">if</span> <span class="n">n_clicks</span><span class="o">&gt;</span><span class="mi">0</span><span class="p">:</span>
+        <span class="n">config_blocksize_h</span> <span class="o">=</span> <span class="n">value_blksz_h</span> <span class="k">if</span> <span class="n">value_blksz_h</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">config_blocksize_h</span>
+        <span class="n">config_blocksize_s</span> <span class="o">=</span> <span class="n">value_blksz_s</span> <span class="k">if</span> <span class="n">value_blksz_s</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">config_blocksize_s</span>
+        <span class="n">config_blocksize_v</span> <span class="o">=</span> <span class="n">value_blksz_v</span> <span class="k">if</span> <span class="n">value_blksz_v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">config_blocksize_v</span>
+        <span class="n">config_constant_h</span> <span class="o">=</span> <span class="n">value_const_h</span> <span class="k">if</span> <span class="n">value_const_h</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">config_constant_h</span>
+        <span class="n">config_constant_s</span> <span class="o">=</span> <span class="n">value_const_s</span> <span class="k">if</span> <span class="n">value_const_s</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">config_constant_s</span>
+        <span class="n">config_constant_v</span> <span class="o">=</span> <span class="n">value_const_v</span> <span class="k">if</span> <span class="n">value_const_v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">config_constant_v</span>
+        <span class="k">return</span> <span class="s2">&quot;&quot;</span></div>
+
+<div class="viewcode-block" id="load_values"><a class="viewcode-back" href="../api/dash_calibration.html#dash_calibration.load_values">[docs]</a><span class="nd">@app</span><span class="o">.</span><span class="n">callback</span><span class="p">(</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;p-h-filter&quot;</span><span class="p">,</span> <span class="s2">&quot;children&quot;</span><span class="p">,</span> <span class="n">allow_duplicate</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;p-s-filter&quot;</span><span class="p">,</span> <span class="s2">&quot;children&quot;</span><span class="p">,</span> <span class="n">allow_duplicate</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;p-v-filter&quot;</span><span class="p">,</span> <span class="s2">&quot;children&quot;</span><span class="p">,</span> <span class="n">allow_duplicate</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;p-edge&quot;</span><span class="p">,</span> <span class="s2">&quot;children&quot;</span><span class="p">,</span> <span class="n">allow_duplicate</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;slider-h&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;slider-s&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;slider-v&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;slider-crop-h&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;slider-crop-w&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;slider-edge&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;input-thresh&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;input-min-line&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;input-max-gap&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+    <span class="n">Input</span><span class="p">(</span><span class="s2">&quot;btn-load-values&quot;</span><span class="p">,</span> <span class="s2">&quot;n_clicks&quot;</span><span class="p">),</span> <span class="n">prevent_initial_call</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span>
+
+<span class="k">def</span> <span class="nf">load_values</span><span class="p">(</span><span class="n">n_clicks</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span><span class="o">-&gt;</span><span class="nb">tuple</span><span class="p">:</span>
+    <span class="sd">&quot;&quot;&quot;Loads filter and line settings from config file, sets all sliders and input field to read values.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        n_clicks (int): number of clicks on load data button</span>
+<span class="sd">    </span>
+<span class="sd">    Returns:</span>
+<span class="sd">        tuple: Read values for sliders and input fields</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">global</span> <span class="n">path</span><span class="p">,</span> <span class="n">config_edge</span><span class="p">,</span> <span class="n">config_h</span><span class="p">,</span> <span class="n">config_s</span><span class="p">,</span> <span class="n">config_v</span><span class="p">,</span> <span class="n">config_thresh_line</span><span class="p">,</span> <span class="n">config_max_gap</span><span class="p">,</span> <span class="n">config_min_line</span><span class="p">,</span> <span class="n">crop_h</span><span class="p">,</span> <span class="n">crop_w</span>
+    <span class="k">if</span> <span class="n">n_clicks</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">&quot;r&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+                <span class="n">load_data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+                <span class="n">config_edge</span> <span class="o">=</span> <span class="n">load_data</span><span class="p">[</span><span class="s1">&#39;thresh_edge&#39;</span><span class="p">]</span>
+                <span class="n">config_h</span> <span class="o">=</span> <span class="n">load_data</span><span class="p">[</span><span class="s1">&#39;filter_h&#39;</span><span class="p">]</span>
+                <span class="n">config_s</span> <span class="o">=</span> <span class="n">load_data</span><span class="p">[</span><span class="s1">&#39;filter_s&#39;</span><span class="p">]</span>
+                <span class="n">config_v</span> <span class="o">=</span> <span class="n">load_data</span><span class="p">[</span><span class="s1">&#39;filter_v&#39;</span><span class="p">]</span>
+                <span class="n">config_thresh_line</span> <span class="o">=</span> <span class="n">load_data</span><span class="p">[</span><span class="s1">&#39;thresh_line&#39;</span><span class="p">]</span>
+                <span class="n">config_max_gap</span> <span class="o">=</span> <span class="n">load_data</span><span class="p">[</span><span class="s1">&#39;max_line_gap&#39;</span><span class="p">]</span>
+                <span class="n">config_min_line</span> <span class="o">=</span> <span class="n">load_data</span><span class="p">[</span><span class="s1">&#39;min_line&#39;</span><span class="p">]</span>
+                <span class="n">crop_h</span> <span class="o">=</span> <span class="n">load_data</span><span class="p">[</span><span class="s1">&#39;crop_h&#39;</span><span class="p">]</span>
+                <span class="n">crop_w</span> <span class="o">=</span> <span class="n">load_data</span><span class="p">[</span><span class="s1">&#39;crop_w&#39;</span><span class="p">]</span>
+            <span class="k">return</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;H-Filter: </span><span class="si">{</span><span class="n">config_h</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> 
+                   <span class="sa">f</span><span class="s2">&quot;S-Filter: </span><span class="si">{</span><span class="n">config_s</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> 
+                   <span class="sa">f</span><span class="s2">&quot;V-Filter: </span><span class="si">{</span><span class="n">config_v</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> 
+                   <span class="sa">f</span><span class="s2">&quot;Kantenschwellwert: </span><span class="si">{</span><span class="n">config_edge</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+                   <span class="n">config_h</span><span class="p">,</span>
+                   <span class="n">config_s</span><span class="p">,</span>
+                   <span class="n">config_v</span><span class="p">,</span>
+                   <span class="n">crop_h</span><span class="p">,</span>
+                   <span class="n">crop_w</span><span class="p">,</span>
+                   <span class="n">config_edge</span><span class="p">,</span>
+                   <span class="n">config_thresh_line</span><span class="p">,</span>
+                   <span class="n">config_min_line</span><span class="p">,</span>
+                   <span class="n">config_max_gap</span>
+                   <span class="p">)</span>
+        <span class="k">except</span><span class="p">:</span>
+            <span class="k">return</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;H-Filter: </span><span class="si">{</span><span class="n">config_h</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> 
+                   <span class="sa">f</span><span class="s2">&quot;S-Filter: </span><span class="si">{</span><span class="n">config_s</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> 
+                   <span class="sa">f</span><span class="s2">&quot;V-Filter: </span><span class="si">{</span><span class="n">config_v</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> 
+                   <span class="sa">f</span><span class="s2">&quot;Kantenschwellwert: </span><span class="si">{</span><span class="n">config_edge</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+                   <span class="n">config_h</span><span class="p">,</span>
+                   <span class="n">config_s</span><span class="p">,</span>
+                   <span class="n">config_v</span><span class="p">,</span>
+                   <span class="n">crop_h</span><span class="p">,</span>
+                   <span class="n">crop_w</span><span class="p">,</span>
+                   <span class="n">config_edge</span><span class="p">,</span>
+                   <span class="n">config_thresh_line</span><span class="p">,</span>
+                   <span class="n">config_min_line</span><span class="p">,</span>
+                   <span class="n">config_max_gap</span>
+                   <span class="p">)</span></div>
+
+<div class="viewcode-block" id="save_values"><a class="viewcode-back" href="../api/dash_calibration.html#dash_calibration.save_values">[docs]</a><span class="nd">@app</span><span class="o">.</span><span class="n">callback</span><span class="p">(</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;status-save&quot;</span><span class="p">,</span> <span class="s2">&quot;children&quot;</span><span class="p">),</span>
+    <span class="n">Input</span><span class="p">(</span><span class="s2">&quot;btn-save-values&quot;</span><span class="p">,</span> <span class="s2">&quot;n_clicks&quot;</span><span class="p">)</span>   
+<span class="p">)</span>
+<span class="k">def</span> <span class="nf">save_values</span><span class="p">(</span><span class="n">n_clicks</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span><span class="o">-&gt;</span><span class="nb">str</span><span class="p">:</span>
+    <span class="sd">&quot;&quot;&quot;Saves filter and line settings to config file</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        n_clicks (int): number of clicks on button to save settings</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        str: status message for dash if saving was succesful</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">global</span> <span class="n">path</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">config_edge</span><span class="p">,</span> <span class="n">config_h</span><span class="p">,</span> <span class="n">config_v</span><span class="p">,</span> <span class="n">config_s</span><span class="p">,</span> <span class="n">config_thresh_line</span><span class="p">,</span> <span class="n">config_max_gap</span><span class="p">,</span> <span class="n">config_min_line</span><span class="p">,</span> <span class="n">crop_h</span><span class="p">,</span> <span class="n">crop_w</span>
+    <span class="k">if</span> <span class="n">n_clicks</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">data</span><span class="p">[</span><span class="s1">&#39;filter_h&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">config_h</span>
+        <span class="n">data</span><span class="p">[</span><span class="s1">&#39;filter_s&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">config_s</span>
+        <span class="n">data</span><span class="p">[</span><span class="s1">&#39;filter_v&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">config_v</span>
+        <span class="n">data</span><span class="p">[</span><span class="s1">&#39;thresh_line&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">config_thresh_line</span>
+        <span class="n">data</span><span class="p">[</span><span class="s1">&#39;thresh_edge&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">config_edge</span>
+        <span class="n">data</span><span class="p">[</span><span class="s1">&#39;max_line_gap&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">config_max_gap</span>
+        <span class="n">data</span><span class="p">[</span><span class="s1">&#39;min_line&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">config_min_line</span>
+        <span class="n">data</span><span class="p">[</span><span class="s1">&#39;crop_h&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">crop_h</span>
+        <span class="n">data</span><span class="p">[</span><span class="s1">&#39;crop_w&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">crop_w</span>
+        <span class="n">data</span><span class="p">[</span><span class="s1">&#39;config_blocksize_h&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">config_blocksize_h</span>
+        <span class="n">data</span><span class="p">[</span><span class="s1">&#39;config_blocksize_s&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">config_blocksize_s</span>
+        <span class="n">data</span><span class="p">[</span><span class="s1">&#39;config_blocksize_v&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">config_blocksize_v</span>
+        <span class="n">data</span><span class="p">[</span><span class="s1">&#39;config_constant_h&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">config_constant_h</span>
+        <span class="n">data</span><span class="p">[</span><span class="s1">&#39;config_constant_s&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">config_constant_s</span>
+        <span class="n">data</span><span class="p">[</span><span class="s1">&#39;config_constant_v&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">config_constant_v</span>
+
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s1">&#39;w&#39;</span><span class="p">)</span> <span class="k">as</span> <span class="n">file</span><span class="p">:</span>
+            <span class="n">json</span><span class="o">.</span><span class="n">dump</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">file</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+        <span class="k">return</span> <span class="s2">&quot;Einstellungen in config.json gespeichert&quot;</span></div>
+
+
+<div class="viewcode-block" id="read_line_settings"><a class="viewcode-back" href="../api/dash_calibration.html#dash_calibration.read_line_settings">[docs]</a><span class="nd">@app</span><span class="o">.</span><span class="n">callback</span><span class="p">(</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;status-thresh&quot;</span><span class="p">,</span> <span class="s2">&quot;children&quot;</span><span class="p">),</span>
+    <span class="n">Input</span><span class="p">(</span><span class="s2">&quot;btn-line-thresh&quot;</span><span class="p">,</span> <span class="s2">&quot;n_clicks&quot;</span><span class="p">),</span>
+    <span class="n">State</span><span class="p">(</span><span class="s2">&quot;input-thresh&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+    <span class="n">State</span><span class="p">(</span><span class="s2">&quot;input-min-line&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+    <span class="n">State</span><span class="p">(</span><span class="s2">&quot;input-max-gap&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">)</span>
+<span class="p">)</span>
+<span class="k">def</span> <span class="nf">read_line_settings</span><span class="p">(</span><span class="n">n_clicks</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">value_thresh</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">value_min_line</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">value_max_gap</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span><span class="o">-&gt;</span><span class="nb">str</span><span class="p">:</span>
+    <span class="sd">&quot;&quot;&quot;Reads settings for line detection from corresponding input fields</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        n_clicks (int): number of clicks on button to read settings</span>
+<span class="sd">        value_thresh (int): input in input field for line threshold</span>
+<span class="sd">        value_min_line (int): input in input field for minimum line length</span>
+<span class="sd">        value_max_gap (int): input in input field for maximum line gap</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        str: status of read line settings</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">global</span> <span class="n">config_thresh_line</span><span class="p">,</span> <span class="n">config_min_line</span><span class="p">,</span> <span class="n">config_max_gap</span>
+    <span class="k">if</span> <span class="n">n_clicks</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">value_thresh</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">config_thresh_line</span> <span class="o">=</span> <span class="n">value_thresh</span>
+        <span class="k">if</span> <span class="n">value_min_line</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">config_min_line</span> <span class="o">=</span> <span class="n">value_min_line</span>
+        <span class="k">if</span> <span class="n">value_max_gap</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">config_max_gap</span> <span class="o">=</span> <span class="n">value_max_gap</span>
+        <span class="k">return</span> <span class="s2">&quot;Linieneinstellung übernommen.&quot;</span>
+    <span class="k">return</span> <span class="s2">&quot;&quot;</span></div>
+
+
+<div class="viewcode-block" id="update_p"><a class="viewcode-back" href="../api/dash_calibration.html#dash_calibration.update_p">[docs]</a><span class="nd">@app</span><span class="o">.</span><span class="n">callback</span><span class="p">(</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;p-h-filter&quot;</span><span class="p">,</span> <span class="s2">&quot;children&quot;</span><span class="p">),</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;p-s-filter&quot;</span><span class="p">,</span> <span class="s2">&quot;children&quot;</span><span class="p">),</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;p-v-filter&quot;</span><span class="p">,</span> <span class="s2">&quot;children&quot;</span><span class="p">),</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;p-edge&quot;</span><span class="p">,</span> <span class="s2">&quot;children&quot;</span><span class="p">),</span>
+    <span class="n">Input</span><span class="p">(</span><span class="s2">&quot;slider-h&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+    <span class="n">Input</span><span class="p">(</span><span class="s2">&quot;slider-s&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+    <span class="n">Input</span><span class="p">(</span><span class="s2">&quot;slider-v&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+    <span class="n">Input</span><span class="p">(</span><span class="s2">&quot;slider-crop-h&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+    <span class="n">Input</span><span class="p">(</span><span class="s2">&quot;slider-crop-w&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+    <span class="n">Input</span><span class="p">(</span><span class="s2">&quot;slider-edge&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span> <span class="n">prevent_initial_call</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span>
+<span class="k">def</span> <span class="nf">update_p</span><span class="p">(</span><span class="n">value_h</span><span class="p">:</span> <span class="nb">list</span><span class="p">,</span> <span class="n">value_s</span><span class="p">:</span><span class="nb">list</span><span class="p">,</span> <span class="n">value_v</span><span class="p">:</span><span class="nb">list</span><span class="p">,</span> <span class="n">value_crop_h</span><span class="p">:</span><span class="nb">list</span><span class="p">,</span> <span class="n">value_crop_w</span><span class="p">:</span><span class="nb">list</span><span class="p">,</span> <span class="n">value_edge</span><span class="p">:</span><span class="nb">list</span><span class="p">)</span><span class="o">-&gt;</span><span class="nb">tuple</span><span class="p">:</span>
+    <span class="sd">&quot;&quot;&quot;Sets values of sliders for filter and crop settings to global configs.</span>
+<span class="sd">    Prints set filter values to paragraphs on dashboard</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        value_h (list): list of upper and lower bound for h-filter</span>
+<span class="sd">        value_s (list): list of upper and lower bound for s-filter</span>
+<span class="sd">        value_v (list): list of upper and lower bound for v-filter</span>
+<span class="sd">        value_crop_h (list): list of upper and lower bound for height cropping</span>
+<span class="sd">        value_crop_w (list): list of upper and lower bound for width cropping</span>
+<span class="sd">        value_edge (list): list of upper and lower bound for edge detection</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        tuple: strings to set status of filters to paragraphs</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">global</span> <span class="n">config_h</span><span class="p">,</span> <span class="n">config_s</span><span class="p">,</span> <span class="n">config_v</span><span class="p">,</span> <span class="n">crop_h</span><span class="p">,</span> <span class="n">crop_w</span><span class="p">,</span> <span class="n">config_edge</span>
+
+    <span class="k">if</span> <span class="n">value_crop_h</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">crop_h</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span> <span class="o">-</span> <span class="n">value_crop_h</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">value_crop_h</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span>
+
+    <span class="k">if</span> <span class="n">value_crop_w</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">crop_w</span> <span class="o">=</span> <span class="n">value_crop_w</span>
+
+    <span class="k">if</span> <span class="n">value_h</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">config_h</span> <span class="o">=</span> <span class="n">value_h</span>
+    <span class="k">if</span> <span class="n">value_s</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">config_s</span> <span class="o">=</span> <span class="n">value_s</span>
+    <span class="k">if</span> <span class="n">value_v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">config_v</span> <span class="o">=</span> <span class="n">value_v</span>
+    <span class="k">if</span> <span class="n">value_edge</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">config_edge</span> <span class="o">=</span> <span class="n">value_edge</span>
+
+    <span class="k">return</span> <span class="p">(</span><span class="sa">f</span><span class="s2">&quot;H-Filter: </span><span class="si">{</span><span class="n">config_h</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;S-Filter: </span><span class="si">{</span><span class="n">config_s</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;V-Filter: </span><span class="si">{</span><span class="n">config_v</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;Kantenschwellwert: </span><span class="si">{</span><span class="n">config_edge</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span></div>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="n">threading</span><span class="o">.</span><span class="n">Thread</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">stream_reader</span><span class="p">,</span> <span class="n">daemon</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
+    <span class="n">app</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s2">&quot;0.0.0.0&quot;</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">8053</span><span class="p">,</span> <span class="n">debug</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Michael Dornseifer, Patrick Nardone, Christian Bauer, Alexander Fuks, Tobias Brandenburg, Stephan Augustyniak, Jacqueline Boll.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

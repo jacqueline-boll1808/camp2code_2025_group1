@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>basecar &mdash; PI_Car1 1.0 documentation</title>
+  <title>basecar &mdash; Camp2Code Gruppe 1 1.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css" />
 
@@ -32,7 +32,7 @@
           
           
           <a href="../index.html" class="icon icon-home">
-            PI_Car1
+            Camp2Code Gruppe 1
           </a>
 <div role="search">
   <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
@@ -42,19 +42,15 @@
   </form>
 </div>
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
-              <p class="caption" role="heading"><span class="caption-text">API-Dokumentation</span></p>
-<ul>
-<li class="toctree-l1"><a class="reference internal" href="../api_root/modules.html">camp2code_2025_group1</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../api_src/modules.html">src</a></li>
-</ul>
-
+              <!-- Local TOC -->
+              <div class="local-toc"></div>
         </div>
       </div>
     </nav>
 
     <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
           <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
-          <a href="../index.html">PI_Car1</a>
+          <a href="../index.html">Camp2Code Gruppe 1</a>
       </nav>
 
       <div class="wy-nav-content">
@@ -232,8 +228,8 @@
         <span class="k">if</span> <span class="n">angle</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">steering_angle</span> <span class="o">!=</span> <span class="n">angle</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">steering_angle</span> <span class="o">=</span> <span class="n">angle</span>
         <span class="k">if</span> <span class="n">speed</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">speed</span> <span class="o">!=</span> <span class="n">speed</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">speed</span> <span class="o">=</span> <span class="n">speed</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">collect_data</span><span class="p">()</span></div>
+            <span class="bp">self</span><span class="o">.</span><span class="n">speed</span> <span class="o">=</span> <span class="n">speed</span></div>
+        <span class="c1">#self.collect_data()</span>
         
 <div class="viewcode-block" id="BaseCar.should_stop"><a class="viewcode-back" href="../api_src/basecar.html#basecar.BaseCar.should_stop">[docs]</a>    <span class="k">def</span> <span class="nf">should_stop</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span><span class="nb">bool</span><span class="p">:</span>
         <span class="sd">&quot;&quot;&quot;</span>
@@ -270,8 +266,8 @@
 
         <span class="bp">self</span><span class="o">.</span><span class="n">__back_wheels</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">steering_angle</span> <span class="o">=</span> <span class="mi">90</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">__speed</span> <span class="o">=</span> <span class="mi">0</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">collect_data</span><span class="p">()</span></div>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__speed</span> <span class="o">=</span> <span class="mi">0</span></div>
+        <span class="c1">#self.collect_data()</span>
     
 <div class="viewcode-block" id="BaseCar.collect_data"><a class="viewcode-back" href="../api_src/basecar.html#basecar.BaseCar.collect_data">[docs]</a>    <span class="k">def</span> <span class="nf">collect_data</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="sd">&quot;&quot;&quot;</span>
@@ -279,8 +275,7 @@
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="n">date_time</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
         <span class="n">date_time_string</span> <span class="o">=</span> <span class="n">date_time</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s2">&quot;%Y-</span><span class="si">%d</span><span class="s2">-%m %H:%M:%S&quot;</span><span class="p">)</span>
-        <span class="nb">print</span><span class="p">()</span>
-        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">date_time_string</span><span class="si">}</span><span class="s2">: angle: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">steering_angle</span><span class="si">}</span><span class="s2">° speed: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">speed</span><span class="si">}</span><span class="s2"> direction: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">direction</span><span class="si">}</span><span class="s2"> distance: n.a.&quot;</span><span class="p">)</span>
+        <span class="c1">#print(f&quot;{date_time_string}: angle: {self.steering_angle}° speed: {self.speed} direction: {self.direction} distance: n.a.&quot;)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">driving_dataframe</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">driving_dataframe</span><span class="p">)]</span> <span class="o">=</span> <span class="p">[</span><span class="n">date_time</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">speed</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">steering_angle</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">direction</span><span class="p">]</span></div>
     
 
@@ -363,7 +358,7 @@
 <span class="sd">        Args:</span>
 <span class="sd">            output_path (str): Path to save csv file to</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="nb">print</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">driving_dataframe</span><span class="p">)</span>
+        <span class="c1">#print(self.driving_dataframe)</span>
         <span class="n">logging</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">driving_dataframe</span><span class="o">.</span><span class="n">to_string</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">driving_dataframe</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">output_path</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s1">&#39;a&#39;</span><span class="p">,</span> <span class="n">na_rep</span><span class="o">=</span><span class="s1">&#39;0&#39;</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">output_path</span><span class="p">))</span></div></div>
 </pre></div>
@@ -375,7 +370,7 @@
   <hr/>
 
   <div role="contentinfo">
-    <p>&#169; Copyright 2025, PI_Car_Group1.</p>
+    <p>&#169; Copyright 2026, Michael Dornseifer, Patrick Nardone, Christian Bauer, Alexander Fuks, Tobias Brandenburg, Stephan Augustyniak, Jacqueline Boll.</p>
   </div>
 
   Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a

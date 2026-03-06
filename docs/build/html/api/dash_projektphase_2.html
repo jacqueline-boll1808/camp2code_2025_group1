@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>dash_projektphase_2 module &mdash; Camp2Code Gruppe 1 1.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css" />
+
+  
+  <!--[if lt IE 9]>
+    <script src="../_static/js/html5shiv.min.js"></script>
+  <![endif]-->
+  
+        <script data-url_root="../" id="documentation_options" src="../_static/documentation_options.js"></script>
+        <script src="../_static/jquery.js"></script>
+        <script src="../_static/underscore.js"></script>
+        <script src="../_static/_sphinx_javascript_frameworks_compat.js"></script>
+        <script src="../_static/doctools.js"></script>
+        <script src="../_static/sphinx_highlight.js"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Camp2Code Gruppe 1
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <!-- Local TOC -->
+              <div class="local-toc"><ul>
+<li><a class="reference internal" href="#">dash_projektphase_2 module</a><ul>
+<li><a class="reference internal" href="#dash_projektphase_2.drive_thread_loop"><code class="docutils literal notranslate"><span class="pre">drive_thread_loop()</span></code></a></li>
+<li><a class="reference internal" href="#dash_projektphase_2.generate_stream"><code class="docutils literal notranslate"><span class="pre">generate_stream()</span></code></a></li>
+<li><a class="reference internal" href="#dash_projektphase_2.get_model_names"><code class="docutils literal notranslate"><span class="pre">get_model_names()</span></code></a></li>
+<li><a class="reference internal" href="#dash_projektphase_2.read_model"><code class="docutils literal notranslate"><span class="pre">read_model()</span></code></a></li>
+<li><a class="reference internal" href="#dash_projektphase_2.set_speed"><code class="docutils literal notranslate"><span class="pre">set_speed()</span></code></a></li>
+<li><a class="reference internal" href="#dash_projektphase_2.start_deep_drive"><code class="docutils literal notranslate"><span class="pre">start_deep_drive()</span></code></a></li>
+<li><a class="reference internal" href="#dash_projektphase_2.start_opencv_drive"><code class="docutils literal notranslate"><span class="pre">start_opencv_drive()</span></code></a></li>
+<li><a class="reference internal" href="#dash_projektphase_2.stop_deep_drive"><code class="docutils literal notranslate"><span class="pre">stop_deep_drive()</span></code></a></li>
+<li><a class="reference internal" href="#dash_projektphase_2.stop_opencv_drive"><code class="docutils literal notranslate"><span class="pre">stop_opencv_drive()</span></code></a></li>
+<li><a class="reference internal" href="#dash_projektphase_2.video_stream"><code class="docutils literal notranslate"><span class="pre">video_stream()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</div>
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Camp2Code Gruppe 1</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">dash_projektphase_2 module</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/api/dash_projektphase_2.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <div class="section" id="module-dash_projektphase_2">
+<span id="dash-projektphase-2-module"></span><h1>dash_projektphase_2 module<a class="headerlink" href="#module-dash_projektphase_2" title="Permalink to this heading"></a></h1>
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_projektphase_2.drive_thread_loop">
+<span class="sig-prename descclassname"><span class="pre">dash_projektphase_2.</span></span><span class="sig-name descname"><span class="pre">drive_thread_loop</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../_modules/dash_projektphase_2.html#drive_thread_loop"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_projektphase_2.drive_thread_loop" title="Permalink to this definition"></a></dt>
+<dd><p>Thread for starting OpenCv driving.
+Reads latest frame from video stream and applies filters set in config for openCv Car.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_projektphase_2.generate_stream">
+<span class="sig-prename descclassname"><span class="pre">dash_projektphase_2.</span></span><span class="sig-name descname"><span class="pre">generate_stream</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../_modules/dash_projektphase_2.html#generate_stream"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_projektphase_2.generate_stream" title="Permalink to this definition"></a></dt>
+<dd><p>Resizes frame read from camera and converts it to a bytestring.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Yields</dt>
+<dd class="field-odd"><p><em>str</em> – frame as bytestring</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_projektphase_2.get_model_names">
+<span class="sig-prename descclassname"><span class="pre">dash_projektphase_2.</span></span><span class="sig-name descname"><span class="pre">get_model_names</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span></span></span><a class="reference internal" href="../_modules/dash_projektphase_2.html#get_model_names"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_projektphase_2.get_model_names" title="Permalink to this definition"></a></dt>
+<dd><p>Reads available tflite files from working directory and adds them to a list of dictionaries.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns</dt>
+<dd class="field-odd"><p>list of available tflite files as dictionaties: “label”:”tflitename”, “value”:”tflitename”</p>
+</dd>
+<dt class="field-even">Return type</dt>
+<dd class="field-even"><p>list</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_projektphase_2.read_model">
+<span class="sig-prename descclassname"><span class="pre">dash_projektphase_2.</span></span><span class="sig-name descname"><span class="pre">read_model</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span></span></span><a class="reference internal" href="../_modules/dash_projektphase_2.html#read_model"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_projektphase_2.read_model" title="Permalink to this definition"></a></dt>
+<dd><p>Reads model specified in dropdown, if succesful, enables start button for driving with neural net.
+Reads available models from working directory and sets them as options for the dropdown.
+Writes status message to dash</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>value</strong> (<em>str</em>) – selected model from dropdown</p>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>returns disable status for start button, status message and options for dropdown.</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>tuple</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_projektphase_2.set_speed">
+<span class="sig-prename descclassname"><span class="pre">dash_projektphase_2.</span></span><span class="sig-name descname"><span class="pre">set_speed</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="../_modules/dash_projektphase_2.html#set_speed"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_projektphase_2.set_speed" title="Permalink to this definition"></a></dt>
+<dd><p>Sets speed for driving with neural net on slider value.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>value</strong> (<em>int</em>) – value set on slider</p>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>empty string</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_projektphase_2.start_deep_drive">
+<span class="sig-prename descclassname"><span class="pre">dash_projektphase_2.</span></span><span class="sig-name descname"><span class="pre">start_deep_drive</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_clicks</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span></span></span><a class="reference internal" href="../_modules/dash_projektphase_2.html#start_deep_drive"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_projektphase_2.start_deep_drive" title="Permalink to this definition"></a></dt>
+<dd><p>Sets running for driving thread to true on button click and enables mode_deep.
+Disables Start Button for driving with neural net and enables stop button, disables start button for opencv.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>n_clicks</strong> (<em>int</em>) – number of clicks on start button</p>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>returns disable status for buttons</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>tuple</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_projektphase_2.start_opencv_drive">
+<span class="sig-prename descclassname"><span class="pre">dash_projektphase_2.</span></span><span class="sig-name descname"><span class="pre">start_opencv_drive</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_clicks</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span></span></span><a class="reference internal" href="../_modules/dash_projektphase_2.html#start_opencv_drive"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_projektphase_2.start_opencv_drive" title="Permalink to this definition"></a></dt>
+<dd><p>Sets running for driving thread to true on button click</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>n_clicks</strong> (<em>int</em>) – number of clicks on start button</p>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>return disables status for buttons</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>tuple</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_projektphase_2.stop_deep_drive">
+<span class="sig-prename descclassname"><span class="pre">dash_projektphase_2.</span></span><span class="sig-name descname"><span class="pre">stop_deep_drive</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_clicks</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span></span></span><a class="reference internal" href="../_modules/dash_projektphase_2.html#stop_deep_drive"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_projektphase_2.stop_deep_drive" title="Permalink to this definition"></a></dt>
+<dd><p>Sets running to False for driving thread on button click and disables mode_deep.
+Enables Start Button for driving with neural net and disables stop button, enables start button for opencv.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>n_clicks</strong> (<em>int</em>) – number of clicks on stop button</p>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>returns disable status for buttons</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>tuple</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_projektphase_2.stop_opencv_drive">
+<span class="sig-prename descclassname"><span class="pre">dash_projektphase_2.</span></span><span class="sig-name descname"><span class="pre">stop_opencv_drive</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_clicks</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span></span></span><a class="reference internal" href="../_modules/dash_projektphase_2.html#stop_opencv_drive"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_projektphase_2.stop_opencv_drive" title="Permalink to this definition"></a></dt>
+<dd><p>Sets running to False for driving thread on button click.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>n_clicks</strong> (<em>int</em>) – number of clicks on stop button</p>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>returns disable status for buttons</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>tuple</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_projektphase_2.video_stream">
+<span class="sig-prename descclassname"><span class="pre">dash_projektphase_2.</span></span><span class="sig-name descname"><span class="pre">video_stream</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Response</span></span></span><a class="reference internal" href="../_modules/dash_projektphase_2.html#video_stream"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_projektphase_2.video_stream" title="Permalink to this definition"></a></dt>
+<dd><p>Sets up video stream on dashboard</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns</dt>
+<dd class="field-odd"><p>video stream generated in generate_stream</p>
+</dd>
+<dt class="field-even">Return type</dt>
+<dd class="field-even"><p>Response</p>
+</dd>
+</dl>
+</dd></dl>
+
+</div>
+
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Michael Dornseifer, Patrick Nardone, Christian Bauer, Alexander Fuks, Tobias Brandenburg, Stephan Augustyniak, Jacqueline Boll.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
