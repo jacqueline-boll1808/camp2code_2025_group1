@@ -3,6 +3,23 @@ import cv2
 import numpy as np
 
 class OpenCvCar(CamCar):
+    """Classe CamCar inherits all the attributes of Basecar and additionally offers access to the live camera.
+
+    Attributes:
+        __flag_calibrated (flag_calibrated):
+        __filter_h (filter_h): Object to filter the H-value in HSV-Color Space
+        __filter_s (filter_s): Object to filter the S-value in HSV-Color Space
+        __filter_v (filter_v): Object to filter the V-value in HSV-Color Space
+        __crop_h (crop_h): crop the picture in vertical
+        __crop_w (crop_w): crop the picture in width
+        __min_len_line (min_len_line): min line length for evaluation
+        __max_line_gap (max_line_gap): min line gap for evaluation
+        __line_thresh (line_thresh):???????????
+        __edge (edge): edge calibration
+
+    Methods:
+            
+    """
     def __init__(self, turning_offset: int = 0, 
                  forward_A: int = 0, 
                  forward_B: int = 0, 
