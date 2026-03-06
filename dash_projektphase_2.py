@@ -9,6 +9,7 @@ import cv2
 import numpy as np
 from flask import Flask, Response
 import tflite_runtime.interpreter as tflite
+import glob
 
 from src.opencvcar import OpenCvCar
 
@@ -16,6 +17,7 @@ from src.opencvcar import OpenCvCar
 dirpath = os.path.dirname(os.path.abspath(__file__))
 path = dirpath + "/helpers/config.json"
 data = {}
+
 try:
     with open(path, "r") as f:
         data = json.load(f)
@@ -71,6 +73,21 @@ opencv_car = OpenCvCar(turning_offset, forward_A, forward_B, flag_calibrated=Tru
                        filter_h = filter_h, filter_s=filter_s, filter_v=filter_v, crop_h = crop_h,
                        crop_w=crop_w, min_len_line=min_line, max_line_gap=max_line_gap, line_thresh=thresh_line, edge=thresh_edge)
 
+def get_model_names()->list:
+    """Reads available tflite files from working directory and adds them to a list of dictionaries.
+
+    Returns:
+        list: list of available tflite files as dictionaties: "label":"tflitename", "value":"tflitename"
+    """
+    global dirpath
+    path_tflite = dirpath + '/*.tflite'
+    files_tflite = glob.glob(path_tflite)
+    tflite_list = []
+    for file in files_tflite:
+        name = os.path.basename(file)
+        tflite_list.append({"label": f"{name}", "value": f"{name}"})
+    return tflite_list
+
 def drive_thread_loop() -> None:
     """
     Thread for starting OpenCv driving.
@@ -104,7 +121,12 @@ def drive_thread_loop() -> None:
 
         time.sleep(0.1)
 
-def generate_stream():
+def generate_stream()->None:
+    """Resizes frame read from camera and converts it to a bytestring.
+
+    Yields:
+        str: frame as bytestring
+    """
     global frame
     while True: 
         if frame is None: 
@@ -121,7 +143,12 @@ def generate_stream():
         yield frame_as_string
 
 @server.route("/video_stream")
-def video_stream():
+def video_stream()->Response:
+    """Sets up video stream on dashboard
+
+    Returns:
+        Response: video stream generated in generate_stream
+    """
     return Response(generate_stream(), mimetype='multipart/x-mixed-replace; boundary=frame')
 
 # -----------------------------
@@ -257,19 +284,10 @@ app.layout = dbc.Container(
                                 ),
                                 # ---------------- Eingabe Modellname ----------------
                                 html.H5("Eingabe Modellname"),
-                                dbc.Row(dcc.Input(
-                                        id="model-input",
-                                        type="text",
-                                        placeholder="model.tflite",
-                                        style={
-                                            "height": "50px",
-                                            "fontSize": "18px",
-                                            "padding": "10px",
-                                            "borderRadius": "12px",
-                                            "border": "1px solid #aaa",
-                                            "width": "100%"
-                                        }
-                                    ), className="mb-4"),
+                                dbc.Row([ 
+                                    dbc.Select(id="model-drop", options=get_model_names(), placeholder="Modell auswählen"),
+                                    html.P("", id="status-model")],
+                                className="mb-4"),
                                 # ---------------- Buttons ----------------
                                 html.H5("Steuerung"),
                                 dbc.Row(
@@ -333,34 +351,6 @@ app.layout = dbc.Container(
                                             ),
                                             md=4
                                         ),
-                                        dbc.Col(
-                                            html.Button(
-                                                [
-                                                    html.Div(
-                                                        "",
-                                                        style={
-                                                            "width": "22px",
-                                                            "height": "22px",
-                                                            "borderRadius": "50%",
-                                                            "backgroundColor": "yellow",
-                                                            "marginRight": "10px"
-                                                        }
-                                                    ),
-                                                    html.Span("READ MODEL", style={"fontSize": "18px", "fontWeight": "bold"})
-                                                ],
-                                                id="btn-read-model",
-                                                style={
-                                                    "display": "flex",
-                                                    "alignItems": "center",
-                                                    "justifyContent": "center",
-                                                    "width": "180px",
-                                                    "borderRadius": "12px",
-                                                    "padding": "10px",
-                                                    "cursor": "pointer"
-                                                }
-                                            ),
-                                            md=4
-                                        ),
                                     ],
                                     className="mb-4"
                                 ),
@@ -377,29 +367,37 @@ app.layout = dbc.Container(
 
 @app.callback(
         Output("start_button_deep", "disabled", allow_duplicate=True),
-        Input("btn-read-model", "n_clicks"),
-        State("model-input", "value"),
+        Output("status-model", "children"),
+        Output("model-drop", "options"),
+        Input("model-drop", "value"),
         prevent_initial_call = True
 )
-def enable_deep_buttons(n_clicks, value):
+def read_model(value: str)->tuple:
+    """Reads model specified in dropdown, if succesful, enables start button for driving with neural net.
+    Reads available models from working directory and sets them as options for the dropdown.
+    Writes status message to dash
+
+    Args:
+        value (str): selected model from dropdown
+
+    Returns:
+        tuple: returns disable status for start button, status message and options for dropdown.
+    """
     global model_read, interpreter, input_details, output_details, model_path
-    if n_clicks>0:
-        model_path = value
-        if ".tflite" not in model_path:
-            model_path = model_path + ".tflite"
-        try:
-            interpreter = tflite.Interpreter(model_path=model_path) # path=Pfad zur .tflite Datei
-            input_details = interpreter.get_input_details()
-            output_details = interpreter.get_output_details()
-            interpreter.allocate_tensors()
-            model_read = True
-            return False
-        except:
-            print("Fehler beim Lesen des Modells, Fahren mit CNN nicht möglich.")
-            model_read = False
-            return True
-    else:
-        return True
+    model_path = value
+    if ".tflite" not in model_path:
+        model_path = model_path + ".tflite"
+    try:
+        interpreter = tflite.Interpreter(model_path=model_path)
+        input_details = interpreter.get_input_details()
+        output_details = interpreter.get_output_details()
+        interpreter.allocate_tensors()
+        model_read = True
+        return False, f"Modell {model_path} eingelesen.", get_model_names()
+    except:
+        print("Fehler beim Lesen des Modells, Fahren mit CNN nicht möglich.")
+        model_read = False
+        return True, f"Modell {model_path} konnte nicht gelesen werden.", get_model_names()
 
 # -----------------------------
 # START DRIVING
@@ -412,14 +410,14 @@ def enable_deep_buttons(n_clicks, value):
     Input("start_button", "n_clicks"), 
     prevent_initial_call = True
 )
-def start_opencv_drive(n_clicks: int)->str:
+def start_opencv_drive(n_clicks: int)->tuple:
     """Sets running for driving thread to true on button click
 
     Args:
         n_clicks (int): number of clicks on start button
 
     Returns:
-        str: empty string
+        tuple: return disables status for buttons
     """
     global running, mode_cv
     if n_clicks > 0:
@@ -437,14 +435,14 @@ def start_opencv_drive(n_clicks: int)->str:
     Output("start_button_deep", "disabled", allow_duplicate=True),
     Input("stop_button", "n_clicks"),  prevent_initial_call = True
 )
-def stop_opencv_drive(n_clicks: int)->str:
+def stop_opencv_drive(n_clicks: int)->tuple:
     """Sets running to False for driving thread on button click.
 
     Args:
         n_clicks (int): number of clicks on stop button
 
     Returns:
-        str: empty string
+        tuple: returns disable status for buttons
     """
     global running, mode_cv, model_read
     if n_clicks > 0:
@@ -459,7 +457,7 @@ def stop_opencv_drive(n_clicks: int)->str:
     prevent_initial_call=True
 )
 def set_speed(value: int)->str:
-    """Sets speed for driving thread on slider value.
+    """Sets speed for driving with opencv on slider value.
 
     Args:
         value (int): value set on slider
@@ -482,14 +480,15 @@ def set_speed(value: int)->str:
     Input("start_button_deep", "n_clicks"), 
     prevent_initial_call = True
 )
-def start_deep_drive(n_clicks: int)->str:
-    """Sets running for driving thread to true on button click
+def start_deep_drive(n_clicks: int)->tuple:
+    """Sets running for driving thread to true on button click and enables mode_deep.
+    Disables Start Button for driving with neural net and enables stop button, disables start button for opencv.
 
     Args:
         n_clicks (int): number of clicks on start button
 
     Returns:
-        str: empty string
+        tuple: returns disable status for buttons
     """
     global running, mode_deep
     if n_clicks > 0:
@@ -508,15 +507,17 @@ def start_deep_drive(n_clicks: int)->str:
     Input("stop_button_deep", "n_clicks"),  
     prevent_initial_call = True
 )
-def stop_deep_drive(n_clicks: int)->str:
-    """Sets running to False for driving thread on button click.
+def stop_deep_drive(n_clicks: int)->tuple:
+    """Sets running to False for driving thread on button click and disables mode_deep.
+    Enables Start Button for driving with neural net and disables stop button, enables start button for opencv.
 
     Args:
         n_clicks (int): number of clicks on stop button
 
     Returns:
-        str: empty string
+        tuple: returns disable status for buttons
     """
+    
     global running, mode_deep
     if n_clicks > 0:
         running = False
@@ -529,7 +530,7 @@ def stop_deep_drive(n_clicks: int)->str:
     prevent_initial_call=True
 )
 def set_speed(value: int)->str:
-    """Sets speed for driving thread on slider value.
+    """Sets speed for driving with neural net on slider value.
 
     Args:
         value (int): value set on slider
