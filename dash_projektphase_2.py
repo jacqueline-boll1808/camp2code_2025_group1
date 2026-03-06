@@ -9,6 +9,7 @@ import cv2
 import numpy as np
 from flask import Flask, Response
 import tflite_runtime.interpreter as tflite
+import glob
 
 from src.opencvcar import OpenCvCar
 
@@ -16,6 +17,7 @@ from src.opencvcar import OpenCvCar
 dirpath = os.path.dirname(os.path.abspath(__file__))
 path = dirpath + "/helpers/config.json"
 data = {}
+
 try:
     with open(path, "r") as f:
         data = json.load(f)
@@ -71,6 +73,15 @@ opencv_car = OpenCvCar(turning_offset, forward_A, forward_B, flag_calibrated=Tru
                        filter_h = filter_h, filter_s=filter_s, filter_v=filter_v, crop_h = crop_h,
                        crop_w=crop_w, min_len_line=min_line, max_line_gap=max_line_gap, line_thresh=thresh_line, edge=thresh_edge)
 
+def get_model_names():
+    global dirpath
+    path_tflite = dirpath + '/*.tflite'
+    files_tflite = glob.glob(path_tflite)
+    tflite_list = []
+    for file in files_tflite:
+        name = os.path.basename(file)
+        tflite_list.append({"label": f"{name}", "value": f"{name}"})
+    return tflite_list
 def drive_thread_loop() -> None:
     """
     Thread for starting OpenCv driving.
@@ -257,19 +268,10 @@ app.layout = dbc.Container(
                                 ),
                                 # ---------------- Eingabe Modellname ----------------
                                 html.H5("Eingabe Modellname"),
-                                dbc.Row(dcc.Input(
-                                        id="model-input",
-                                        type="text",
-                                        placeholder="model.tflite",
-                                        style={
-                                            "height": "50px",
-                                            "fontSize": "18px",
-                                            "padding": "10px",
-                                            "borderRadius": "12px",
-                                            "border": "1px solid #aaa",
-                                            "width": "100%"
-                                        }
-                                    ), className="mb-4"),
+                                dbc.Row([ 
+                                    dbc.Select(id="model-drop", options=get_model_names(), placeholder="Modell auswählen"),
+                                    html.P("", id="status-model")],
+                                className="mb-4"),
                                 # ---------------- Buttons ----------------
                                 html.H5("Steuerung"),
                                 dbc.Row(
@@ -333,34 +335,6 @@ app.layout = dbc.Container(
                                             ),
                                             md=4
                                         ),
-                                        dbc.Col(
-                                            html.Button(
-                                                [
-                                                    html.Div(
-                                                        "",
-                                                        style={
-                                                            "width": "22px",
-                                                            "height": "22px",
-                                                            "borderRadius": "50%",
-                                                            "backgroundColor": "yellow",
-                                                            "marginRight": "10px"
-                                                        }
-                                                    ),
-                                                    html.Span("READ MODEL", style={"fontSize": "18px", "fontWeight": "bold"})
-                                                ],
-                                                id="btn-read-model",
-                                                style={
-                                                    "display": "flex",
-                                                    "alignItems": "center",
-                                                    "justifyContent": "center",
-                                                    "width": "180px",
-                                                    "borderRadius": "12px",
-                                                    "padding": "10px",
-                                                    "cursor": "pointer"
-                                                }
-                                            ),
-                                            md=4
-                                        ),
                                     ],
                                     className="mb-4"
                                 ),
@@ -377,29 +351,27 @@ app.layout = dbc.Container(
 
 @app.callback(
         Output("start_button_deep", "disabled", allow_duplicate=True),
-        Input("btn-read-model", "n_clicks"),
-        State("model-input", "value"),
+        Output("status-model", "children"),
+        Output("model-drop", "options"),
+        Input("model-drop", "value"),
         prevent_initial_call = True
 )
-def enable_deep_buttons(n_clicks, value):
+def read_model(value):
     global model_read, interpreter, input_details, output_details, model_path
-    if n_clicks>0:
-        model_path = value
-        if ".tflite" not in model_path:
-            model_path = model_path + ".tflite"
-        try:
-            interpreter = tflite.Interpreter(model_path=model_path) # path=Pfad zur .tflite Datei
-            input_details = interpreter.get_input_details()
-            output_details = interpreter.get_output_details()
-            interpreter.allocate_tensors()
-            model_read = True
-            return False
-        except:
-            print("Fehler beim Lesen des Modells, Fahren mit CNN nicht möglich.")
-            model_read = False
-            return True
-    else:
-        return True
+    model_path = value
+    if ".tflite" not in model_path:
+        model_path = model_path + ".tflite"
+    try:
+        interpreter = tflite.Interpreter(model_path=model_path)
+        input_details = interpreter.get_input_details()
+        output_details = interpreter.get_output_details()
+        interpreter.allocate_tensors()
+        model_read = True
+        return False, f"Modell {model_path} eingelesen.", get_model_names()
+    except:
+        print("Fehler beim Lesen des Modells, Fahren mit CNN nicht möglich.")
+        model_read = False
+        return True, f"Modell {model_path} konnte nicht gelesen werden.", get_model_names()
 
 # -----------------------------
 # START DRIVING
