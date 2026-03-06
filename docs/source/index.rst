@@ -1,18 +1,14 @@
-.. PI_Car1 documentation master file, created by
-   sphinx-quickstart on Fri Nov 21 09:52:20 2025.
+.. Camp2Code Gruppe 1 documentation master file, created by
+   sphinx-quickstart on Fri Mar  6 12:11:33 2026.
    You can adapt this file completely to your liking, but it should at least
    contain the root `toctree` directive.
 
-Welcome to PI_Car1's documentation!
-===================================
+Welcome to Camp2Code Gruppe 1's documentation!
+==============================================
 
 .. toctree::
    :maxdepth: 2
-   :caption: API-Dokumentation
-
-   api_root/modules
-   api_src/modules
-
+   :caption: Contents:
 
 
 
