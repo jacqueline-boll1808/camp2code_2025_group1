@@ -460,7 +460,7 @@ def update_label(value: str)-> str:
     Output("btn-set-adaptive", "style"),
     Input("adaptive-switch","value")
 )
-def switch_adaptive(value: bool)-> tuple(dict, dict, dict, dict, dict, dict, dict, dict, dict):
+def switch_adaptive(value: bool)-> tuple:
     """Switches between adaptive and non adaptive filtering and hides/shows corresponding fields.
 
     Args:
@@ -547,7 +547,7 @@ def btn_set_adaptive(n_clicks: int, value_blksz_h: int, value_blksz_s: int, valu
     Input("btn-load-values", "n_clicks"), prevent_initial_call=True
 )
 
-def load_values(n_clicks: int)->tuple(str, str, str, str, list, list, list, list, list, list, int, int, int):
+def load_values(n_clicks: int)->tuple:
     """Loads filter and line settings from config file, sets all sliders and input field to read values.
 
     Args:

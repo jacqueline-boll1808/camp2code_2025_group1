@@ -372,7 +372,7 @@ app.layout = dbc.Container(
         Input("model-drop", "value"),
         prevent_initial_call = True
 )
-def read_model(value: str)->tuple(bool, str, str):
+def read_model(value: str)->tuple:
     """Reads model specified in dropdown, if succesful, enables start button for driving with neural net.
     Reads available models from working directory and sets them as options for the dropdown.
     Writes status message to dash
@@ -410,7 +410,7 @@ def read_model(value: str)->tuple(bool, str, str):
     Input("start_button", "n_clicks"), 
     prevent_initial_call = True
 )
-def start_opencv_drive(n_clicks: int)->tuple(bool, bool, bool):
+def start_opencv_drive(n_clicks: int)->tuple:
     """Sets running for driving thread to true on button click
 
     Args:
@@ -435,7 +435,7 @@ def start_opencv_drive(n_clicks: int)->tuple(bool, bool, bool):
     Output("start_button_deep", "disabled", allow_duplicate=True),
     Input("stop_button", "n_clicks"),  prevent_initial_call = True
 )
-def stop_opencv_drive(n_clicks: int)->tuple(bool, bool, bool):
+def stop_opencv_drive(n_clicks: int)->tuple:
     """Sets running to False for driving thread on button click.
 
     Args:
@@ -480,7 +480,7 @@ def set_speed(value: int)->str:
     Input("start_button_deep", "n_clicks"), 
     prevent_initial_call = True
 )
-def start_deep_drive(n_clicks: int)->tuple(bool, bool, bool):
+def start_deep_drive(n_clicks: int)->tuple:
     """Sets running for driving thread to true on button click and enables mode_deep.
     Disables Start Button for driving with neural net and enables stop button, disables start button for opencv.
 
@@ -507,7 +507,7 @@ def start_deep_drive(n_clicks: int)->tuple(bool, bool, bool):
     Input("stop_button_deep", "n_clicks"),  
     prevent_initial_call = True
 )
-def stop_deep_drive(n_clicks: int)->tuple(bool, bool, bool):
+def stop_deep_drive(n_clicks: int)->tuple:
     """Sets running to False for driving thread on button click and disables mode_deep.
     Enables Start Button for driving with neural net and disables stop button, enables start button for opencv.
 
