@@ -1,9 +1,155 @@
 import dash
-from dash import html, dcc
+from dash import html, dcc, Input, Output, State
 import dash_bootstrap_components as dbc
+import json
+import os
+import time
+import threading
+import cv2
+import numpy as np
+from flask import Flask, Response
+import tflite_runtime.interpreter as tflite
+import glob
 
+from src.opencvcar import OpenCvCar
+
+# Get path of dash app to load json
+dirpath = os.path.dirname(os.path.abspath(__file__))
+path = dirpath + "/helpers/config.json"
+data = {}
+
+try:
+    with open(path, "r") as f:
+        data = json.load(f)
+        turning_offset = data["turning_offset"]
+        forward_A = data["forward_A"]
+        forward_B = data["forward_B"]   
+        filter_h = data["filter_h"]
+        filter_s = data["filter_s"]
+        filter_v = data["filter_v"]
+        thresh_line = data["thresh_line"]
+        thresh_edge = data["thresh_edge"]
+        max_line_gap = data["max_line_gap"]
+        min_line = data["min_line"]
+        crop_h = data["crop_h"]
+        crop_w = data["crop_w"]
+except:
+    print("Keine geeignete Datei config.json gefunden, Verwendung von Default-Werten!")
+    turning_offset = 0
+    forward_A = 0
+    forward_B = 0  
+    filter_h = [0,180]
+    filter_s = [0,255]
+    filter_v = [0,255]
+    thresh_line = 20
+    thresh_edge = [0,255]
+    max_line_gap = 10
+    min_line = 20
+    crop_h = [0,1]
+    crop_w = [0,1]
+else:
+    print("config.json geladen...")
+
+
+
+server = Flask(__name__)
 external_stylesheets = [dbc.themes.DARKLY]
-app = dash.Dash(__name__, external_stylesheets=external_stylesheets)
+app = dash.Dash(__name__, external_stylesheets=external_stylesheets, server=server)
+
+# GLOBALS
+speed = 40
+speed_deep = 40
+running = False
+mode_deep = False
+mode_cv = False
+model_read = False
+frame = None
+interpreter = None
+input_details = None
+output_details = None
+model_path = ""
+
+opencv_car = OpenCvCar(turning_offset, forward_A, forward_B, flag_calibrated=True,
+                       filter_h = filter_h, filter_s=filter_s, filter_v=filter_v, crop_h = crop_h,
+                       crop_w=crop_w, min_len_line=min_line, max_line_gap=max_line_gap, line_thresh=thresh_line, edge=thresh_edge)
+
+def get_model_names()->list:
+    """Reads available tflite files from working directory and adds them to a list of dictionaries.
+
+    Returns:
+        list: list of available tflite files as dictionaties: "label":"tflitename", "value":"tflitename"
+    """
+    global dirpath
+    path_tflite = dirpath + '/*.tflite'
+    files_tflite = glob.glob(path_tflite)
+    tflite_list = []
+    for file in files_tflite:
+        name = os.path.basename(file)
+        tflite_list.append({"label": f"{name}", "value": f"{name}"})
+    return tflite_list
+
+def drive_thread_loop() -> None:
+    """
+    Thread for starting OpenCv driving.
+    Reads latest frame from video stream and applies filters set in config for openCv Car.
+    """
+    global running, speed, mode_deep, speed_deep, mode_cv, frame, model_read, interpreter, input_details, output_details
+
+    while True:
+        frame = opencv_car.frame
+        if running:
+            if frame is None:
+                time.sleep(0.05)
+                continue
+            if mode_cv:
+                frame_copy = frame.copy()
+                median_blurred, _ = opencv_car.compute_filters(frame_copy)
+                _, lines = opencv_car.get_lines(median_blurred)
+                steering_angle = opencv_car.calculate_angle_with_lines(lines)
+                opencv_car.drive(steering_angle, speed) 
+            elif mode_deep and model_read:
+                img = np.expand_dims(frame.astype(np.float32), axis=0)
+                # Prediction
+                interpreter.set_tensor(input_details[0]['index'], img)
+                interpreter.invoke()
+                output_data = interpreter.get_tensor(output_details[0]['index'])
+                angle = int(output_data)
+                opencv_car.drive(angle, speed_deep)
+        else:
+            if opencv_car.speed != 0:
+                opencv_car.stop(True)    
+
+        time.sleep(0.1)
+
+def generate_stream()->None:
+    """Resizes frame read from camera and converts it to a bytestring.
+
+    Yields:
+        str: frame as bytestring
+    """
+    global frame
+    while True: 
+        if frame is None: 
+            time.sleep(0.05)
+            continue
+        resized = cv2.resize(frame, None, fx=0.8, fy=0.8)
+        resized = cv2.cvtColor(resized, cv2.COLOR_BGR2RGB)
+        _, frame_as_jpeg_unfiltered = cv2.imencode(".jpeg", resized)
+        frame_in_bytes = frame_as_jpeg_unfiltered.tobytes()
+        frame_as_string = (
+            b'--frame\r\n'
+            b'Content-Type: image/jpeg\r\n\r\n' + frame_in_bytes + b'\r\n\r\n'
+        )
+        yield frame_as_string
+
+@server.route("/video_stream")
+def video_stream()->Response:
+    """Sets up video stream on dashboard
+
+    Returns:
+        Response: video stream generated in generate_stream
+    """
+    return Response(generate_stream(), mimetype='multipart/x-mixed-replace; boundary=frame')
 
 # -----------------------------
 # NAVIGATION BAR
@@ -27,19 +173,19 @@ navbar = dbc.NavbarSimple(
 app.layout = dbc.Container(
     [
         navbar,
-
-        dbc.Row(
+        html.Div(id="dummy-div", style={"display":"none"}),
+        dbc.Row([
             dbc.Col(
                 dbc.Card(
                     [
-                        dbc.CardHeader(html.H4("Projektphase 2")),
+                        dbc.CardHeader(html.H4("Projektphase 2 OpenCV Car")),
                         dbc.CardBody(
                             [
                                 html.P("Livebild der Kamera:"),
 
                                 html.Div(
                                     html.Img(
-                                        src="http://localhost:8053/video_stream",
+                                        src="/video_stream",
                                         style={
                                             "maxWidth": "100%",
                                             "borderRadius": "8px",
@@ -48,21 +194,357 @@ app.layout = dbc.Container(
                                         }
                                     ),
                                     style={"textAlign": "center", "marginTop": "20px"}
-                                )
-                            ]
-                        )
+                                ),
+                                html.P("Gewünschte Geschwindigkeit einstellen: "),
+                                dcc.Slider(0, 100, 5,
+                                        value=40,
+                                        id='speed-slider'
+                                ),
+                                # ---------------- Buttons ----------------
+                                html.H5("Steuerung"),
+                                dbc.Row(
+                                    [
+                                        dbc.Col(
+                                            html.Button(
+                                                html.Div(
+                                                    [
+                                                        html.Div(
+                                                            "",
+                                                            style={
+                                                                "width": "22px",
+                                                                "height": "22px",
+                                                                "borderRadius": "50%",
+                                                                "backgroundColor": "green",
+                                                                "marginRight": "10px"
+                                                            }
+                                                        ),
+                                                        html.Span("START", style={"fontSize": "18px", "fontWeight": "bold"})
+                                                    ],
+                                                    style={"display": "flex", "alignItems": "center", "justifyContent": "center"}
+                                                ),
+                                                id="start_button",
+                                                n_clicks=0,
+                                                style={
+                                                    "width": "180px",
+                                                    "borderRadius": "12px",
+                                                    "padding": "10px",
+                                                    "cursor": "pointer"
+                                                }
+                                            ),
+                                            md=4
+                                        ),
+                                        dbc.Col(
+                                            html.Button(
+                                                [
+                                                    html.Div(
+                                                        "",
+                                                        style={
+                                                            "width": "22px",
+                                                            "height": "22px",
+                                                            "borderRadius": "50%",
+                                                            "backgroundColor": "red",
+                                                            "marginRight": "10px"
+                                                        }
+                                                    ),
+                                                    html.Span("STOP", style={"fontSize": "18px", "fontWeight": "bold"})
+                                                ],
+                                                id="stop_button",
+                                                disabled=True,
+                                                style={
+                                                    "display": "flex",
+                                                    "alignItems": "center",
+                                                    "justifyContent": "center",
+                                                    "width": "180px",
+                                                    "borderRadius": "12px",
+                                                    "padding": "10px",
+                                                    "cursor": "pointer"
+                                                }
+                                            ),
+                                            md=4
+                                        ),
+                                    ],
+                                    className="mb-4"
+                                ),
+                        ])
                     ],
                     className="mb-4"
                 ),
-                md=8
+                md=6
+            ),
+            dbc.Col(
+                dbc.Card(
+                    [
+                        dbc.CardHeader(html.H4("Projektphase 2 DeepCar")),
+                        dbc.CardBody(
+                            [
+                                html.P("Gewünschte Geschwindigkeit für Fahren mit neuronalem Netz einstellen: "),
+                                dcc.Slider(0, 100, 5,
+                                        value=40,
+                                        id='speed-slider-deep'
+                                ),
+                                # ---------------- Eingabe Modellname ----------------
+                                html.H5("Eingabe Modellname"),
+                                dbc.Row([ 
+                                    dbc.Select(id="model-drop", options=get_model_names(), placeholder="Modell auswählen"),
+                                    html.P("", id="status-model")],
+                                className="mb-4"),
+                                # ---------------- Buttons ----------------
+                                html.H5("Steuerung"),
+                                dbc.Row(
+                                    [
+                                        dbc.Col(
+                                            html.Button(
+                                                html.Div(
+                                                    [
+                                                        html.Div(
+                                                            "",
+                                                            style={
+                                                                "width": "22px",
+                                                                "height": "22px",
+                                                                "borderRadius": "50%",
+                                                                "backgroundColor": "green",
+                                                                "marginRight": "10px"
+                                                            }
+                                                        ),
+                                                        html.Span("START", style={"fontSize": "18px", "fontWeight": "bold"})
+                                                    ],
+                                                    style={"display": "flex", "alignItems": "center", "justifyContent": "center"}
+                                                ),
+                                                id="start_button_deep",
+                                                n_clicks=0,
+                                                disabled=True,
+                                                style={
+                                                    "width": "180px",
+                                                    "borderRadius": "12px",
+                                                    "padding": "10px",
+                                                    "cursor": "pointer"
+                                                }
+                                            ),
+                                            md=4
+                                        ),
+                                        dbc.Col(
+                                            html.Button(
+                                                [
+                                                    html.Div(
+                                                        "",
+                                                        style={
+                                                            "width": "22px",
+                                                            "height": "22px",
+                                                            "borderRadius": "50%",
+                                                            "backgroundColor": "red",
+                                                            "marginRight": "10px"
+                                                        }
+                                                    ),
+                                                    html.Span("STOP", style={"fontSize": "18px", "fontWeight": "bold"})
+                                                ],
+                                                id="stop_button_deep",
+                                                disabled=True,
+                                                style={
+                                                    "display": "flex",
+                                                    "alignItems": "center",
+                                                    "justifyContent": "center",
+                                                    "width": "180px",
+                                                    "borderRadius": "12px",
+                                                    "padding": "10px",
+                                                    "cursor": "pointer"
+                                                }
+                                            ),
+                                            md=4
+                                        ),
+                                    ],
+                                    className="mb-4"
+                                ),
+                        ])
+                    ],
+                    className="mb-4"
+                ),
+                md=6
             )
-        )
+        ])
     ],
     fluid=True
 )
+
+@app.callback(
+        Output("start_button_deep", "disabled", allow_duplicate=True),
+        Output("status-model", "children"),
+        Output("model-drop", "options"),
+        Input("model-drop", "value"),
+        prevent_initial_call = True
+)
+def read_model(value: str)->tuple:
+    """Reads model specified in dropdown, if succesful, enables start button for driving with neural net.
+    Reads available models from working directory and sets them as options for the dropdown.
+    Writes status message to dash
+
+    Args:
+        value (str): selected model from dropdown
+
+    Returns:
+        tuple: returns disable status for start button, status message and options for dropdown.
+    """
+    global model_read, interpreter, input_details, output_details, model_path
+    model_path = value
+    if ".tflite" not in model_path:
+        model_path = model_path + ".tflite"
+    try:
+        interpreter = tflite.Interpreter(model_path=model_path)
+        input_details = interpreter.get_input_details()
+        output_details = interpreter.get_output_details()
+        interpreter.allocate_tensors()
+        model_read = True
+        return False, f"Modell {model_path} eingelesen.", get_model_names()
+    except:
+        print("Fehler beim Lesen des Modells, Fahren mit CNN nicht möglich.")
+        model_read = False
+        return True, f"Modell {model_path} konnte nicht gelesen werden.", get_model_names()
+
+# -----------------------------
+# START DRIVING
+# -----------------------------
+
+@app.callback(
+    Output("stop_button", "disabled", allow_duplicate=True),
+    Output("start_button", "disabled", allow_duplicate=True),
+    Output("start_button_deep", "disabled", allow_duplicate=True),
+    Input("start_button", "n_clicks"), 
+    prevent_initial_call = True
+)
+def start_opencv_drive(n_clicks: int)->tuple:
+    """Sets running for driving thread to true on button click
+
+    Args:
+        n_clicks (int): number of clicks on start button
+
+    Returns:
+        tuple: return disables status for buttons
+    """
+    global running, mode_cv
+    if n_clicks > 0:
+        running = True
+        mode_cv = True
+        return False, True, True
+
+# -----------------------------
+# STOP DRIVING
+# -----------------------------
+
+@app.callback(
+    Output("start_button", "disabled", allow_duplicate=True),
+    Output("stop_button", "disabled", allow_duplicate=True),
+    Output("start_button_deep", "disabled", allow_duplicate=True),
+    Input("stop_button", "n_clicks"),  prevent_initial_call = True
+)
+def stop_opencv_drive(n_clicks: int)->tuple:
+    """Sets running to False for driving thread on button click.
+
+    Args:
+        n_clicks (int): number of clicks on stop button
+
+    Returns:
+        tuple: returns disable status for buttons
+    """
+    global running, mode_cv, model_read
+    if n_clicks > 0:
+        running = False
+        mode_cv = False
+        return_deep_start = False if model_read else True
+        return False, True, return_deep_start
+    
+@app.callback(
+    Output("dummy-div", "children", allow_duplicate=True),
+    Input("speed-slider", "value"),
+    prevent_initial_call=True
+)
+def set_speed(value: int)->str:
+    """Sets speed for driving with opencv on slider value.
+
+    Args:
+        value (int): value set on slider
+
+    Returns:
+        str: empty string
+    """
+    global speed
+    speed = value
+    return ""
+
+# -----------------------------
+# START DRIVING
+# -----------------------------
+
+@app.callback(
+    Output("start_button", "disabled", allow_duplicate=True),
+    Output("stop_button_deep", "disabled", allow_duplicate=True),
+    Output("start_button_deep", "disabled", allow_duplicate=True),
+    Input("start_button_deep", "n_clicks"), 
+    prevent_initial_call = True
+)
+def start_deep_drive(n_clicks: int)->tuple:
+    """Sets running for driving thread to true on button click and enables mode_deep.
+    Disables Start Button for driving with neural net and enables stop button, disables start button for opencv.
+
+    Args:
+        n_clicks (int): number of clicks on start button
+
+    Returns:
+        tuple: returns disable status for buttons
+    """
+    global running, mode_deep
+    if n_clicks > 0:
+        running = True
+        mode_deep = True
+        return True, False, True
+
+# -----------------------------
+# STOP DRIVING DEEP
+# -----------------------------
+
+@app.callback(
+    Output("stop_button_deep", "disabled", allow_duplicate=True),
+    Output("start_button", "disabled", allow_duplicate=True),
+    Output("start_button_deep", "disabled", allow_duplicate=True),
+    Input("stop_button_deep", "n_clicks"),  
+    prevent_initial_call = True
+)
+def stop_deep_drive(n_clicks: int)->tuple:
+    """Sets running to False for driving thread on button click and disables mode_deep.
+    Enables Start Button for driving with neural net and disables stop button, enables start button for opencv.
+
+    Args:
+        n_clicks (int): number of clicks on stop button
+
+    Returns:
+        tuple: returns disable status for buttons
+    """
+    
+    global running, mode_deep
+    if n_clicks > 0:
+        running = False
+        mode_deep = False
+        return True, False, False
+    
+@app.callback(
+    Output("dummy-div", "children", allow_duplicate=True),
+    Input("speed-slider-deep", "value"),
+    prevent_initial_call=True
+)
+def set_speed(value: int)->str:
+    """Sets speed for driving with neural net on slider value.
+
+    Args:
+        value (int): value set on slider
+
+    Returns:
+        str: empty string
+    """
+    global speed_deep
+    speed_deep = value
+    return ""
 
 # -----------------------------
 # MAIN
 # -----------------------------
 if __name__ == "__main__":
+    threading.Thread(target=drive_thread_loop, daemon=True).start()
     app.run(host="0.0.0.0", port=8052, debug=False)

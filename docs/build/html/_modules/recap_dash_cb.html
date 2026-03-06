@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>recap_dash_cb &mdash; Camp2Code Gruppe 1 1.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css" />
+
+  
+  <!--[if lt IE 9]>
+    <script src="../_static/js/html5shiv.min.js"></script>
+  <![endif]-->
+  
+        <script data-url_root="../" id="documentation_options" src="../_static/documentation_options.js"></script>
+        <script src="../_static/jquery.js"></script>
+        <script src="../_static/underscore.js"></script>
+        <script src="../_static/_sphinx_javascript_frameworks_compat.js"></script>
+        <script src="../_static/doctools.js"></script>
+        <script src="../_static/sphinx_highlight.js"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Camp2Code Gruppe 1
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <!-- Local TOC -->
+              <div class="local-toc"></div>
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Camp2Code Gruppe 1</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Module code</a></li>
+      <li class="breadcrumb-item active">recap_dash_cb</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for recap_dash_cb</h1><div class="highlight"><pre>
+<span></span><span class="kn">import</span> <span class="nn">math</span>
+<span class="kn">from</span> <span class="nn">dash</span> <span class="kn">import</span> <span class="n">Dash</span><span class="p">,</span> <span class="n">html</span><span class="p">,</span> <span class="n">dcc</span><span class="p">,</span> <span class="n">Input</span><span class="p">,</span> <span class="n">Output</span>
+<span class="kn">import</span> <span class="nn">dash_bootstrap_components</span> <span class="k">as</span> <span class="nn">dbc</span>
+<span class="kn">from</span> <span class="nn">flask</span> <span class="kn">import</span> <span class="n">Flask</span><span class="p">,</span> <span class="n">Response</span>
+<span class="kn">from</span> <span class="nn">helpers.basisklassen_cam</span> <span class="kn">import</span> <span class="n">Camera</span>
+<span class="kn">import</span> <span class="nn">cv2</span>
+<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+<span class="kn">from</span> <span class="nn">src.basecar</span> <span class="kn">import</span> <span class="n">BaseCar</span>
+<span class="kn">import</span> <span class="nn">os</span>
+<span class="kn">import</span> <span class="nn">json</span>
+
+<span class="n">ACTIVATE_DRIVING</span> <span class="o">=</span> <span class="kc">False</span>
+<span class="n">DEBUG</span> <span class="o">=</span> <span class="kc">True</span>
+<span class="n">DRIVING_SPEED</span> <span class="o">=</span> <span class="mi">30</span>
+<span class="n">ANGLE_MULTIPLIER</span> <span class="o">=</span> <span class="mf">1.0</span>
+
+<span class="n">GRID_SIZE</span> <span class="o">=</span> <span class="mi">5</span>
+<span class="n">GRID_ANGLES</span> <span class="o">=</span> <span class="p">[[[</span> <span class="mi">88</span><span class="p">,</span><span class="mi">150</span><span class="p">],[</span> <span class="mi">88</span><span class="p">,</span><span class="mi">150</span><span class="p">],[</span> <span class="mi">30</span><span class="p">,</span><span class="mi">150</span><span class="p">],[</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">92</span><span class="p">],[</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">92</span><span class="p">]],</span>
+               <span class="p">[[</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">92</span><span class="p">],[</span> <span class="mi">10</span><span class="p">,</span><span class="mi">110</span><span class="p">],[</span> <span class="mi">10</span><span class="p">,</span><span class="mi">170</span><span class="p">],[</span> <span class="mi">70</span><span class="p">,</span><span class="mi">170</span><span class="p">],[</span> <span class="mi">88</span><span class="p">,</span><span class="mi">170</span><span class="p">]],</span>
+               <span class="p">[[</span> <span class="mi">88</span><span class="p">,</span> <span class="mi">92</span><span class="p">],[</span> <span class="mi">10</span><span class="p">,</span><span class="mi">170</span><span class="p">],[</span> <span class="mi">10</span><span class="p">,</span><span class="mi">170</span><span class="p">],[</span> <span class="mi">10</span><span class="p">,</span><span class="mi">170</span><span class="p">],[</span> <span class="mi">88</span><span class="p">,</span> <span class="mi">92</span><span class="p">]],</span>
+               <span class="p">[[</span> <span class="mi">88</span><span class="p">,</span> <span class="mi">92</span><span class="p">],[</span> <span class="mi">10</span><span class="p">,</span><span class="mi">170</span><span class="p">],[</span> <span class="mi">10</span><span class="p">,</span><span class="mi">170</span><span class="p">],[</span> <span class="mi">10</span><span class="p">,</span><span class="mi">170</span><span class="p">],[</span> <span class="mi">88</span><span class="p">,</span> <span class="mi">92</span><span class="p">]],</span>
+               <span class="p">[[</span> <span class="mi">88</span><span class="p">,</span> <span class="mi">92</span><span class="p">],[</span>  <span class="mi">0</span><span class="p">,</span>  <span class="mi">0</span><span class="p">],[</span>  <span class="mi">0</span><span class="p">,</span>  <span class="mi">0</span><span class="p">],[</span>  <span class="mi">0</span><span class="p">,</span>  <span class="mi">0</span><span class="p">],[</span> <span class="mi">88</span><span class="p">,</span> <span class="mi">92</span><span class="p">]]]</span>
+
+<span class="n">IMAGE_WIDTH</span> <span class="o">=</span> <span class="mi">640</span>
+<span class="n">IMAGE_HEIGHT</span> <span class="o">=</span> <span class="mi">480</span>
+
+<span class="n">H_LOWER</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="mi">200</span><span class="o">/</span><span class="mi">2</span><span class="p">)</span> <span class="c1">#h in degree</span>
+<span class="n">H_UPPER</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="mi">230</span><span class="o">/</span><span class="mi">2</span><span class="p">)</span> <span class="c1">#h in degree</span>
+
+<span class="n">S_LOWER</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="mi">20</span><span class="o">*</span><span class="mi">255</span><span class="o">*</span><span class="mf">0.01</span><span class="p">)</span> <span class="c1">#s in %</span>
+<span class="n">S_UPPER</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="mi">100</span><span class="o">*</span><span class="mi">255</span><span class="o">*</span><span class="mf">0.01</span><span class="p">)</span> <span class="c1">#s in %</span>
+
+<span class="n">V_LOWER</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="mi">30</span><span class="o">*</span><span class="mi">255</span><span class="o">*</span><span class="mf">0.01</span><span class="p">)</span> <span class="c1">#v in %</span>
+<span class="n">V_UPPER</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="mi">80</span><span class="o">*</span><span class="mi">255</span><span class="o">*</span><span class="mf">0.01</span><span class="p">)</span> <span class="c1">#v in %</span>
+
+<span class="n">external_stylesheets</span> <span class="o">=</span> <span class="p">[</span><span class="n">dbc</span><span class="o">.</span><span class="n">themes</span><span class="o">.</span><span class="n">DARKLY</span><span class="p">]</span>
+<span class="n">server</span> <span class="o">=</span> <span class="n">Flask</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+
+<span class="n">cam</span> <span class="o">=</span> <span class="n">Camera</span><span class="p">()</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">Dash</span><span class="p">(</span><span class="n">external_stylesheets</span><span class="o">=</span><span class="n">external_stylesheets</span><span class="p">,</span> <span class="n">server</span><span class="o">=</span><span class="n">server</span><span class="p">)</span>
+
+<span class="n">debugFolder</span> <span class="o">=</span> <span class="s2">&quot;./debug/&quot;</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="n">debugFolder</span><span class="p">):</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">debugFolder</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;create&quot;</span><span class="p">,</span> <span class="n">debugFolder</span><span class="p">)</span>
+
+<div class="viewcode-block" id="unterseite_test"><a class="viewcode-back" href="../api/recap_dash_cb.html#recap_dash_cb.unterseite_test">[docs]</a><span class="nd">@server</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s2">&quot;/test&quot;</span><span class="p">)</span>
+<span class="k">def</span> <span class="nf">unterseite_test</span><span class="p">():</span>
+    <span class="k">return</span> <span class="s2">&quot;Hier ist die zweite Seite&quot;</span></div>
+
+
+<div class="viewcode-block" id="calculate_angle"><a class="viewcode-back" href="../api/recap_dash_cb.html#recap_dash_cb.calculate_angle">[docs]</a><span class="k">def</span> <span class="nf">calculate_angle</span><span class="p">(</span><span class="n">lines</span><span class="p">,</span> <span class="n">image_height</span><span class="o">=</span><span class="mi">480</span><span class="p">,</span> <span class="n">image_width</span><span class="o">=</span><span class="mi">640</span><span class="p">):</span>
+    <span class="n">good_lines</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">bad_lines</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">lines</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
+        <span class="n">angle_sum</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">weight_sum</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">steering_angle</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">:</span>
+            <span class="n">x1</span><span class="p">,</span> <span class="n">y1</span><span class="p">,</span> <span class="n">x2</span><span class="p">,</span> <span class="n">y2</span> <span class="o">=</span> <span class="n">line</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+
+            <span class="n">angle</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">atan2</span><span class="p">(</span><span class="n">y2</span><span class="o">-</span><span class="n">y1</span><span class="p">,</span> <span class="n">x2</span><span class="o">-</span><span class="n">x1</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">angle</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">angle</span> <span class="o">+=</span><span class="mi">180</span>
+
+            <span class="n">length</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">((</span><span class="n">x2</span><span class="o">-</span><span class="n">x1</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">y2</span><span class="o">-</span><span class="n">y1</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+            <span class="n">center_x</span> <span class="o">=</span> <span class="p">(</span><span class="n">x1</span> <span class="o">+</span> <span class="n">x2</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span>
+            <span class="n">center_y</span> <span class="o">=</span> <span class="p">(</span><span class="n">y1</span> <span class="o">+</span> <span class="n">y2</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span>
+            <span class="n">grid_x</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">center_x</span><span class="o">/</span><span class="p">(</span><span class="n">IMAGE_WIDTH</span><span class="o">/</span><span class="n">GRID_SIZE</span><span class="p">))</span>
+            <span class="n">grid_y</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">center_y</span><span class="o">/</span><span class="p">(</span><span class="n">IMAGE_HEIGHT</span><span class="o">/</span><span class="n">GRID_SIZE</span><span class="p">))</span>
+
+            <span class="k">if</span> <span class="n">GRID_ANGLES</span><span class="p">[</span><span class="n">grid_y</span><span class="p">][</span><span class="n">grid_x</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">angle</span> <span class="o">&lt;</span> <span class="n">GRID_ANGLES</span><span class="p">[</span><span class="n">grid_y</span><span class="p">][</span><span class="n">grid_x</span><span class="p">][</span><span class="mi">1</span><span class="p">]:</span>
+                <span class="n">good_lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+                        
+                <span class="n">weight</span> <span class="o">=</span> <span class="n">center_y</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">length</span><span class="o">**</span><span class="mi">2</span>
+
+                <span class="n">angle_sum</span> <span class="o">+=</span> <span class="n">angle</span> <span class="o">*</span> <span class="n">weight</span>
+                <span class="n">weight_sum</span> <span class="o">+=</span> <span class="n">weight</span>
+
+                <span class="k">if</span> <span class="n">DEBUG</span><span class="p">:</span>
+                    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;angle:</span><span class="si">{</span><span class="n">angle</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> length:</span><span class="si">{</span><span class="n">length</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> weight:</span><span class="si">{</span><span class="n">weight</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> x1;y1: </span><span class="si">{</span><span class="n">x1</span><span class="si">}</span><span class="s2">;</span><span class="si">{</span><span class="n">y1</span><span class="si">}</span><span class="s2"> x2;y2: </span><span class="si">{</span><span class="n">x2</span><span class="si">}</span><span class="s2">;</span><span class="si">{</span><span class="n">y2</span><span class="si">}</span><span class="s2"> angle_sum:</span><span class="si">{</span><span class="n">angle_sum</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">bad_lines</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+                <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;angle:</span><span class="si">{</span><span class="n">angle</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> length:</span><span class="si">{</span><span class="n">length</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> x1;y1: </span><span class="si">{</span><span class="n">x1</span><span class="si">}</span><span class="s2">;</span><span class="si">{</span><span class="n">y1</span><span class="si">}</span><span class="s2"> x2;y2: </span><span class="si">{</span><span class="n">x2</span><span class="si">}</span><span class="s2">;</span><span class="si">{</span><span class="n">y2</span><span class="si">}</span><span class="s2"> --- BAD LINE ---&quot;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">weight_sum</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">steering_angle</span> <span class="o">=</span> <span class="p">(</span><span class="n">angle_sum</span> <span class="o">/</span> <span class="n">weight_sum</span><span class="p">)</span> <span class="o">*</span> <span class="n">ANGLE_MULTIPLIER</span>
+            <span class="k">if</span> <span class="n">DEBUG</span><span class="p">:</span>
+                <span class="nb">print</span><span class="p">(</span><span class="n">steering_angle</span><span class="p">)</span>
+                <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;*&quot;</span><span class="o">*</span><span class="mi">60</span><span class="p">)</span>
+            <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">steering_angle</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">good_lines</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">bad_lines</span><span class="p">)</span>
+    <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">good_lines</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">bad_lines</span><span class="p">)</span></div>
+
+<div class="viewcode-block" id="generate_stream"><a class="viewcode-back" href="../api/recap_dash_cb.html#recap_dash_cb.generate_stream">[docs]</a><span class="k">def</span> <span class="nf">generate_stream</span><span class="p">(</span><span class="n">cam</span><span class="p">):</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">calibrated_references</span> <span class="o">=</span> <span class="p">[</span><span class="mi">300</span><span class="p">,</span> <span class="mi">300</span><span class="p">,</span> <span class="mi">300</span><span class="p">,</span> <span class="mi">300</span><span class="p">,</span> <span class="mi">300</span><span class="p">]</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s2">&quot;helpers/config.json&quot;</span><span class="p">,</span> <span class="s2">&quot;r&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+                <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+                <span class="n">turning_offset</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">&quot;turning_offset&quot;</span><span class="p">]</span>
+                <span class="n">forward_A</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">&quot;forward_A&quot;</span><span class="p">]</span>
+                <span class="n">forward_B</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">&quot;forward_B&quot;</span><span class="p">]</span>
+        <span class="k">except</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Keine geeignete Datei config.json gefunden!&quot;</span><span class="p">)</span>
+            <span class="n">turning_offset</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="n">forward_A</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="n">forward_B</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;config.json geladen...&quot;</span><span class="p">)</span>
+        <span class="n">car</span> <span class="o">=</span> <span class="n">BaseCar</span><span class="p">(</span><span class="n">turning_offset</span><span class="p">,</span> <span class="n">forward_A</span><span class="p">,</span> <span class="n">forward_B</span><span class="p">)</span>
+
+        <span class="n">ignore_mask</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">imread</span><span class="p">(</span><span class="s1">&#39;ignore-mask.png&#39;</span><span class="p">,</span><span class="n">cv2</span><span class="o">.</span><span class="n">IMREAD_GRAYSCALE</span><span class="p">)</span>
+
+
+        <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="n">frame</span> <span class="o">=</span> <span class="n">cam</span><span class="o">.</span><span class="n">get_frame</span><span class="p">()</span>
+            <span class="n">frame_blurred</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">blur</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="mi">20</span><span class="p">))</span>
+            <span class="c1">#frame_blurred = frame.copy()</span>
+            <span class="n">hsv</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">cvtColor</span><span class="p">(</span><span class="n">frame_blurred</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">COLOR_BGR2HSV</span><span class="p">)</span>
+
+            <span class="n">h</span><span class="p">,</span> <span class="n">s</span><span class="p">,</span> <span class="n">v</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">hsv</span><span class="p">)</span>
+
+            <span class="n">h_range_mask</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">inRange</span><span class="p">(</span><span class="n">h</span><span class="p">,</span> <span class="n">H_LOWER</span><span class="p">,</span> <span class="n">H_UPPER</span><span class="p">)</span>
+
+            <span class="n">s_range_mask</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">inRange</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">S_LOWER</span><span class="p">,</span> <span class="n">S_UPPER</span><span class="p">)</span>
+            <span class="n">v_range_mask</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">inRange</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">V_LOWER</span><span class="p">,</span> <span class="n">V_UPPER</span><span class="p">)</span>
+
+            <span class="n">final_mask</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">bitwise_and</span><span class="p">(</span><span class="n">h_range_mask</span><span class="p">,</span> <span class="n">v_range_mask</span><span class="p">)</span>
+            <span class="n">final_mask</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">bitwise_and</span><span class="p">(</span><span class="n">final_mask</span><span class="p">,</span> <span class="n">s_range_mask</span><span class="p">)</span>
+                        
+            <span class="n">edges</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">Canny</span><span class="p">(</span><span class="n">final_mask</span><span class="p">,</span> <span class="mi">500</span><span class="p">,</span> <span class="mi">1000</span><span class="p">)</span>
+            <span class="n">edges_cropped</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">bitwise_and</span><span class="p">(</span><span class="n">edges</span><span class="p">,</span> <span class="n">ignore_mask</span><span class="p">)</span>
+
+            <span class="n">lines</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">HoughLinesP</span><span class="p">(</span><span class="n">edges_cropped</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">180</span><span class="p">,</span> <span class="n">threshold</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">minLineLength</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">maxLineGap</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+
+            <span class="n">drive_line_img</span> <span class="o">=</span> <span class="n">frame</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+            <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">GRID_SIZE</span><span class="o">-</span><span class="mi">1</span><span class="p">):</span>
+                <span class="n">cv2</span><span class="o">.</span><span class="n">line</span><span class="p">(</span><span class="n">drive_line_img</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">IMAGE_WIDTH</span><span class="o">/</span><span class="n">GRID_SIZE</span><span class="p">)</span><span class="o">*</span><span class="p">(</span><span class="n">x</span><span class="o">+</span><span class="mi">1</span><span class="p">),</span><span class="mi">0</span><span class="p">),</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">IMAGE_WIDTH</span><span class="o">/</span><span class="n">GRID_SIZE</span><span class="p">)</span><span class="o">*</span><span class="p">(</span><span class="n">x</span><span class="o">+</span><span class="mi">1</span><span class="p">),</span><span class="n">IMAGE_HEIGHT</span><span class="p">),</span> <span class="p">(</span><span class="mi">128</span><span class="p">,</span><span class="mi">128</span><span class="p">,</span><span class="mi">128</span><span class="p">),</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">GRID_SIZE</span><span class="o">-</span><span class="mi">1</span><span class="p">):</span>
+                <span class="n">cv2</span><span class="o">.</span><span class="n">line</span><span class="p">(</span><span class="n">drive_line_img</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="nb">int</span><span class="p">(</span><span class="n">IMAGE_HEIGHT</span><span class="o">/</span><span class="n">GRID_SIZE</span><span class="p">)</span><span class="o">*</span><span class="p">(</span><span class="n">y</span><span class="o">+</span><span class="mi">1</span><span class="p">)),</span> <span class="p">(</span><span class="n">IMAGE_WIDTH</span><span class="p">,</span><span class="nb">int</span><span class="p">(</span><span class="n">IMAGE_HEIGHT</span><span class="o">/</span><span class="n">GRID_SIZE</span><span class="p">)</span><span class="o">*</span><span class="p">(</span><span class="n">y</span><span class="o">+</span><span class="mi">1</span><span class="p">)),</span> <span class="p">(</span><span class="mi">128</span><span class="p">,</span><span class="mi">128</span><span class="p">,</span><span class="mi">128</span><span class="p">),</span> <span class="mi">1</span><span class="p">)</span>
+
+
+            <span class="n">angle</span><span class="p">,</span> <span class="n">good_lines</span><span class="p">,</span> <span class="n">bad_lines</span><span class="o">=</span><span class="n">calculate_angle</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">good_lines</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
+                <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">good_lines</span><span class="p">:</span>
+                    <span class="n">x1</span><span class="p">,</span> <span class="n">y1</span><span class="p">,</span> <span class="n">x2</span><span class="p">,</span> <span class="n">y2</span> <span class="o">=</span> <span class="n">line</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+                    <span class="n">cv2</span><span class="o">.</span><span class="n">line</span><span class="p">(</span><span class="n">drive_line_img</span><span class="p">,</span> <span class="p">(</span><span class="n">x1</span><span class="p">,</span><span class="n">y1</span><span class="p">),</span> <span class="p">(</span><span class="n">x2</span><span class="p">,</span><span class="n">y2</span><span class="p">),</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="mi">255</span><span class="p">,</span><span class="mi">0</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span>
+            
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">bad_lines</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
+                <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">bad_lines</span><span class="p">:</span>
+                    <span class="n">x1</span><span class="p">,</span> <span class="n">y1</span><span class="p">,</span> <span class="n">x2</span><span class="p">,</span> <span class="n">y2</span> <span class="o">=</span> <span class="n">line</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+                    <span class="n">cv2</span><span class="o">.</span><span class="n">line</span><span class="p">(</span><span class="n">drive_line_img</span><span class="p">,</span> <span class="p">(</span><span class="n">x1</span><span class="p">,</span><span class="n">y1</span><span class="p">),</span> <span class="p">(</span><span class="n">x2</span><span class="p">,</span><span class="n">y2</span><span class="p">),</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="mi">0</span><span class="p">,</span><span class="mi">255</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span>
+
+            <span class="n">cv2</span><span class="o">.</span><span class="n">putText</span><span class="p">(</span><span class="n">drive_line_img</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">angle</span><span class="si">}</span><span class="s2">&quot;</span> <span class="p">,</span> <span class="p">(</span><span class="mi">40</span><span class="p">,</span> <span class="mi">40</span><span class="p">),</span> <span class="n">cv2</span><span class="o">.</span><span class="n">FONT_HERSHEY_SIMPLEX</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="n">ACTIVATE_DRIVING</span><span class="p">:</span>
+                <span class="n">car</span><span class="o">.</span><span class="n">drive</span><span class="p">(</span><span class="n">angle</span><span class="p">,</span> <span class="n">DRIVING_SPEED</span><span class="p">)</span>
+            
+            <span class="k">if</span> <span class="n">DEBUG</span><span class="p">:</span>
+                <span class="n">cv2</span><span class="o">.</span><span class="n">imwrite</span><span class="p">(</span><span class="n">debugFolder</span> <span class="o">+</span> <span class="s2">&quot;h.jpg&quot;</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">cvtColor</span><span class="p">(</span><span class="n">h</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">COLOR_GRAY2RGB</span><span class="p">))</span>
+                <span class="n">cv2</span><span class="o">.</span><span class="n">imwrite</span><span class="p">(</span><span class="n">debugFolder</span> <span class="o">+</span> <span class="s2">&quot;s.jpg&quot;</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">cvtColor</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">COLOR_GRAY2RGB</span><span class="p">))</span>
+                <span class="n">cv2</span><span class="o">.</span><span class="n">imwrite</span><span class="p">(</span><span class="n">debugFolder</span> <span class="o">+</span> <span class="s2">&quot;v.jpg&quot;</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">cvtColor</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">COLOR_GRAY2RGB</span><span class="p">))</span>
+
+                <span class="n">cv2</span><span class="o">.</span><span class="n">imwrite</span><span class="p">(</span><span class="n">debugFolder</span> <span class="o">+</span> <span class="s2">&quot;h_range_mask.jpg&quot;</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">cvtColor</span><span class="p">(</span><span class="n">h_range_mask</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">COLOR_GRAY2RGB</span><span class="p">))</span>
+                <span class="n">cv2</span><span class="o">.</span><span class="n">imwrite</span><span class="p">(</span><span class="n">debugFolder</span> <span class="o">+</span> <span class="s2">&quot;s_range_mask.jpg&quot;</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">cvtColor</span><span class="p">(</span><span class="n">s_range_mask</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">COLOR_GRAY2RGB</span><span class="p">))</span>
+                <span class="n">cv2</span><span class="o">.</span><span class="n">imwrite</span><span class="p">(</span><span class="n">debugFolder</span> <span class="o">+</span> <span class="s2">&quot;v_range_mask.jpg&quot;</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">cvtColor</span><span class="p">(</span><span class="n">v_range_mask</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">COLOR_GRAY2RGB</span><span class="p">))</span>
+
+                <span class="n">cv2</span><span class="o">.</span><span class="n">imwrite</span><span class="p">(</span><span class="n">debugFolder</span> <span class="o">+</span> <span class="s2">&quot;edges.jpg&quot;</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">cvtColor</span><span class="p">(</span><span class="n">edges</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">COLOR_GRAY2RGB</span><span class="p">))</span>
+                <span class="n">cv2</span><span class="o">.</span><span class="n">imwrite</span><span class="p">(</span><span class="n">debugFolder</span> <span class="o">+</span> <span class="s2">&quot;edges_cropped.jpg&quot;</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">cvtColor</span><span class="p">(</span><span class="n">edges_cropped</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">COLOR_GRAY2RGB</span><span class="p">))</span>
+                <span class="n">cv2</span><span class="o">.</span><span class="n">imwrite</span><span class="p">(</span><span class="n">debugFolder</span> <span class="o">+</span> <span class="s2">&quot;final_mask.jpg&quot;</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">cvtColor</span><span class="p">(</span><span class="n">final_mask</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">COLOR_GRAY2RGB</span><span class="p">))</span>
+                
+                <span class="n">cv2</span><span class="o">.</span><span class="n">imwrite</span><span class="p">(</span><span class="n">debugFolder</span> <span class="o">+</span> <span class="s2">&quot;frame.jpg&quot;</span><span class="p">,</span> <span class="n">frame</span><span class="p">)</span>
+                <span class="n">cv2</span><span class="o">.</span><span class="n">imwrite</span><span class="p">(</span><span class="n">debugFolder</span> <span class="o">+</span> <span class="s2">&quot;frame_blurred.jpg&quot;</span><span class="p">,</span> <span class="n">frame_blurred</span><span class="p">)</span>
+                <span class="n">cv2</span><span class="o">.</span><span class="n">imwrite</span><span class="p">(</span><span class="n">debugFolder</span> <span class="o">+</span> <span class="s2">&quot;drive_line_img.jpg&quot;</span><span class="p">,</span> <span class="n">drive_line_img</span><span class="p">)</span>
+
+            <span class="n">_</span><span class="p">,</span> <span class="n">frame_as_jpeg</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">imencode</span><span class="p">(</span><span class="s2">&quot;.jpeg&quot;</span><span class="p">,</span> <span class="n">drive_line_img</span><span class="p">)</span>
+            <span class="n">frame_in_bytes</span> <span class="o">=</span> <span class="n">frame_as_jpeg</span><span class="o">.</span><span class="n">tobytes</span><span class="p">()</span>
+
+            <span class="n">frame_as_string</span> <span class="o">=</span> <span class="p">(</span><span class="sa">b</span><span class="s1">&#39;--frame</span><span class="se">\r\n</span><span class="s1">&#39;</span>
+                    <span class="sa">b</span><span class="s1">&#39;Content-Type: image/jpeg</span><span class="se">\r\n\r\n</span><span class="s1">&#39;</span> <span class="o">+</span> <span class="n">frame_in_bytes</span> <span class="o">+</span> <span class="sa">b</span><span class="s1">&#39;</span><span class="se">\r\n\r\n</span><span class="s1">&#39;</span><span class="p">)</span>
+            
+            <span class="k">yield</span> <span class="n">frame_as_string</span>
+    <span class="k">except</span> <span class="ne">KeyboardInterrupt</span><span class="p">:</span>
+        <span class="n">car</span><span class="o">.</span><span class="n">drive</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="mi">0</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;...detected CTRL+C&quot;</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Exit...&quot;</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="video_stream"><a class="viewcode-back" href="../api/recap_dash_cb.html#recap_dash_cb.video_stream">[docs]</a><span class="nd">@server</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s2">&quot;/video_stream&quot;</span><span class="p">)</span>
+<span class="k">def</span> <span class="nf">video_stream</span><span class="p">():</span>
+    <span class="k">return</span> <span class="n">Response</span><span class="p">(</span><span class="n">generate_stream</span><span class="p">(</span><span class="n">cam</span><span class="p">),</span> <span class="n">mimetype</span><span class="o">=</span><span class="s1">&#39;multipart/x-mixed-replace; boundary=frame&#39;</span><span class="p">)</span></div>
+
+
+
+<span class="n">app</span><span class="o">.</span><span class="n">layout</span> <span class="o">=</span> <span class="n">dbc</span><span class="o">.</span><span class="n">Container</span><span class="p">([</span>
+    <span class="n">dbc</span><span class="o">.</span><span class="n">Row</span><span class="p">([</span>
+        <span class="n">dbc</span><span class="o">.</span><span class="n">Col</span><span class="p">([</span>
+            <span class="n">html</span><span class="o">.</span><span class="n">H1</span><span class="p">(</span><span class="s2">&quot;Hallo Projektphase&quot;</span><span class="p">),</span>
+            <span class="n">html</span><span class="o">.</span><span class="n">P</span><span class="p">(</span><span class="s2">&quot;Test&quot;</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="s2">&quot;test&quot;</span><span class="p">),</span>
+            <span class="n">html</span><span class="o">.</span><span class="n">Div</span><span class="p">(</span><span class="n">html</span><span class="o">.</span><span class="n">Img</span><span class="p">(</span><span class="n">src</span><span class="o">=</span><span class="s2">&quot;/video_stream&quot;</span><span class="p">))</span>
+        <span class="p">]),</span>
+        <span class="n">dbc</span><span class="o">.</span><span class="n">Col</span><span class="p">([</span>
+            <span class="n">dcc</span><span class="o">.</span><span class="n">RangeSlider</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;slider-h&quot;</span><span class="p">,</span> <span class="nb">min</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="nb">max</span><span class="o">=</span><span class="mi">180</span><span class="p">),</span>
+            <span class="n">dcc</span><span class="o">.</span><span class="n">RangeSlider</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;slider-s&quot;</span><span class="p">,</span> <span class="nb">min</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="nb">max</span><span class="o">=</span><span class="mi">255</span><span class="p">),</span>
+            <span class="n">dcc</span><span class="o">.</span><span class="n">RangeSlider</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="s2">&quot;slider-v&quot;</span><span class="p">,</span> <span class="nb">min</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="nb">max</span><span class="o">=</span><span class="mi">255</span><span class="p">),</span>
+        <span class="p">],</span>
+        <span class="n">width</span><span class="o">=</span><span class="mi">6</span><span class="p">)</span>
+    <span class="p">])</span>
+    
+
+<span class="p">])</span>
+
+<div class="viewcode-block" id="update_p"><a class="viewcode-back" href="../api/recap_dash_cb.html#recap_dash_cb.update_p">[docs]</a><span class="nd">@app</span><span class="o">.</span><span class="n">callback</span><span class="p">(</span>
+    <span class="n">Output</span><span class="p">(</span><span class="s2">&quot;test&quot;</span><span class="p">,</span> <span class="s2">&quot;children&quot;</span><span class="p">),</span>
+    <span class="n">Input</span><span class="p">(</span><span class="s2">&quot;slider-h&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+    <span class="n">Input</span><span class="p">(</span><span class="s2">&quot;slider-s&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+    <span class="n">Input</span><span class="p">(</span><span class="s2">&quot;slider-v&quot;</span><span class="p">,</span> <span class="s2">&quot;value&quot;</span><span class="p">),</span>
+<span class="p">)</span>
+<span class="k">def</span> <span class="nf">update_p</span><span class="p">(</span><span class="n">value_h</span><span class="p">,</span> <span class="n">value_s</span><span class="p">,</span> <span class="n">value_v</span><span class="p">):</span>
+    <span class="n">return_value</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Die Einstelungen sind: </span><span class="si">{</span><span class="n">value_h</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">value_s</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">value_v</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="k">return</span> <span class="n">return_value</span></div>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="n">app</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s2">&quot;0.0.0.0&quot;</span><span class="p">,</span> <span class="n">debug</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Michael Dornseifer, Patrick Nardone, Christian Bauer, Alexander Fuks, Tobias Brandenburg, Stephan Augustyniak, Jacqueline Boll.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

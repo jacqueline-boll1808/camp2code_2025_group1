@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>opencvcar &mdash; Camp2Code Gruppe 1 1.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css" />
+
+  
+  <!--[if lt IE 9]>
+    <script src="../_static/js/html5shiv.min.js"></script>
+  <![endif]-->
+  
+        <script data-url_root="../" id="documentation_options" src="../_static/documentation_options.js"></script>
+        <script src="../_static/jquery.js"></script>
+        <script src="../_static/underscore.js"></script>
+        <script src="../_static/_sphinx_javascript_frameworks_compat.js"></script>
+        <script src="../_static/doctools.js"></script>
+        <script src="../_static/sphinx_highlight.js"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Camp2Code Gruppe 1
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <!-- Local TOC -->
+              <div class="local-toc"></div>
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Camp2Code Gruppe 1</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Module code</a></li>
+      <li class="breadcrumb-item active">opencvcar</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for opencvcar</h1><div class="highlight"><pre>
+<span></span><span class="kn">from</span> <span class="nn">src.camcar</span> <span class="kn">import</span> <span class="n">CamCar</span>
+<span class="kn">import</span> <span class="nn">cv2</span>
+<span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+<span class="kn">import</span> <span class="nn">math</span>
+
+<div class="viewcode-block" id="OpenCvCar"><a class="viewcode-back" href="../api_src/opencvcar.html#opencvcar.OpenCvCar">[docs]</a><span class="k">class</span> <span class="nc">OpenCvCar</span><span class="p">(</span><span class="n">CamCar</span><span class="p">):</span>
+    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">turning_offset</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> 
+                 <span class="n">forward_A</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> 
+                 <span class="n">forward_B</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> 
+                 <span class="n">steering_angle</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">90</span><span class="p">,</span> 
+                 <span class="n">speed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> 
+                 <span class="n">flag_calibrated</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+                 <span class="n">filter_h</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="mi">180</span><span class="p">],</span>
+                 <span class="n">filter_s</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="mi">255</span><span class="p">],</span>
+                 <span class="n">filter_v</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="mi">255</span><span class="p">],</span>
+                 <span class="n">crop_h</span><span class="p">:</span> <span class="nb">list</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="mi">1</span><span class="p">],</span>
+                 <span class="n">crop_w</span><span class="p">:</span> <span class="nb">list</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="mi">1</span><span class="p">],</span>
+                 <span class="n">min_len_line</span><span class="p">:</span> <span class="nb">int</span><span class="o">=</span> <span class="mi">20</span><span class="p">,</span>
+                 <span class="n">max_line_gap</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span><span class="p">,</span>
+                 <span class="n">line_thresh</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">20</span><span class="p">,</span>
+                 <span class="n">edge</span><span class="p">:</span> <span class="nb">list</span><span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="mi">255</span><span class="p">],</span>
+                 <span class="n">debug</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">turning_offset</span><span class="p">,</span> <span class="n">forward_A</span><span class="p">,</span> <span class="n">forward_B</span><span class="p">,</span> <span class="n">steering_angle</span><span class="p">,</span> <span class="n">speed</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__flag_calibrated</span> <span class="o">=</span> <span class="n">flag_calibrated</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__filter_h</span> <span class="o">=</span> <span class="n">filter_h</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__filter_s</span> <span class="o">=</span> <span class="n">filter_s</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__filter_v</span> <span class="o">=</span> <span class="n">filter_v</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__crop_h</span> <span class="o">=</span> <span class="n">crop_h</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__crop_w</span> <span class="o">=</span> <span class="n">crop_w</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__min_len_line</span> <span class="o">=</span> <span class="n">min_len_line</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__max_line_gap</span> <span class="o">=</span> <span class="n">max_line_gap</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__line_thresh</span> <span class="o">=</span> <span class="n">line_thresh</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__edge</span> <span class="o">=</span> <span class="n">edge</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__DEBUG</span> <span class="o">=</span> <span class="n">debug</span>
+    
+    <span class="nd">@property</span>
+    <span class="k">def</span> <span class="nf">flag_calibrated</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__flag_calibrated</span>
+    
+<div class="viewcode-block" id="OpenCvCar.get_lines"><a class="viewcode-back" href="../api_src/opencvcar.html#opencvcar.OpenCvCar.get_lines">[docs]</a>    <span class="k">def</span> <span class="nf">get_lines</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">frame</span><span class="p">,</span> <span class="n">edge</span><span class="p">:</span> <span class="nb">list</span><span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="mi">255</span><span class="p">],</span> <span class="n">line_thresh</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">20</span><span class="p">,</span> <span class="n">min_len_line</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">20</span><span class="p">,</span> <span class="n">max_line_gap</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span><span class="p">):</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">flag_calibrated</span><span class="p">:</span>
+            <span class="n">frame</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">Canny</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">__edge</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">__edge</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+            <span class="n">lines</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">HoughLinesP</span><span class="p">(</span>
+                <span class="n">frame</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">180</span><span class="p">,</span>
+                <span class="n">threshold</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">__line_thresh</span><span class="p">,</span>
+                <span class="n">minLineLength</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">__min_len_line</span><span class="p">,</span>
+                <span class="n">maxLineGap</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">__max_line_gap</span>
+            <span class="p">)</span>
+            <span class="k">return</span> <span class="n">frame</span><span class="p">,</span> <span class="n">lines</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">frame</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">Canny</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">edge</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">edge</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+            <span class="n">lines</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">HoughLinesP</span><span class="p">(</span>
+                <span class="n">frame</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">180</span><span class="p">,</span>
+                <span class="n">threshold</span><span class="o">=</span><span class="n">line_thresh</span><span class="p">,</span>
+                <span class="n">minLineLength</span><span class="o">=</span><span class="n">min_len_line</span><span class="p">,</span>
+                <span class="n">maxLineGap</span><span class="o">=</span><span class="n">max_line_gap</span>
+            <span class="p">)</span>
+            <span class="k">return</span> <span class="n">frame</span><span class="p">,</span> <span class="n">lines</span></div>
+        
+<div class="viewcode-block" id="OpenCvCar.compute_filters"><a class="viewcode-back" href="../api_src/opencvcar.html#opencvcar.OpenCvCar.compute_filters">[docs]</a>    <span class="k">def</span> <span class="nf">compute_filters</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span><span class="n">frame</span><span class="p">,</span> <span class="n">filter_h</span><span class="p">:</span><span class="nb">list</span><span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="mi">180</span><span class="p">],</span> <span class="n">filter_s</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="mi">255</span><span class="p">],</span> <span class="n">filter_v</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="mi">255</span><span class="p">],</span> <span class="n">crop_h</span><span class="p">:</span><span class="nb">list</span> <span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="mi">1</span><span class="p">],</span> <span class="n">crop_w</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="mi">1</span><span class="p">]):</span>
+        <span class="n">hsv</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">cvtColor</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">COLOR_BGR2HSV</span><span class="p">)</span>
+        <span class="n">h</span><span class="p">,</span> <span class="n">w</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">hsv</span><span class="o">.</span><span class="n">shape</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">flag_calibrated</span><span class="p">:</span>
+            <span class="n">hsv</span> <span class="o">=</span> <span class="n">hsv</span><span class="p">[</span>
+                <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__crop_h</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">h</span><span class="p">):</span><span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__crop_h</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">h</span><span class="p">),</span>
+                <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__crop_w</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">w</span><span class="p">):</span><span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__crop_w</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">w</span><span class="p">)</span>
+            <span class="p">]</span>
+            <span class="n">filtered</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">inRange</span><span class="p">(</span>
+                <span class="n">hsv</span><span class="p">,</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">__filter_h</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">__filter_s</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">__filter_v</span><span class="p">[</span><span class="mi">0</span><span class="p">]]),</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">__filter_h</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">__filter_s</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">__filter_v</span><span class="p">[</span><span class="mi">1</span><span class="p">]])</span>
+            <span class="p">)</span>
+            <span class="n">median_blurred</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">medianBlur</span><span class="p">(</span><span class="n">filtered</span><span class="p">,</span> <span class="mi">13</span><span class="p">)</span>
+
+            <span class="k">return</span> <span class="n">median_blurred</span><span class="p">,</span> <span class="n">hsv</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">hsv</span> <span class="o">=</span> <span class="n">hsv</span><span class="p">[</span>
+                <span class="nb">int</span><span class="p">(</span><span class="n">crop_h</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">h</span><span class="p">):</span><span class="nb">int</span><span class="p">(</span><span class="n">crop_h</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">h</span><span class="p">),</span>
+                <span class="nb">int</span><span class="p">(</span><span class="n">crop_w</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">w</span><span class="p">):</span><span class="nb">int</span><span class="p">(</span><span class="n">crop_w</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">w</span><span class="p">)</span>
+            <span class="p">]</span>
+            <span class="n">filtered</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">inRange</span><span class="p">(</span>
+                <span class="n">hsv</span><span class="p">,</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">filter_h</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">filter_s</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">filter_v</span><span class="p">[</span><span class="mi">0</span><span class="p">]]),</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">filter_h</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">filter_s</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">filter_v</span><span class="p">[</span><span class="mi">1</span><span class="p">]])</span>
+            <span class="p">)</span>
+            <span class="n">median_blurred</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">medianBlur</span><span class="p">(</span><span class="n">filtered</span><span class="p">,</span> <span class="mi">13</span><span class="p">)</span>
+
+            <span class="k">return</span> <span class="n">median_blurred</span><span class="p">,</span> <span class="n">hsv</span></div>
+        
+<div class="viewcode-block" id="OpenCvCar.adaptive_filter"><a class="viewcode-back" href="../api_src/opencvcar.html#opencvcar.OpenCvCar.adaptive_filter">[docs]</a>    <span class="k">def</span> <span class="nf">adaptive_filter</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">frame_hsv</span><span class="p">,</span> <span class="n">mask_hsv</span><span class="p">,</span> <span class="n">blocksize_h</span><span class="p">:</span> <span class="nb">int</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">constant_h</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">blocksize_s</span><span class="p">:</span> <span class="nb">int</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">constant_s</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">blocksize_v</span><span class="p">:</span> <span class="nb">int</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">constant_v</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span><span class="mi">2</span><span class="p">):</span>
+        <span class="n">h</span><span class="p">,</span> <span class="n">s</span><span class="p">,</span> <span class="n">v</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">frame_hsv</span><span class="p">)</span>
+        <span class="c1">#h_adaptive_thresh_mask = cv2.adaptiveThreshold(h, 255,cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, blocksize_h, constant_h)</span>
+        <span class="n">s_adaptive_thresh_mask</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">adaptiveThreshold</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="mi">255</span><span class="p">,</span><span class="n">cv2</span><span class="o">.</span><span class="n">ADAPTIVE_THRESH_GAUSSIAN_C</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">THRESH_BINARY</span><span class="p">,</span> <span class="n">blocksize_s</span><span class="p">,</span> <span class="n">constant_s</span><span class="p">)</span>
+        <span class="n">v_adaptive_thresh_mask</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">adaptiveThreshold</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="mi">255</span><span class="p">,</span><span class="n">cv2</span><span class="o">.</span><span class="n">ADAPTIVE_THRESH_GAUSSIAN_C</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">THRESH_BINARY_INV</span><span class="p">,</span> <span class="n">blocksize_v</span><span class="p">,</span> <span class="n">constant_v</span><span class="p">)</span>
+
+        <span class="n">kernel</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="mi">5</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+        <span class="n">s_adaptive_thresh_mask</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">dilate</span><span class="p">(</span><span class="n">s_adaptive_thresh_mask</span><span class="p">,</span> <span class="n">kernel</span><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        <span class="n">v_adaptive_thresh_mask</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">dilate</span><span class="p">(</span><span class="n">v_adaptive_thresh_mask</span><span class="p">,</span> <span class="n">kernel</span><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        
+        <span class="n">final_mask</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">bitwise_and</span><span class="p">(</span><span class="n">mask_hsv</span><span class="p">,</span> <span class="n">s_adaptive_thresh_mask</span><span class="p">)</span>
+        <span class="n">final_mask</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">bitwise_and</span><span class="p">(</span><span class="n">final_mask</span><span class="p">,</span> <span class="n">v_adaptive_thresh_mask</span><span class="p">)</span>
+
+        <span class="n">final_mask</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">erode</span><span class="p">(</span><span class="n">final_mask</span><span class="p">,</span> <span class="n">kernel</span><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">final_mask</span></div>
+
+<div class="viewcode-block" id="OpenCvCar.calculate_angle_with_contours"><a class="viewcode-back" href="../api_src/opencvcar.html#opencvcar.OpenCvCar.calculate_angle_with_contours">[docs]</a>    <span class="k">def</span> <span class="nf">calculate_angle_with_contours</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">contours</span><span class="p">,</span> <span class="n">hierarchy</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">angle_sum</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="n">weight_sum</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="n">average_angle</span> <span class="o">=</span> <span class="mi">0</span>
+
+            <span class="k">for</span> <span class="n">cnt</span> <span class="ow">in</span> <span class="n">contours</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">cv2</span><span class="o">.</span><span class="n">contourArea</span><span class="p">(</span><span class="n">cnt</span><span class="p">)</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">min_area</span><span class="p">:</span>
+                    <span class="k">continue</span>
+                <span class="n">rect</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">minAreaRect</span><span class="p">(</span><span class="n">cnt</span><span class="p">)</span>
+                <span class="n">rw</span><span class="p">,</span> <span class="n">rh</span> <span class="o">=</span> <span class="n">rect</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+                <span class="n">length</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">rw</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">rh</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">length</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">min_length</span><span class="p">:</span>
+                    <span class="k">continue</span>
+                <span class="n">ratio</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">rw</span><span class="p">,</span><span class="n">rh</span><span class="p">)</span><span class="o">/</span><span class="nb">max</span><span class="p">(</span><span class="n">rw</span><span class="p">,</span><span class="n">rh</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">ratio</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_ratio</span><span class="p">:</span>
+                    <span class="k">continue</span>
+
+                <span class="n">cx</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">rect</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span>
+                <span class="n">vx</span><span class="p">,</span> <span class="n">vy</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">fitLine</span><span class="p">(</span><span class="n">cnt</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">DIST_L2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">)</span>
+                <span class="n">angle_rad</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arctan2</span><span class="p">(</span><span class="n">vy</span><span class="p">,</span> <span class="n">vx</span><span class="p">)</span>
+                <span class="n">angle</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">angle_rad</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">angle</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="n">angle</span> <span class="o">+=</span> <span class="mi">180</span>
+                
+                <span class="n">vertical_position</span> <span class="o">=</span> <span class="n">cx</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+
+                <span class="n">weight</span> <span class="o">=</span> <span class="n">vertical_position</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">length</span><span class="o">**</span><span class="mi">2</span>
+
+                <span class="n">angle_sum</span> <span class="o">+=</span> <span class="n">angle</span> <span class="o">*</span> <span class="n">weight</span>
+                <span class="n">weight_sum</span> <span class="o">+=</span> <span class="n">weight</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__DEBUG</span><span class="p">:</span>
+                    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;angle:</span><span class="si">{</span><span class="n">angle</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> length:</span><span class="si">{</span><span class="n">length</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> weight:</span><span class="si">{</span><span class="n">weight</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> x1;y1: </span><span class="si">{</span><span class="n">cx</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">;</span><span class="si">{</span><span class="n">cx</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2"> vx;vy: </span><span class="si">{</span><span class="n">vx</span><span class="si">}</span><span class="s2">;</span><span class="si">{</span><span class="n">vy</span><span class="si">}</span><span class="s2"> angle_sum:</span><span class="si">{</span><span class="n">angle_sum</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">weight_sum</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">average_angle</span> <span class="o">=</span> <span class="n">angle_sum</span> <span class="o">/</span> <span class="n">weight_sum</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__DEBUG</span><span class="p">:</span>
+                    <span class="nb">print</span><span class="p">(</span><span class="n">average_angle</span><span class="p">)</span>
+                    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;*&quot;</span><span class="o">*</span><span class="mi">30</span><span class="p">)</span>
+                <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">average_angle</span> <span class="o">+</span> <span class="mf">0.5</span><span class="p">)</span>
+        <span class="k">except</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span></div>
+
+<div class="viewcode-block" id="OpenCvCar.calculate_angle_with_lines"><a class="viewcode-back" href="../api_src/opencvcar.html#opencvcar.OpenCvCar.calculate_angle_with_lines">[docs]</a>    <span class="k">def</span> <span class="nf">calculate_angle_with_lines</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">lines</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">lines</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
+            <span class="n">angle_sum</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="n">weight_sum</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="n">average_angle</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">:</span>
+                <span class="n">x1</span><span class="p">,</span> <span class="n">y1</span><span class="p">,</span> <span class="n">x2</span><span class="p">,</span> <span class="n">y2</span> <span class="o">=</span> <span class="n">line</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+
+                <span class="n">angle</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">atan2</span><span class="p">(</span><span class="n">y2</span><span class="o">-</span><span class="n">y1</span><span class="p">,</span> <span class="n">x2</span><span class="o">-</span><span class="n">x1</span><span class="p">))</span>
+                <span class="k">if</span> <span class="n">angle</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="n">angle</span> <span class="o">+=</span><span class="mi">180</span>
+
+                <span class="n">length</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">((</span><span class="n">x2</span><span class="o">-</span><span class="n">x1</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">y2</span><span class="o">-</span><span class="n">y1</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+                <span class="n">vertical_position</span> <span class="o">=</span> <span class="n">y1</span> <span class="o">+</span> <span class="n">y2</span>
+
+                <span class="n">weight</span> <span class="o">=</span> <span class="n">vertical_position</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">length</span><span class="o">**</span><span class="mi">2</span>
+
+                <span class="n">angle_sum</span> <span class="o">+=</span> <span class="n">angle</span> <span class="o">*</span> <span class="n">weight</span>
+                <span class="n">weight_sum</span> <span class="o">+=</span> <span class="n">weight</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__DEBUG</span><span class="p">:</span>
+                    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;angle:</span><span class="si">{</span><span class="n">angle</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> length:</span><span class="si">{</span><span class="n">length</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> weight:</span><span class="si">{</span><span class="n">weight</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> x1;y1: </span><span class="si">{</span><span class="n">x1</span><span class="si">}</span><span class="s2">;</span><span class="si">{</span><span class="n">y1</span><span class="si">}</span><span class="s2"> x2;y2: </span><span class="si">{</span><span class="n">x2</span><span class="si">}</span><span class="s2">;</span><span class="si">{</span><span class="n">y2</span><span class="si">}</span><span class="s2"> angle_sum:</span><span class="si">{</span><span class="n">angle_sum</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">weight_sum</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">average_angle</span> <span class="o">=</span> <span class="n">angle_sum</span> <span class="o">/</span> <span class="n">weight_sum</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__DEBUG</span><span class="p">:</span>
+                    <span class="nb">print</span><span class="p">(</span><span class="n">average_angle</span><span class="p">)</span>
+                    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;*&quot;</span><span class="o">*</span><span class="mi">30</span><span class="p">)</span>
+                <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">average_angle</span> <span class="o">+</span> <span class="mf">0.5</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span></div></div>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Michael Dornseifer, Patrick Nardone, Christian Bauer, Alexander Fuks, Tobias Brandenburg, Stephan Augustyniak, Jacqueline Boll.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

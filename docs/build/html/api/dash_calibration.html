@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>dash_calibration module &mdash; Camp2Code Gruppe 1 1.1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css" />
+
+  
+  <!--[if lt IE 9]>
+    <script src="../_static/js/html5shiv.min.js"></script>
+  <![endif]-->
+  
+        <script data-url_root="../" id="documentation_options" src="../_static/documentation_options.js"></script>
+        <script src="../_static/jquery.js"></script>
+        <script src="../_static/underscore.js"></script>
+        <script src="../_static/_sphinx_javascript_frameworks_compat.js"></script>
+        <script src="../_static/doctools.js"></script>
+        <script src="../_static/sphinx_highlight.js"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Camp2Code Gruppe 1
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <!-- Local TOC -->
+              <div class="local-toc"><ul>
+<li><a class="reference internal" href="#">dash_calibration module</a><ul>
+<li><a class="reference internal" href="#dash_calibration.btn_set_adaptive"><code class="docutils literal notranslate"><span class="pre">btn_set_adaptive()</span></code></a></li>
+<li><a class="reference internal" href="#dash_calibration.calibrate_filter"><code class="docutils literal notranslate"><span class="pre">calibrate_filter()</span></code></a></li>
+<li><a class="reference internal" href="#dash_calibration.filter_calibrate"><code class="docutils literal notranslate"><span class="pre">filter_calibrate()</span></code></a></li>
+<li><a class="reference internal" href="#dash_calibration.generate_stream"><code class="docutils literal notranslate"><span class="pre">generate_stream()</span></code></a></li>
+<li><a class="reference internal" href="#dash_calibration.load_values"><code class="docutils literal notranslate"><span class="pre">load_values()</span></code></a></li>
+<li><a class="reference internal" href="#dash_calibration.read_line_settings"><code class="docutils literal notranslate"><span class="pre">read_line_settings()</span></code></a></li>
+<li><a class="reference internal" href="#dash_calibration.save_values"><code class="docutils literal notranslate"><span class="pre">save_values()</span></code></a></li>
+<li><a class="reference internal" href="#dash_calibration.stream_reader"><code class="docutils literal notranslate"><span class="pre">stream_reader()</span></code></a></li>
+<li><a class="reference internal" href="#dash_calibration.switch_adaptive"><code class="docutils literal notranslate"><span class="pre">switch_adaptive()</span></code></a></li>
+<li><a class="reference internal" href="#dash_calibration.update_label"><code class="docutils literal notranslate"><span class="pre">update_label()</span></code></a></li>
+<li><a class="reference internal" href="#dash_calibration.update_p"><code class="docutils literal notranslate"><span class="pre">update_p()</span></code></a></li>
+<li><a class="reference internal" href="#dash_calibration.video_stream_crop"><code class="docutils literal notranslate"><span class="pre">video_stream_crop()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</div>
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Camp2Code Gruppe 1</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">dash_calibration module</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/api/dash_calibration.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <div class="section" id="module-dash_calibration">
+<span id="dash-calibration-module"></span><h1>dash_calibration module<a class="headerlink" href="#module-dash_calibration" title="Permalink to this heading"></a></h1>
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_calibration.btn_set_adaptive">
+<span class="sig-prename descclassname"><span class="pre">dash_calibration.</span></span><span class="sig-name descname"><span class="pre">btn_set_adaptive</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_clicks</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value_blksz_h</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value_blksz_s</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value_blksz_v</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value_const_h</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value_const_s</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value_const_v</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="../_modules/dash_calibration.html#btn_set_adaptive"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_calibration.btn_set_adaptive" title="Permalink to this definition"></a></dt>
+<dd><p>Reads input fields for adaptive filtering.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n_clicks</strong> (<em>int</em>) – number of clicks on save button</p></li>
+<li><p><strong>value_blksz_h</strong> (<em>int</em>) – Blocksize for h filter</p></li>
+<li><p><strong>value_blksz_s</strong> (<em>int</em>) – Blocksize for s filter</p></li>
+<li><p><strong>value_blksz_v</strong> (<em>int</em>) – Blocksize for v filter</p></li>
+<li><p><strong>value_const_h</strong> (<em>int</em>) – Constant for h filter</p></li>
+<li><p><strong>value_const_s</strong> (<em>int</em>) – Constant for s filter</p></li>
+<li><p><strong>value_const_v</strong> (<em>int</em>) – Constant for v filter</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>empty string</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_calibration.calibrate_filter">
+<span class="sig-prename descclassname"><span class="pre">dash_calibration.</span></span><span class="sig-name descname"><span class="pre">calibrate_filter</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../_modules/dash_calibration.html#calibrate_filter"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_calibration.calibrate_filter" title="Permalink to this definition"></a></dt>
+<dd><p>Applies set filter settings to frame read from port 8052 and converts frame to bytestring.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Yields</dt>
+<dd class="field-odd"><p><em>str</em> – frame as bytestring</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_calibration.filter_calibrate">
+<span class="sig-prename descclassname"><span class="pre">dash_calibration.</span></span><span class="sig-name descname"><span class="pre">filter_calibrate</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Response</span></span></span><a class="reference internal" href="../_modules/dash_calibration.html#filter_calibrate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_calibration.filter_calibrate" title="Permalink to this definition"></a></dt>
+<dd><p>Stream for filter calibration view</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns</dt>
+<dd class="field-odd"><p>video stream generated in calibrate_filter()</p>
+</dd>
+<dt class="field-even">Return type</dt>
+<dd class="field-even"><p>Response</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_calibration.generate_stream">
+<span class="sig-prename descclassname"><span class="pre">dash_calibration.</span></span><span class="sig-name descname"><span class="pre">generate_stream</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../_modules/dash_calibration.html#generate_stream"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_calibration.generate_stream" title="Permalink to this definition"></a></dt>
+<dd><p>Reads frame from port 8052 and applies crop settings from sliders.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Yields</dt>
+<dd class="field-odd"><p><em>str</em> – frame as bytestring</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_calibration.load_values">
+<span class="sig-prename descclassname"><span class="pre">dash_calibration.</span></span><span class="sig-name descname"><span class="pre">load_values</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_clicks</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span></span></span><a class="reference internal" href="../_modules/dash_calibration.html#load_values"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_calibration.load_values" title="Permalink to this definition"></a></dt>
+<dd><p>Loads filter and line settings from config file, sets all sliders and input field to read values.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>n_clicks</strong> (<em>int</em>) – number of clicks on load data button</p>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>Read values for sliders and input fields</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>tuple</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_calibration.read_line_settings">
+<span class="sig-prename descclassname"><span class="pre">dash_calibration.</span></span><span class="sig-name descname"><span class="pre">read_line_settings</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_clicks</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value_thresh</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value_min_line</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value_max_gap</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="../_modules/dash_calibration.html#read_line_settings"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_calibration.read_line_settings" title="Permalink to this definition"></a></dt>
+<dd><p>Reads settings for line detection from corresponding input fields</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n_clicks</strong> (<em>int</em>) – number of clicks on button to read settings</p></li>
+<li><p><strong>value_thresh</strong> (<em>int</em>) – input in input field for line threshold</p></li>
+<li><p><strong>value_min_line</strong> (<em>int</em>) – input in input field for minimum line length</p></li>
+<li><p><strong>value_max_gap</strong> (<em>int</em>) – input in input field for maximum line gap</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>status of read line settings</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_calibration.save_values">
+<span class="sig-prename descclassname"><span class="pre">dash_calibration.</span></span><span class="sig-name descname"><span class="pre">save_values</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_clicks</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="../_modules/dash_calibration.html#save_values"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_calibration.save_values" title="Permalink to this definition"></a></dt>
+<dd><p>Saves filter and line settings to config file</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>n_clicks</strong> (<em>int</em>) – number of clicks on button to save settings</p>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>status message for dash if saving was succesful</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_calibration.stream_reader">
+<span class="sig-prename descclassname"><span class="pre">dash_calibration.</span></span><span class="sig-name descname"><span class="pre">stream_reader</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../_modules/dash_calibration.html#stream_reader"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_calibration.stream_reader" title="Permalink to this definition"></a></dt>
+<dd><p>Reads video stream from port 8052 and converts it to an openCv frame.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_calibration.switch_adaptive">
+<span class="sig-prename descclassname"><span class="pre">dash_calibration.</span></span><span class="sig-name descname"><span class="pre">switch_adaptive</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span></span></span><a class="reference internal" href="../_modules/dash_calibration.html#switch_adaptive"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_calibration.switch_adaptive" title="Permalink to this definition"></a></dt>
+<dd><p>Switches between adaptive and non adaptive filtering and hides/shows corresponding fields.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>value</strong> (<em>str</em>) – status for switch (“on” if enabled)</p>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>dictionaries with style settings for corresponding elements on dashboard.</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>tuple</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_calibration.update_label">
+<span class="sig-prename descclassname"><span class="pre">dash_calibration.</span></span><span class="sig-name descname"><span class="pre">update_label</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="../_modules/dash_calibration.html#update_label"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_calibration.update_label" title="Permalink to this definition"></a></dt>
+<dd><p>Updates label for switch on switching between adaptive/non adaptive view</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><p><strong>value</strong> (<em>str</em>) – status for switch (“on” if enabled)</p>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>label for switch</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_calibration.update_p">
+<span class="sig-prename descclassname"><span class="pre">dash_calibration.</span></span><span class="sig-name descname"><span class="pre">update_p</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value_h</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value_s</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value_v</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value_crop_h</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value_crop_w</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value_edge</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span></span></span><a class="reference internal" href="../_modules/dash_calibration.html#update_p"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_calibration.update_p" title="Permalink to this definition"></a></dt>
+<dd><p>Sets values of sliders for filter and crop settings to global configs.
+Prints set filter values to paragraphs on dashboard</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters</dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>value_h</strong> (<em>list</em>) – list of upper and lower bound for h-filter</p></li>
+<li><p><strong>value_s</strong> (<em>list</em>) – list of upper and lower bound for s-filter</p></li>
+<li><p><strong>value_v</strong> (<em>list</em>) – list of upper and lower bound for v-filter</p></li>
+<li><p><strong>value_crop_h</strong> (<em>list</em>) – list of upper and lower bound for height cropping</p></li>
+<li><p><strong>value_crop_w</strong> (<em>list</em>) – list of upper and lower bound for width cropping</p></li>
+<li><p><strong>value_edge</strong> (<em>list</em>) – list of upper and lower bound for edge detection</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns</dt>
+<dd class="field-even"><p>strings to set status of filters to paragraphs</p>
+</dd>
+<dt class="field-odd">Return type</dt>
+<dd class="field-odd"><p>tuple</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="dash_calibration.video_stream_crop">
+<span class="sig-prename descclassname"><span class="pre">dash_calibration.</span></span><span class="sig-name descname"><span class="pre">video_stream_crop</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Response</span></span></span><a class="reference internal" href="../_modules/dash_calibration.html#video_stream_crop"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#dash_calibration.video_stream_crop" title="Permalink to this definition"></a></dt>
+<dd><p>Stream for crop view</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns</dt>
+<dd class="field-odd"><p>video stream generated in generate_stream()</p>
+</dd>
+<dt class="field-even">Return type</dt>
+<dd class="field-even"><p>Response</p>
+</dd>
+</dl>
+</dd></dl>
+
+</div>
+
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2026, Michael Dornseifer, Patrick Nardone, Christian Bauer, Alexander Fuks, Tobias Brandenburg, Stephan Augustyniak, Jacqueline Boll.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

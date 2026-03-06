@@ -4,7 +4,12 @@ camp2code_2025_group1
 .. toctree::
    :maxdepth: 4
 
-   Testo_steering
    dash_app
+   dash_calibration
+   dash_main
+   dash_projektphase_2
+   drive_by_model
+   joysticcar_old
+   joystickcar
    main
-   timestamp_test
+   recap_dash_cb
