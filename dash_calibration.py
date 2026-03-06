@@ -54,16 +54,12 @@ config_blocksize_v = 351
 config_constant_h = 2
 config_constant_s = 2
 config_constant_v = 2
-#frame = None
 
 latest_frame = None
 
 def stream_reader()->None:
     """
     Reads video stream from port 8052 and converts it to an openCv frame.
-
-    Returns:
-        None
     """
     global latest_frame
     try:
@@ -92,12 +88,15 @@ def stream_reader()->None:
     except:
         return None
 
-def generate_stream():
+def generate_stream()->None:
+    """Reads frame from port 8052 and applies crop settings from sliders.
+
+    Yields:
+        str: frame as bytestring
+    """
     global crop_h, crop_w, lines, latest_frame
     while True:
-        #frame = opencv_car.frame
         if latest_frame is not None:
-            #resized = cv2.resize(latest_frame, None, fx=0.5, fy=0.5)
             h, w, _ = latest_frame.shape
 
             resized = latest_frame[
@@ -119,11 +118,15 @@ def generate_stream():
             yield frame_as_string
 
 
-def calibrate_filter():
+def calibrate_filter()->None:
+    """Applies set filter settings to frame read from port 8052 and converts frame to bytestring.
+
+    Yields:
+        str: frame as bytestring
+    """
     global lines, config_edge, config_thresh_line, config_min_line, config_max_gap, state_toggle, latest_frame
     while True:
         if latest_frame is not None:
-            #resized = cv2.resize(frame, None, fx=0.5, fy=0.5)
             if state_toggle:
                 median_blurred , hsv = opencv_car.compute_filters(latest_frame, config_h, config_s, config_v, crop_h, crop_w)
                 mask = opencv_car.adaptive_filter(hsv, median_blurred, config_blocksize_h, config_constant_h, config_blocksize_s, config_constant_s, config_blocksize_v, config_constant_v)
@@ -141,12 +144,22 @@ def calibrate_filter():
 
 
 @server.route("/video_stream_crop")
-def video_stream_crop():
+def video_stream_crop()->Response:
+    """Stream for crop view
+
+    Returns:
+        Response: video stream generated in generate_stream()
+    """
     return Response(generate_stream(), mimetype='multipart/x-mixed-replace; boundary=frame')
 
 
 @server.route("/filter_calibrate")
-def filter_calibrate():
+def filter_calibrate()->Response:
+    """Stream for filter calibration view
+
+    Returns:
+        Response: video stream generated in calibrate_filter()
+    """
     return Response(calibrate_filter(), mimetype='multipart/x-mixed-replace; boundary=frame')
 
 
@@ -421,7 +434,15 @@ app.layout = dbc.Container([
     Output("adaptive-label", "children"), 
     Input("adaptive-switch", "value")
 )
-def update_label(value): 
+def update_label(value: str)-> str: 
+    """Updates label for switch on switching between adaptive/non adaptive view
+
+    Args:
+        value (str): status for switch ("on" if enabled)
+
+    Returns:
+        str: label for switch
+    """
     if "on" in value: 
         return "adaptive" 
     return "non-adaptive"
@@ -439,7 +460,15 @@ def update_label(value):
     Output("btn-set-adaptive", "style"),
     Input("adaptive-switch","value")
 )
-def switch_adaptive(value):
+def switch_adaptive(value: bool)-> tuple(dict, dict, dict, dict, dict, dict, dict, dict, dict):
+    """Switches between adaptive and non adaptive filtering and hides/shows corresponding fields.
+
+    Args:
+        value (str): status for switch ("on" if enabled)
+
+    Returns:
+        tuple: dictionaries with style settings for corresponding elements on dashboard.
+    """
     global state_toggle
     if "on" in value:
         state_toggle = True
@@ -476,7 +505,21 @@ def switch_adaptive(value):
         State("input-constant-s", "value"),
         State("input-constant-v", "value"),
 )
-def btn_set_adaptive(n_clicks, value_blksz_h, value_blksz_s, value_blksz_v, value_const_h, value_const_s, value_const_v):
+def btn_set_adaptive(n_clicks: int, value_blksz_h: int, value_blksz_s: int, value_blksz_v: int, value_const_h: int, value_const_s: int, value_const_v: int)-> str:
+    """Reads input fields for adaptive filtering.
+
+    Args:
+        n_clicks (int): number of clicks on save button
+        value_blksz_h (int): Blocksize for h filter
+        value_blksz_s (int): Blocksize for s filter
+        value_blksz_v (int): Blocksize for v filter
+        value_const_h (int): Constant for h filter
+        value_const_s (int): Constant for s filter
+        value_const_v (int): Constant for v filter
+
+    Returns:
+        str: empty string
+    """
     global config_blocksize_h, config_blocksize_s, config_blocksize_v, config_constant_h, config_constant_s, config_constant_v
     if n_clicks>0:
         config_blocksize_h = value_blksz_h if value_blksz_h is not None else config_blocksize_h
@@ -504,7 +547,15 @@ def btn_set_adaptive(n_clicks, value_blksz_h, value_blksz_s, value_blksz_v, valu
     Input("btn-load-values", "n_clicks"), prevent_initial_call=True
 )
 
-def load_values(n_clicks):
+def load_values(n_clicks: int)->tuple(str, str, str, str, list, list, list, list, list, list, int, int, int):
+    """Loads filter and line settings from config file, sets all sliders and input field to read values.
+
+    Args:
+        n_clicks (int): number of clicks on load data button
+    
+    Returns:
+        tuple: Read values for sliders and input fields
+    """
     global path, config_edge, config_h, config_s, config_v, config_thresh_line, config_max_gap, config_min_line, crop_h, crop_w
     if n_clicks > 0:
         try:
@@ -553,7 +604,15 @@ def load_values(n_clicks):
     Output("status-save", "children"),
     Input("btn-save-values", "n_clicks")   
 )
-def save_values(n_clicks):
+def save_values(n_clicks: int)->str:
+    """Saves filter and line settings to config file
+
+    Args:
+        n_clicks (int): number of clicks on button to save settings
+
+    Returns:
+        str: status message for dash if saving was succesful
+    """
     global path, data, config_edge, config_h, config_v, config_s, config_thresh_line, config_max_gap, config_min_line, crop_h, crop_w
     if n_clicks > 0:
         data['filter_h'] = config_h
@@ -584,7 +643,18 @@ def save_values(n_clicks):
     State("input-min-line", "value"),
     State("input-max-gap", "value")
 )
-def read_line_settings(n_clicks, value_thresh, value_min_line, value_max_gap):
+def read_line_settings(n_clicks: int, value_thresh: int, value_min_line: int, value_max_gap: int)->str:
+    """Reads settings for line detection from corresponding input fields
+
+    Args:
+        n_clicks (int): number of clicks on button to read settings
+        value_thresh (int): input in input field for line threshold
+        value_min_line (int): input in input field for minimum line length
+        value_max_gap (int): input in input field for maximum line gap
+
+    Returns:
+        str: status of read line settings
+    """
     global config_thresh_line, config_min_line, config_max_gap
     if n_clicks > 0:
         if value_thresh is not None:
